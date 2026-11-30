@@ -67,7 +67,10 @@ export default function LoadProfile() {
     }
   }
 
-  const labels = values.map((_, i) => `Slot ${i}`);
+  const labels = values.map((_, i) => {
+    const minutes = i * slotMinutes;
+    return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+  });
   return <div className="space-y-6">
     <div>
       <p className="eyebrow">SITE DEMAND</p>
@@ -99,6 +102,7 @@ export default function LoadProfile() {
         <button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Save profile and site settings"}</button>
       </form>
     </section>
+    {summary && Number(summary.peak_kw) > Number(siteLimit) && <Notice type="error">Building demand peak ({Number(summary.peak_kw).toFixed(2)} kW) exceeds the configured site scheduling ceiling ({Number(siteLimit).toFixed(2)} kW). This overload exists before any EV charging is added.</Notice>}
     {summary && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard label="Time slots" value={summary.slot_count} unit="slots" />
       <MetricCard label="Peak demand" value={summary.peak_kw.toFixed(1)} unit="kW" tone="cyan" />
