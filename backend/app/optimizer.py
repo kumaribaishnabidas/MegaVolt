@@ -26,6 +26,38 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
         if ev.required_energy_kwh < 0 or ev.max_power_kw <= 0 or ev.priority <= 0:
             raise ValueError(f"Invalid energy, charger power, or priority for {ev.id}.")
 
+    if not evs:
+        peak = max(building_load_kw)
+        overload_slots = sum(value > site_limit_kw + 1e-6 for value in building_load_kw)
+        return {
+            "solver": "Google OR-Tools CP-SAT",
+            "status": "OPTIMAL",
+            "slot_minutes": slot_minutes,
+            "site_limit_kw": site_limit_kw,
+            "building_load_kw": building_load_kw,
+            "ev_charge_kw": {},
+            "total_ev_charge_kw": [0.0] * horizon,
+            "coordinated_total_load_kw": list(building_load_kw),
+            "uncontrolled_total_load_kw": list(building_load_kw),
+            "ev_energy_delivered_kwh": {},
+            "ev_energy_unmet_kwh": {},
+            "metrics": {
+                "uncontrolled_peak_kw": peak,
+                "coordinated_peak_kw": peak,
+                "peak_reduction_kw": 0.0,
+                "peak_reduction_percent": 0.0,
+                "uncontrolled_overload_slots": overload_slots,
+                "coordinated_overload_slots": overload_slots,
+                "uncontrolled_overload_duration_hours": overload_slots * slot_minutes / 60,
+                "coordinated_overload_duration_hours": overload_slots * slot_minutes / 60,
+                "total_energy_requested_kwh": 0.0,
+                "total_energy_delivered_kwh": 0.0,
+                "total_energy_unmet_kwh": 0.0,
+                "completion_rate_percent": 100.0,
+            },
+            "data_note": "No EV requests were supplied; building-load-only result.",
+        }
+
     model = cp_model.CpModel()
     power_w = {}
     unmet_watt_minutes = {}
