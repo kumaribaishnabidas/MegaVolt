@@ -118,6 +118,14 @@ async def enforce_api_roles(request: Request, call_next):
                             subject=f"{request.method} {path}",
                             message=f"Successful API mutation returned HTTP {response.status_code}. Request payloads are intentionally not stored.",
                         ))
+                        append_audit_event(
+                            audit_db,
+                            event_type="api.mutation_succeeded",
+                            actor_principal=actor,
+                            entity_type="http_route",
+                            entity_id=path,
+                            metadata={"method": request.method, "path": path, "status_code": response.status_code},
+                        )
                         audit_db.commit()
                 except Exception:
                     logger.exception("Could not persist audit event for %s %s", request.method, path)
