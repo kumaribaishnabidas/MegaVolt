@@ -3,12 +3,14 @@ import Dashboard from "./pages/Dashboard";
 import EVManagement from "./pages/EVManagement";
 import LoadProfile from "./pages/LoadProfile";
 import Simulation from "./pages/Simulation";
+import SimulationHistory from "./pages/SimulationHistory";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
   { id: "evs", label: "EV fleet", icon: "▣", hint: "Vehicles & requests" },
   { id: "load", label: "Load profile", icon: "⌁", hint: "Building demand" },
   { id: "simulation", label: "Simulation", icon: "⏵", hint: "Run optimizer" },
+  { id: "history", label: "History", icon: "◷", hint: "Saved runs & compare" },
 ];
 
 export default function App() {
@@ -61,6 +63,7 @@ export default function App() {
           {active === "evs" && <EVManagement />}
           {active === "load" && <LoadProfile />}
           {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
+          {active === "history" && <SimulationHistory />}
         </div>
 
         <footer className="mt-12 border-t border-white/10 py-6">
