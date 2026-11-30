@@ -30,6 +30,7 @@ class SimulationRun(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     simulation_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    data_provenance: Mapped[str] = mapped_column(String(40), nullable=False, default="unspecified")
     solver_status: Mapped[str] = mapped_column(String(20), nullable=False)
     site_limit_kw: Mapped[float] = mapped_column(Float, nullable=False)
     slot_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
