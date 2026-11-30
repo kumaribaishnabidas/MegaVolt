@@ -1653,3 +1653,14 @@ The same variables are documented in `backend/.env.example` for direct backend d
 ### 45.4 Verification boundary
 
 Regression tests cover successful request construction, backend-only authorization header use, disabled configuration, provider timeout handling and credential-free status output. These tests have been added but have not been executed in this development session. A live Resend account, verified sender domain, API key and recipient have not been configured; real email delivery is therefore not yet verified.
+
+
+## 45. Official MegaVolt visual identity
+
+- The website uses a shared React brand component at `frontend/src/components/BrandLogo.jsx` and the transparent, scalable SVG asset at `frontend/public/megavolt-logo.svg`.
+- The asset is a transparent-background vector mark using the supplied logo's silver, electric-blue and gold visual palette. It scales cleanly for desktop and mobile without a navy rectangle.
+- The shared authenticated application shell renders the logo in the global header, so Dashboard, EV Management, Load Profile, Simulation, History, Scenario Lab, Benchmark and Telemetry all inherit consistent branding.
+- The sign-in screen uses the same shared logo component. The browser tab favicon also uses the SVG asset.
+- Logo sizing is responsive and uses `object-fit: contain` with a restrained drop shadow. The original project dark theme is retained.
+- There is currently no self-service registration page or public registration route: accounts are configured by the deployment administrator. The logo is therefore applied to the existing sign-in page; do not add an open registration flow without a separate account-provisioning and security design.
+- Future routes and standalone authentication pages must import the shared `BrandLogo` component rather than recreating text marks or embedding separate logo variants.
