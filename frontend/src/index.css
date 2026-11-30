@@ -127,3 +127,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 .ai-assistant-composer button { border-radius:10px; background:#22d3ee; padding:10px 13px; color:#082032; font-size:12px; font-weight:800; }
 .ai-assistant-composer button:disabled { cursor:not-allowed; opacity:.4; }
 @media (max-width:480px) { .ai-assistant-root { right:12px; bottom:12px; } .ai-assistant-panel { height:min(70dvh,600px); } }
+
+
+/* Shared loading placeholders for API-backed lists and tables. */
+.skeleton-bar { display: block; border-radius: 999px; background: linear-gradient(90deg, rgba(148,163,184,.08), rgba(148,163,184,.18), rgba(148,163,184,.08)); background-size: 200% 100%; animation: skeleton-shimmer 1.35s ease-in-out infinite; }
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-bar { animation: none; } }
