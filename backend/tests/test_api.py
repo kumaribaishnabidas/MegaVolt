@@ -301,7 +301,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3, 4, 5}.issubset(versions)
+    assert {1, 2, 3, 4, 5, 6}.issubset(versions)
 
 
 def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
