@@ -80,6 +80,7 @@ def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: 
         "voltage_v": row.voltage_v,
         "current_a": row.current_a,
         "charger_state": row.charger_state,
+        "boot_id": row.boot_id,
         "sequence": row.sequence,
     } for row in records]
 
