@@ -363,6 +363,7 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         connection.execute(text("ALTER TABLE telemetry_readings DROP COLUMN IF EXISTS boot_id"))
         connection.execute(text("DROP INDEX IF EXISTS ix_telemetry_readings_received_at"))
         connection.execute(text("ALTER TABLE telemetry_readings DROP COLUMN IF EXISTS received_at"))
+        connection.execute(text("ALTER TABLE operational_events DROP COLUMN IF EXISTS actor"))
         connection.execute(text("DELETE FROM schema_migrations"))
 
     # Two application replicas starting together must not race on migration rows.
@@ -392,6 +393,7 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("simulation_runs", "data_provenance"),
         ("telemetry_readings", "boot_id"),
         ("telemetry_readings", "received_at"),
+        ("operational_events", "actor"),
     }.issubset(columns)
     assert versions == {1, 2, 3, 4, 5, 6, 7, 8}
     assert "ix_simulation_runs_created_at_id" in indexes
