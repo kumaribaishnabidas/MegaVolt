@@ -7,7 +7,7 @@ MegaVolt is a backend-first prototype for coordinating EV charging under a confi
 - Flask REST API and SQLAlchemy persistence
 - EV registry, site-capacity configuration, and building-load profile endpoints
 - Deterministic priority-weighted charging allocation
-- Synthetic simulation endpoint and automated tests
+- 24-hour synthetic evening-peak scenario and automated scheduler/API tests
 
 ## Electrical constraints
 For every time slot, the scheduler enforces:
@@ -33,6 +33,16 @@ The API runs at http://127.0.0.1:5000. SQLite is the default for local developme
 - `GET /api/load-profile`, `POST /api/load-profile`
 - `POST /api/schedule/optimize`
 - `POST /api/simulation/run`
+
+## Run the synthetic 24-hour scenario
+
+From the `backend` directory:
+
+```bash
+python -m simulation.evening_scenario
+```
+
+The output includes the uncontrolled and coordinated load curves, peak reduction, overload slots and duration, energy delivered, and unmet energy.
 
 ## Tests
 ```bash
