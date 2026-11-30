@@ -770,3 +770,91 @@ The Docker integration run completed successfully with the expanded stack checks
 - Corrected the OR-Tools result status for the two-stage lexicographic objective. The first stage minimizes weighted unmet energy; the second stage minimizes charging cost while preserving the first-stage incumbent. The overall result is now labelled `OPTIMAL` only when **both** stages return CP-SAT `OPTIMAL`; if either stage returns only `FEASIBLE`, the overall result is `FEASIBLE`. This prevents the API and UI from overstating proof of optimality.
 - The solver's per-stage time limit remains 8 seconds. A `FEASIBLE` result is a valid incumbent schedule, but optimality has not been proven for the complete two-stage objective.
 - Verification is pending for the latest commits; consult the GitHub Actions workflows before treating this milestone as CI-verified.
+
+ 
+## 30. Indian EV charging regulatory framework and academic foundation — 2026-11-30
+
+This section records the Indian legal/regulatory context and the academic literature that informed MegaVolt's problem definition, architecture and optimization approach. It distinguishes requirements relevant to a real charging installation from functions actually implemented by this software prototype.
+
+### 30.1 Indian legal and regulatory framework relevant to MegaVolt
+
+#### A. Ministry of Power — Guidelines for Installation and Operation of Electric Vehicle Charging Infrastructure, 2024
+
+- Issued by the Government of India, Ministry of Power on **17 September 2024**. The 2024 guidelines supersede earlier Ministry of Power versions and expressly cover private parking, office buildings, educational institutions, hospitals and group housing societies, in addition to public charging locations.
+- The guidelines define a **Charger Management System (CMS)** as a system used by fleet operators, charge point operators and others to monitor and optimize EV charging operations. They define **smart charging** as optimization according to distribution-grid constraints, renewable-energy availability and customer preferences, with stated benefits including reduced transformer-overloading requirements and mitigation of voltage fluctuations.
+- The guidelines describe EV charging infrastructure as including a Power Management System for energy optimization, energy distribution and grid stability. They also state an objective of preparing the electricity grid for increased EV demand and encouraging charging during solar hours.
+- The guidelines state that setting up and operating EV charging stations is a **de-licensed activity**, subject to compliance with the guidelines and applicable technical/safety requirements. They also address electricity connections, metering, tariffs, charger standards and connectivity.
+
+**How this informs MegaVolt:** This is the most directly relevant policy basis for our use case: residential apartments and office/IT-park campuses are explicitly within the guideline's applicability. MegaVolt's software acts as a prototype supervisory scheduling / energy-management layer: it accepts a site import-capacity setting, a building-load profile and EV arrival/departure/energy requests, then calculates a coordinated charging schedule. The connection to the CMS and smart-charging concepts is conceptual and architectural; MegaVolt is not itself a licensed electricity distributor, public charge-point operator or certified CMS product.
+
+**What we use in the implementation:**
+- Site-level capacity constraint and coordinated EV charging to represent grid-aware demand management.
+- Building demand plus EV demand as the combined site-load quantity used for scheduling and comparison.
+- EV availability windows and requested energy to represent customer charging requirements.
+- A configurable slot resolution and load profile so the operator can test different demand patterns.
+- A future extension point for solar-hour / renewable-aware scheduling; this is **not yet implemented** as a solar forecast or renewable dispatch model.
+
+The guideline's tariff provisions (including time-of-day treatment) are regulatory context only. MegaVolt does not calculate a compliant consumer bill, determine a DISCOM tariff, or claim that its slot-cost objective reproduces the notified tariff structure. The 2024 guideline text provides a tariff framework through 31 March 2028; actual applicability and state implementation must be checked against the relevant State Electricity Regulatory Commission and DISCOM orders at deployment time.
+
+#### B. Electricity Act, 2003 and electricity-connection framework
+
+- The Ministry of Power's 2024 guideline is issued under the wider Indian electricity framework and explicitly states the de-licensed nature of EV charging-station setup and operation.
+- The 2024 guideline links new electricity connections to the **Electricity (Rights of Consumers) Rules, 2020**, as amended, and specifies connection-related procedures and timelines. It also provides for a separate LT connection up to 150 kW for an EV charging station where the prescribed conditions and application route are met.
+
+**How this informs MegaVolt:** The project assumes a site has an authorized electrical connection and a defined import-capacity value supplied by the site operator / electrical design. The configured site_limit_kw is an operational scheduling ceiling for the simulation. It is **not** a legal entitlement to a particular sanctioned load, a substitute for a DISCOM connection approval, or proof that a site's existing electrical infrastructure can safely support that value.
+
+#### C. Central Electricity Authority — Measures relating to Safety and Electric Supply Regulations, 2023
+
+- The CEA regulations are made under the Electricity Act, 2003. Chapter XI (regulations 123–128) sets additional safety requirements for EV charging stations, in addition to the general electrical-safety provisions.
+- The provisions address, among other things, input/output overload protection, charging-point installation and connection practices, lightning protection, protection against uncontrolled reverse power flow, dedicated sub-circuits and overcurrent protection, coordination of protective devices, earth-continuity monitoring, fire prevention, testing and retention of inspection/test records.
+
+**How this informs MegaVolt:** These requirements establish why an EV charging coordination solution must be treated as part of a wider electrical installation and safety regime. They inform the project's risk statement and future integration requirements: a production deployment would need suitably designed and certified EVSE, protection, earthing, fire-safety measures, inspection and testing by competent parties. MegaVolt's current OR-Tools scheduler does **not** implement or certify any of those protections. It does not operate breakers, relays, contactors or chargers, and it does not perform protection coordination, fault analysis, earthing verification, thermal analysis or fire-safety monitoring.
+
+**2026 amendment note:** The CEA (Measures relating to Safety and Electric Supply) Amendment Regulations, 2026 have been notified with commencement on **1 April 2027**. As of this documentation date (30 November 2026), those amendments are not yet in force. The amendment primarily introduces battery-energy-storage-system definitions and additional BESS safety provisions; it should not be represented as an already-operative change to the EV charging requirements. Any future deployment or project update after commencement must re-check the consolidated regulations.
+
+#### D. State-level rules and local approvals
+
+Electricity supply, distribution connection conditions, tariff orders and local implementation involve the relevant State Electricity Regulatory Commission and Distribution Licensee. For a real installation in Odisha, the applicable OERC orders, the relevant DISCOM's supply code / connection procedure, sanctioned-load conditions, metering requirements and local building/fire permissions must be checked before commissioning. MegaVolt currently uses a user-configured site limit and synthetic/demo profiles; it does not connect to an Odisha DISCOM or validate a site's sanctioned load.
+
+### 30.2 Regulatory-to-feature traceability
+
+| Regulatory / policy context | Relevance to the problem | MegaVolt treatment | Boundary / not claimed |
+|---|---|---|---|
+| MoP EVCI Guidelines 2024: residential group housing and office buildings are in scope | Apartments and IT-park campuses are valid deployment contexts | Both are the target site types in the use case | No real site has been commissioned or approved |
+| MoP definition of CMS and smart charging | Monitoring and optimizing EV charging against grid constraints and user needs | OR-Tools schedules EV power against building demand, site limit and EV availability | No certified CMS, charger protocol integration or live telemetry |
+| MoP objective to prepare the grid for rising EV demand | Avoid coincident charging peaks | Compare unmanaged and coordinated site-load profiles | No distribution-network power-flow simulation |
+| MoP encouragement of solar-hour charging | Potential future demand shifting toward renewable availability | Kept as a future enhancement | No solar forecast, PV model or tariff-compliant dispatch currently |
+| CEA 2023 EV charging safety requirements | Real charging equipment needs independent electrical safety systems | Documented as deployment prerequisites and explicit scope limits | No relay/protection, earthing, fire, thermal or EVSE safety certification |
+| Electricity Act / consumer connection framework | A site needs an authorized supply connection and suitable sanctioned capacity | Operator supplies a configured site-capacity ceiling | No connection application, sanctioned-load verification or DISCOM integration |
+| Odisha state regulatory / DISCOM conditions | Local connection, tariff and building requirements govern actual deployment | Identified as pre-deployment verification | Not encoded as legal rules or tariff engine |
+
+### 30.3 Academic foundation and research literature used in the project
+
+**Primary academic reference used for the project's research direction:**
+
+Kishor, N., and Fraile-Ardanuy, J. (eds.). (2019). *ICT for Electric Vehicle Integration with the Smart Grid*. The Institution of Engineering and Technology (IET), 442 pages. ISBN 978-1-78561-762-1.
+
+This IET edited research volume was used as the project's principal academic foundation for understanding EV-grid integration, communication-enabled charging infrastructure, smart charging and optimization. It is an edited academic book, **not a thesis/dissertation**; it should be cited by its correct bibliographic identity in the final report unless the team separately supplies a specific thesis document.
+
+The book's stated coverage includes transport / energy-system modelling, simulation and optimization, online vehicle control, estimation and prediction, energy-system planning, and smart-grid services such as smart charging. The project research notes drawn from the book also focused on M2M communication, cloud-enabled EV charging, demand management, home energy management, MILP-based scheduling, power balance and state-of-charge (SOC) concepts.
+
+**How the academic work shaped MegaVolt:**
+1. **Problem formulation:** The research context highlights that uncontrolled EV charging adds a new, time-varying load to distribution systems. This informed the focus on coincident apartment / campus charging demand rather than treating every EV as an isolated charger.
+2. **Power-balance thinking:** The project expresses the site constraint as P_building(t) + Σ P_EV,i(t) ≤ P_site_limit(t). This is a simplified site-level power-balance constraint inspired by smart-grid demand-management concepts; it is not a full feeder or network power-flow equation.
+3. **Optimization approach:** The literature's treatment of scheduling and mathematical optimization informed the use of Google OR-Tools CP-SAT. MegaVolt first minimizes priority-weighted unmet energy and then minimizes a load-sensitive charging cost while preserving the first-stage result. This is our implemented two-stage integer optimization model; it should not be described as a reproduced MILP formulation from the book.
+4. **User constraints:** EV arrival time, departure time, requested energy and charger rating represent the scheduling requirements of EV owners. SOC is a relevant concept in the wider literature, but the current product accepts requested energy and does not estimate live battery SOC.
+5. **ICT / architecture direction:** The book's emphasis on communication and information architectures supports the longer-term rationale for a backend API and optional MQTT/ESP32 integration. The current prototype uses REST APIs and PostgreSQL; live M2M communication, cloud-to-charger control and MQTT/ESP32 hardware integration are not currently implemented.
+6. **Evaluation:** The project compares an unmanaged charging baseline with the coordinated schedule using peak demand, overload slots/duration, delivered energy, unmet energy and completion rate. These are project-defined simulation metrics used to evaluate the scheduling method, not measured results from the IET book or a live utility network.
+
+**Academic integrity and evidence boundary:** The IET book provides the conceptual and research foundation; it does not validate MegaVolt's code, data, optimization output or claimed performance. The project implementation, constraints, assumptions, synthetic test scenarios and measured CI evidence are our own. Cite the book in the literature-review / references section and cite the Ministry of Power and CEA instruments separately in the regulatory framework section. Do not attribute a specific algorithm, result or numerical improvement to the book unless the relevant chapter/page has been independently checked.
+
+### 30.4 Reference links
+
+1. Ministry of Power, Government of India. (17 September 2024). *Guidelines for Installation and Operation of Electric Vehicle Charging Infrastructure-2024*. Official PDF: https://beeindia.gov.in/sites/default/files/Guidelines%20and%20Standards%20for%20EVCI%20dated%2017-09-2024_compressed.pdf
+2. Central Electricity Authority. *Central Electricity Authority (Measures relating to Safety and Electric Supply) Regulations, 2023*. Official CEA regulations index: https://www.cea.nic.in/regulations-subcategory/e089d2b8-8f0d-4428-a927-c3c450011131?lang=en
+3. Central Electricity Authority. *Central Electricity Authority (Measures relating to Safety and Electric Supply) Amendment Regulations, 2026* (not in force until 1 April 2027). Official Gazette: https://egazette.gov.in/WriteReadData/2026/271455.pdf
+4. Bureau of Energy Efficiency, Ministry of Power. *E-Mobility / EV charging guidelines and standards repository*: https://www.beeindia.gov.in/show_content.php?lang=1&level=2&lid=67&ls_id=345
+5. The Institution of Engineering and Technology. *ICT for Electric Vehicle Integration with the Smart Grid* (2019), edited by Nand Kishor and Jesús Fraile-Ardanuy: https://shop.theiet.org/ict-for-electric-vehicle-integration-with-the-smart-grid
+6. Press Information Bureau, Ministry of Heavy Industries. *Installation of EV Charging Stations* (9 December 2025), summarizing the 2024 guidelines and PM E-DRIVE charging-infrastructure support: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2200851&lang=1&reg=6
+
+**Use note:** This documentation is a technical project summary, not legal advice. Before any real installation or commercial operation, verify the latest consolidated central regulations, Odisha-specific regulatory orders, DISCOM requirements, applicable BIS standards, building/fire approvals and professional electrical design requirements.
