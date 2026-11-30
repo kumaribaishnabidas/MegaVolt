@@ -1069,7 +1069,7 @@ A standalone runner is available at `backend/scripts/benchmark_objectives.py`. F
 python scripts/benchmark_objectives.py
 ```
 
-The default experiment runs two deterministic trials for each combination of fleet sizes 2, 5 and 10 EVs and configured site scheduling limits of 6, 8 and 10 kW. It uses an eight-slot synthetic building-load shape and 30-minute slots. The generated file is `backend/benchmark-results/objective-comparison.csv` when run from the backend directory. The output directory is created automatically and the CSV is an experiment artifact; it is not committed as a purported measurement.
+The default experiment runs two deterministic trials for each combination of the default fleet sizes 2, 5 and 10 EVs, configured site scheduling limits of 6, 8 and 10 kW, and medium EV availability windows. It uses an eight-slot synthetic building-load shape and 30-minute slots. The generated file is `backend/benchmark-results/objective-comparison.csv` when run from the backend directory. The output directory is created automatically and the CSV is an experiment artifact; it is not committed as a purported measurement.
 
 Optional controls:
 
@@ -1104,12 +1104,12 @@ The benchmark runner now supports three named deterministic synthetic building-l
 | `morning_peak` | Demand is highest in the early slots and declines before a modest recovery | Test whether the objective comparison changes when the building peak occurs earlier |
 | `flat` | Approximately constant demand across the horizon | Provide a low-variation reference case |
 
-The profiles are illustrative inputs, not measured apartment, campus, Bhubaneswar or Odisha demand curves. Small deterministic jitter is applied using the scenario seed. The selected profile is included in every raw CSV row and is part of the summary grouping key, preventing results from different demand shapes from being averaged together.
+The profiles are illustrative inputs, not measured apartment, campus, Bhubaneswar or Odisha demand curves. Small deterministic jitter is applied using the scenario seed. The selected profile and EV availability mode are included in every raw CSV row and are part of the summary grouping key, preventing results from different demand shapes or flexibility assumptions from being averaged together.
 
 Run all three profile types with:
 
 ```bash
-python scripts/benchmark_objectives.py --profiles evening_peak morning_peak flat
+python scripts/benchmark_objectives.py --profiles evening_peak morning_peak flat --availability-modes flexible medium narrow
 ```
 
 A broader experiment can combine profiles, fleet sizes, site limits and repeats:
@@ -1121,3 +1121,37 @@ python scripts/benchmark_objectives.py --profiles evening_peak morning_peak flat
 This example produces 144 paired trials (3 profiles × 4 fleet sizes × 4 site limits × 3 repeats), with two solver implementations per trial. Larger experiments can take materially longer because each optimizer stage has its own time limit. Begin with a smaller run, inspect solver statuses, then scale up.
 
 Interpret each profile/fleet/capacity group separately. Do not pool distinct load profiles into a single average. A profile comparison tests sensitivity to the assumed shape; it does not establish the frequency or representativeness of that shape in real sites.
+
+
+### 33.7 EV availability-window sensitivity experiments
+
+The benchmark runner supports three deterministic EV connection-window modes across the eight-slot (four-hour) horizon:
+
+| Mode | Availability window | Interpretation |
+|---|---:|---|
+| `flexible` | All 8 slots (4 hours) | EV is available throughout the complete modelled horizon |
+| `medium` | 4–6 slots (2–3 hours) | EV has a moderately constrained connection window |
+| `narrow` | 2–3 slots (1–1.5 hours) | EV has a short charging opportunity |
+
+For medium and narrow modes, each EV receives a deterministic window generated from the trial seed. Requested energy is capped using the EV's rated power and available duration so each generated request is physically deliverable by that charger in isolation; site congestion can still make the fleet-level request infeasible. The modes are controlled synthetic assumptions, not measured user arrival/departure distributions.
+
+Run an availability sensitivity experiment with:
+
+```bash
+python scripts/benchmark_objectives.py --availability-modes flexible medium narrow
+```
+
+Combine availability with building-load profiles, fleet sizes, site limits and repeated trials:
+
+```bash
+python scripts/benchmark_objectives.py \\
+  --profiles evening_peak morning_peak flat \\
+  --availability-modes flexible medium narrow \\
+  --fleet-sizes 2 5 10 20 \\
+  --site-limits 6 8 10 12 \\
+  --repeats 3
+```
+
+This design yields 432 paired trials (3 profiles × 3 availability modes × 4 fleet sizes × 4 site limits × 3 repeats), with production and minimax objective runs for each paired input. Start with a smaller subset because each run invokes two optimizers and solver stages have time limits. The summary CSV groups by both profile and availability mode as well as fleet size and site limit. Interpret those groups separately; do not pool flexibility modes into one average.
+
+The comparison should examine solver status, peak demand, peak reduction against the shared unmanaged baseline, delivered and unmet energy, and runtime. A shorter window can reduce the feasible charging opportunity, but no universal ranking between objectives is assumed. The production optimizer remains the production default; the minimax implementation remains benchmark-only. These synthetic trials do not demonstrate actual user behaviour or field performance.
