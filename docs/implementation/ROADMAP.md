@@ -7,15 +7,15 @@
 - Traceability matrix and release checklist.
 - Documentation index and automated integrity check.
 
-## Track B — Software models inspired by supplied diagrams (planned)
-1. PV and stationary-storage scenario abstractions, synthetic profile generator and scenario metrics.
-2. Remote monitoring dashboard for simulated devices and receive-only telemetry, including stale-data and anomaly states.
-3. Conceptual network topology/AMI aggregation viewer with synthetic meter data.
-4. Scenario integration and provenance-aware comparisons with explicit user selection.
-5. Regression tests, documentation and limitations.
+## Track B — Software models inspired by supplied diagrams
+1. **Energy resource profile accounting — initial implementation complete:** software-only endpoint for building/EV/PV/signed-storage profiles and basic metrics; state-of-charge and electrical dynamics not modeled.
+2. **Remote monitoring software — planned:** device inventory simulation, telemetry freshness, status and non-executable configuration history; existing telemetry remains receive-only.
+3. **Conceptual network topology/AMI aggregation — planned:** topology visualization and synthetic meter aggregation, without electrical power-flow or protection calculations.
+4. Scenario UI, profile generation and provenance-aware comparisons remain planned.
+5. Add tests, documentation and explicit limitations at each milestone.
 
 ## Track C — Real-world hardware integration
 This is not a current project capability. Any physical meter, charger, controller, PLC, inverter, battery, distribution network, remote configuration or firmware integration requires specialist review, safe hardware interfaces, authorization, validation, and a separate project scope. This software is not to be used as electrical protection or operational control.
 
 ## Status
-Tracks B and C are planned; Track A documents are being added incrementally. Do not imply all supplied reference-diagram features have been implemented in software or physically integrated.
+Track B is incremental; only the profile-balance API calculator in item 1 is implemented at this point. Tracks 2–4 are planned. Do not imply all supplied reference-diagram features have been implemented in software or physically integrated.
