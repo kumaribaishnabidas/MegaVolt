@@ -63,7 +63,7 @@ export default function EnergyModels() {
     let parsed;
     try { parsed = JSON.parse(observations); if (!Array.isArray(parsed)) throw new Error("Observations must be a JSON array."); }
     catch (err) { setError(err.message); return; }
-    run(() => api.post("/api/model/monitoring/summary", { stale_after_seconds: Number(staleSeconds), observations: parsed }));
+    if (!Number.isFinite(Number(staleSeconds)) || Number(staleSeconds) < 1) { setError("Stale threshold must be at least one second."); return; }\n    run(() => api.post("/api/model/monitoring/summary", { stale_after_seconds: Number(staleSeconds), observations: parsed }));
   }
   function validateTopology() {
     let parsed;
@@ -86,7 +86,7 @@ export default function EnergyModels() {
     </section>}
     {tab === "monitoring" && <section className={card}><h3 className="text-lg font-semibold">Timestamp freshness summary</h3><p className="muted text-sm">Summarizes supplied sample observations only; “recent” is not a device-health or safety finding.</p><label className="text-sm text-slate-300">Stale threshold (seconds)<input className={field} type="number" min="1" max="86400" value={staleSeconds} onChange={e=>setStaleSeconds(e.target.value)}/></label><label className="text-sm text-slate-300">Observations (JSON)<textarea className={field+" mt-1 font-mono"} rows={9} value={observations} onChange={e=>setObservations(e.target.value)}/></label><button className="primary-button" disabled={busy} onClick={calculateMonitoring}>{busy ? "Summarizing…" : "Summarize observations"}</button></section>}
     {tab === "topology" && <section className={card}><h3 className="text-lg font-semibold">Conceptual hierarchy validation</h3><p className="muted text-sm">Checks unique IDs, parent references and cycles; does not model electrical connectivity or power flow.</p><label className="text-sm text-slate-300">Nodes (JSON)<textarea className={field+" mt-1 font-mono"} rows={12} value={nodes} onChange={e=>setNodes(e.target.value)}/></label><button className="primary-button" disabled={busy} onClick={validateTopology}>{busy ? "Validating…" : "Validate topology"}</button></section>}
-    {result && <section className={card}><h3 className="text-lg font-semibold">Result</h3><Result value={result}/></section>}
+    {result && <section className={card}><h3 className="text-lg font-semibold">Result</h3><Metrics value={result}/><ProfilePlot values={result.net_import_kw} limit={result.site_limit_kw}/>{result.devices && <div className="space-y-2">{result.devices.map((device) => <div key={device.device_id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm"><span>{device.device_id} <span className="text-xs text-slate-500">{device.device_type}</span></span><span className={device.status === "stale" ? "text-amber-300" : "text-cyan-200"}>{device.status} · {device.age_seconds}s</span></div>)}</div>}<Result value={result}/></section>}
     <p className="text-xs text-slate-500">Software-only, advisory outputs. No physical devices, commissioning, power-flow, protection, or actuation are represented.</p>
   </div>;
 }
