@@ -6,13 +6,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db
-from app.models import EV,SiteConfig,LoadPoint,SimulationRun
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
 from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
+from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
 
 
 def _history_setting(name: str) -> int:
@@ -35,6 +36,19 @@ run_schema_migrations(engine)
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 
+mqtt_client = None
+
+
+@app.on_event("startup")
+def start_optional_telemetry():
+    global mqtt_client
+    mqtt_client = start_mqtt_subscriber()
+
+
+@app.on_event("shutdown")
+def stop_optional_telemetry():
+    stop_mqtt_subscriber(mqtt_client)
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     # Pydantic error objects can include NaN/Infinity in "input". Starlette's
@@ -45,6 +59,30 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         for error in exc.errors()
     ]
     return JSONResponse(status_code=422, content={"detail": safe_errors})
+
+@app.get("/api/telemetry/status")
+def telemetry_status():
+    return dict(mqtt_state)
+
+
+@app.get("/api/telemetry/readings")
+def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: Session = Depends(get_db)):
+    records = db.query(TelemetryReading).order_by(
+        TelemetryReading.measured_at.desc(), TelemetryReading.id.desc()
+    ).limit(limit).all()
+    return [{
+        "id": row.id,
+        "device_id": row.device_id,
+        "device_type": row.device_type,
+        "measured_at": row.measured_at.isoformat(),
+        "power_kw": row.power_kw,
+        "energy_kwh": row.energy_kwh,
+        "voltage_v": row.voltage_v,
+        "current_a": row.current_a,
+        "charger_state": row.charger_state,
+        "sequence": row.sequence,
+    } for row in records]
+
 
 @app.get("/health")
 def health(): return {"status":"ok","service":"MegaVolt API"}
