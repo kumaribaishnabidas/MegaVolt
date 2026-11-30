@@ -744,3 +744,19 @@ The Docker integration run completed successfully with the expanded stack checks
 - Confirm the full operator workflow with representative project data: register/update EVs, save site settings and building profile, run the registered-site optimizer, and review the resulting schedule.
 - Decide whether persistent simulation history is required for the hackathon deliverable before adding it.
 - Keep physical MQTT/ESP32 integration optional and clearly separate from the verified software-only demonstration.
+
+
+## 28. Load-profile and EV-window consistency — 2026-11-30
+
+### Backend protection
+- The load-profile save endpoint now checks all registered EV departure slots before replacing the existing profile.
+- If the proposed profile is shorter than an EV's exclusive departure slot, the API returns HTTP 409 with the affected EV name, required departure slot, and corrective action.
+- The validation runs before deleting or inserting load points, so a rejected shorter profile leaves the previously saved PostgreSQL profile unchanged.
+
+### Frontend validation
+- Load Profile now validates the site import capacity as a finite positive number before sending either save request.
+- This avoids saving a new load profile when the capacity field is invalid.
+
+### Regression test
+- Added a backend API test that saves an existing profile, registers an EV whose departure slot requires that horizon, attempts to save a shorter profile, and verifies both the 409 response and preservation of the original profile.
+- GitHub Actions results for these latest changes are pending; do not mark this milestone verified until backend, frontend, and Docker workflows complete successfully.
