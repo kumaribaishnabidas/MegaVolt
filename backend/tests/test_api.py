@@ -5,12 +5,14 @@ from sqlalchemy import text
 import main as main_module
 from app.database import Base, engine, SessionLocal
 from app.models import SimulationRun
+from app.migrations import run_schema_migrations
 from main import app
 
 @pytest.fixture()
 def client():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    run_schema_migrations(engine)
     with TestClient(app) as test_client:
         yield test_client
     Base.metadata.drop_all(bind=engine)
