@@ -53,7 +53,7 @@ export default function EVManagement() {
     {message && <Notice type="success">{message}</Notice>}
     <section className="panel p-5 md:p-6">
       <h3 className="mb-1 font-semibold">Register a vehicle and charging request</h3>
-      <p className="muted mb-4">Slots are zero-based. With the current hourly profile, slot 17 represents 5 PM and departure slot 24 represents midnight.</p>
+      <p className="muted mb-4">Slots are zero-based and use the time-slot duration selected in Load Profile. Departure slot is exclusive.</p>
       <form onSubmit={submit} className="grid gap-4 md:grid-cols-4">
         <label className="field-label md:col-span-2">EV name / ID<input className="field-input" required maxLength="80" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="APT-07" /></label>
         <label className="field-label">Battery capacity (kWh)<input className="field-input" type="number" min="0.1" step="0.1" required value={form.battery_capacity_kwh} onChange={(e) => setForm({ ...form, battery_capacity_kwh: e.target.value })} /></label>
