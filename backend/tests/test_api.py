@@ -29,7 +29,9 @@ def test_invalid_ev_is_rejected(client):
 def test_site_configuration_round_trip(client):
     response=client.put("/api/site-config",json={"site_limit_kw":125})
     assert response.json()["site_limit_kw"] == 125
-    assert client.get("/api/site-config").json()["site_limit_kw"] == 125
+    saved = client.get("/api/site-config").json()
+    assert saved["site_limit_kw"] == 125
+    assert saved["slot_minutes"] == 60
 
 def test_load_profile_and_analytics(client):
     response=client.post("/api/load-profile",json={"building_load_kw":[10,20,30]})
@@ -114,7 +116,7 @@ def test_registered_scenario_uses_saved_evs_profile_and_site_config(client):
         "priority": 2,
     })
     client.post("/api/load-profile", json={"building_load_kw": [20, 25, 30]})
-    client.put("/api/site-config", json={"site_limit_kw": 40})
+    client.put("/api/site-config", json={"site_limit_kw": 40, "slot_minutes": 15})
 
     response = client.get("/api/simulation/registered-scenario")
     assert response.status_code == 200
@@ -123,7 +125,7 @@ def test_registered_scenario_uses_saved_evs_profile_and_site_config(client):
     assert scenario["building_load_kw"] == [20, 25, 30]
     assert scenario["evs"][0]["id"] == "APT-CUSTOM-02"
     assert scenario["evs"][0]["required_energy_kwh"] == 8
-    assert scenario["slot_minutes"] == 60
+    assert scenario["slot_minutes"] == 15
     optimized = client.post("/api/simulation/run", json=scenario)
     assert optimized.status_code == 200
     assert optimized.json()["metrics"]["coordinated_peak_kw"] <= 40 + 1e-6
@@ -169,4 +171,12 @@ def test_registered_scenario_rejects_ev_window_outside_profile_horizon(client):
     })
     client.post("/api/load-profile", json={"building_load_kw": [10, 12, 14]})
     response = client.get("/api/simulation/registered-scenario")
+    assert response.status_code == 422
+
+
+def test_site_configuration_rejects_unsupported_slot_duration(client):
+    response = client.put(
+        "/api/site-config",
+        json={"site_limit_kw": 100, "slot_minutes": 10},
+    )
     assert response.status_code == 422
