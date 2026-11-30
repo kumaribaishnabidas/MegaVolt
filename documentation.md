@@ -1376,6 +1376,7 @@ Startup schema changes are now recorded in a PostgreSQL `schema_migrations` tabl
 3. `simulation_history_ordering_index` — adds a composite descending index for newest-first history retrieval.
 4. `telemetry_reading_device_time_index` — adds a composite device/timestamp index for telemetry lookup.
 5. `telemetry_boot_session_deduplication` — adds an optional device boot identifier and a partial unique index on device, boot session and sequence for idempotent MQTT ingestion.
+6. `telemetry_server_receive_timestamp` — records server-side receipt time separately from device measurement time and indexes it for freshness queries.
 
 The application first creates missing tables from SQLAlchemy metadata, then applies tracked migrations. This preserves the existing PostgreSQL database and avoids destructive table recreation. Migrations are additive; take a database backup before deployment and validate the migration path against a copy of any production database.
 
@@ -1417,7 +1418,8 @@ The optional telemetry path is now implemented as a receive-only service in `bac
 - New publishers can include a `boot_id`; the combination of device ID, boot ID and sequence is idempotent under MQTT QoS 1 redelivery. A new boot ID allows a device's sequence counter to restart after reboot. Legacy publishers without a boot ID remain accepted but cannot receive durable sequence-based deduplication.
 - Invalid payloads are rejected and logged; they are not stored.
 - `GET /api/telemetry/status` reports whether MQTT is enabled/connected, the configured broker/topic and last message/error metadata.
-- `GET /api/telemetry/readings?limit=100` returns recent stored readings (limit 1–1000).
+- `GET /api/telemetry/readings?limit=100` returns recent stored readings (limit 1–1000), including device measurement time and server receipt time.
+- `GET /api/telemetry/devices` returns each device latest-received reading with its age and `fresh` / `stale` classification. The default stale threshold is 120 seconds and is configurable through `TELEMETRY_STALE_AFTER_SECONDS`.
 - FastAPI shutdown disconnects the subscriber cleanly.
 
 ### 40.2 Message contract
@@ -1444,7 +1446,7 @@ The sensor adapter `readCalibratedPowerKw()` intentionally returns `NAN` until a
 
 ### 40.4 Database and engineering limitations
 
-Migration version 4 adds the telemetry device/time index; version 5 adds the nullable boot-session field and partial unique deduplication index. The telemetry database table is created from SQLAlchemy metadata and is available even when MQTT is disabled. The default Compose and `.env.example` configuration keeps MQTT disabled.
+Migration version 4 adds the telemetry device/measurement-time index; version 5 adds the nullable boot-session field and partial unique deduplication index; version 6 adds server receipt time and its freshness-query index. Existing rows are backfilled from their stored measurement timestamp because an independent receipt timestamp was not previously retained; only newly ingested readings have an independently recorded server receipt time. The telemetry database table is created from SQLAlchemy metadata and is available even when MQTT is disabled. The default Compose and `.env.example` configuration keeps MQTT disabled.
 
 Telemetry records are observational inputs only. They are not automatically fed into the production optimizer, and the current code does not establish metering accuracy, charger interoperability, real-time performance, physical control, transformer protection or electrical safety certification. No hardware validation or live telemetry test is claimed. The site import ceiling remains a software scheduling parameter, not a transformer rating or sanctioned load.
 
