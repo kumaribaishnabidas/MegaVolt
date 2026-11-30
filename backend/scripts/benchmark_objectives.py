@@ -139,69 +139,69 @@ def run_benchmarks(
                                     fleet_size, site_limit_kw, seed, profile, availability_mode, priority_mode
                                 )
 
-                            production_started = time.perf_counter()
-                            production = optimize_schedule(
-                                site_limit_kw, SLOT_MINUTES, building, evs
-                            )
-                            production_runtime = time.perf_counter() - production_started
-    
-                            minimax = optimize_schedule_minimax_benchmark(
-                                site_limit_kw, SLOT_MINUTES, building, evs
-                            )
-    
-                            production_metrics = production["metrics"]
-                            baseline_peak = max(production["uncontrolled_total_load_kw"])
-                            production_peak = production_metrics["coordinated_peak_kw"]
-                            minimax_peak = minimax["coordinated_peak_kw"]
-    
-                            writer.writerow(
-                                {
-                                    "data_class": "deterministic_synthetic",
-                                    "scenario_profile": profile,
-                                    "availability_mode": availability_mode,
-                                    "priority_mode": priority_mode,
-                                    "trial": trial,
-                                    "seed": seed,
-                                    "fleet_size": fleet_size,
-                                    "site_limit_kw": site_limit_kw,
-                                    "slot_minutes": SLOT_MINUTES,
-                                    "horizon_slots": len(building),
-                                    "production_status": production["status"],
-                                    "production_runtime_seconds": round(production_runtime, 6),
-                                    "production_peak_kw": round(production_peak, 4),
-                                    "production_peak_reduction_kw": round(baseline_peak - production_peak, 4),
-                                    "production_energy_delivered_kwh": round(
-                                        production_metrics["total_energy_delivered_kwh"], 4
-                                    ),
-                                    "production_energy_unmet_kwh": round(
-                                        production_metrics["total_energy_unmet_kwh"], 4
-                                    ),
-                                    "minimax_status": minimax["status"],
-                                    "minimax_stage_one_status": minimax["stage_one_status"],
-                                    "minimax_stage_two_status": minimax["stage_two_status"],
-                                    "minimax_runtime_seconds": round(
-                                        minimax["total_solver_runtime_seconds"], 6
-                                    ),
-                                    "minimax_stage_one_runtime_seconds": round(
-                                        minimax["stage_one_runtime_seconds"], 6
-                                    ),
-                                    "minimax_stage_two_runtime_seconds": round(
-                                        minimax["stage_two_runtime_seconds"], 6
-                                    ),
-                                    "minimax_peak_kw": round(minimax_peak, 4),
-                                    "minimax_peak_reduction_kw": round(baseline_peak - minimax_peak, 4),
-                                    "minimax_energy_delivered_kwh": round(
-                                        minimax["total_energy_delivered_kwh"], 4
-                                    ),
-                                    "minimax_energy_unmet_kwh": round(
-                                        minimax["total_energy_unmet_kwh"], 4
-                                    ),
-                                    "minimax_minus_production_peak_kw": round(
-                                        minimax_peak - production_peak, 4
-                                    ),
-                                }
-                            )
-                            row_count += 1
+                                production_started = time.perf_counter()
+                                production = optimize_schedule(
+                                    site_limit_kw, SLOT_MINUTES, building, evs
+                                )
+                                production_runtime = time.perf_counter() - production_started
+        
+                                minimax = optimize_schedule_minimax_benchmark(
+                                    site_limit_kw, SLOT_MINUTES, building, evs
+                                )
+        
+                                production_metrics = production["metrics"]
+                                baseline_peak = max(production["uncontrolled_total_load_kw"])
+                                production_peak = production_metrics["coordinated_peak_kw"]
+                                minimax_peak = minimax["coordinated_peak_kw"]
+        
+                                writer.writerow(
+                                    {
+                                        "data_class": "deterministic_synthetic",
+                                        "scenario_profile": profile,
+                                        "availability_mode": availability_mode,
+                                        "priority_mode": priority_mode,
+                                        "trial": trial,
+                                        "seed": seed,
+                                        "fleet_size": fleet_size,
+                                        "site_limit_kw": site_limit_kw,
+                                        "slot_minutes": SLOT_MINUTES,
+                                        "horizon_slots": len(building),
+                                        "production_status": production["status"],
+                                        "production_runtime_seconds": round(production_runtime, 6),
+                                        "production_peak_kw": round(production_peak, 4),
+                                        "production_peak_reduction_kw": round(baseline_peak - production_peak, 4),
+                                        "production_energy_delivered_kwh": round(
+                                            production_metrics["total_energy_delivered_kwh"], 4
+                                        ),
+                                        "production_energy_unmet_kwh": round(
+                                            production_metrics["total_energy_unmet_kwh"], 4
+                                        ),
+                                        "minimax_status": minimax["status"],
+                                        "minimax_stage_one_status": minimax["stage_one_status"],
+                                        "minimax_stage_two_status": minimax["stage_two_status"],
+                                        "minimax_runtime_seconds": round(
+                                            minimax["total_solver_runtime_seconds"], 6
+                                        ),
+                                        "minimax_stage_one_runtime_seconds": round(
+                                            minimax["stage_one_runtime_seconds"], 6
+                                        ),
+                                        "minimax_stage_two_runtime_seconds": round(
+                                            minimax["stage_two_runtime_seconds"], 6
+                                        ),
+                                        "minimax_peak_kw": round(minimax_peak, 4),
+                                        "minimax_peak_reduction_kw": round(baseline_peak - minimax_peak, 4),
+                                        "minimax_energy_delivered_kwh": round(
+                                            minimax["total_energy_delivered_kwh"], 4
+                                        ),
+                                        "minimax_energy_unmet_kwh": round(
+                                            minimax["total_energy_unmet_kwh"], 4
+                                        ),
+                                        "minimax_minus_production_peak_kw": round(
+                                            minimax_peak - production_peak, 4
+                                        ),
+                                    }
+                                )
+                                row_count += 1
 
     # Group repeated trials without discarding the raw scenario-level CSV.
     grouped = defaultdict(list)
