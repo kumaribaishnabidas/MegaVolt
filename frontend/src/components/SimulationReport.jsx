@@ -36,7 +36,7 @@ export default function SimulationReport({ result, scenarioLabel }) {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-600">TX-ELE-03 · Software prototype</p>
           <h1 className="mt-2 text-3xl font-bold text-slate-950">MegaVolt Simulation Report</h1>
           <p className="mt-2 text-sm text-slate-700">{scenarioLabel} · Generated {new Date().toLocaleString()}</p>
-          <p className="mt-1 text-sm text-slate-700">Solver: {result.solver} · Status: {result.status} · Site scheduling ceiling: {result.site_limit_kw} kW · Slot resolution: {slotMinutes} minutes</p>
+          <p className="mt-1 text-sm text-slate-700">Solver: {result.solver} · Status: {result.status} · Site scheduling ceiling: {result.site_limit_kw} kW · Slot resolution: {slotMinutes} minutes · Provenance: {result.data_provenance || "unspecified"}</p>
         </header>
 
         <section className="mb-6">
