@@ -1,17 +1,17 @@
 # Requirement Traceability (Initial)
 
-| Requirement/theme | Existing code/document evidence | Verification | Status |
+| Theme | Evidence | Verification | Status |
 |---|---|---|---|
-| EV charging requests | EV ORM/schema and API routes | Backend tests/CI | Implemented; exact CI checkpoint needed |
-| Site limit and load profile | Site config/load-profile routes | Backend tests | Implemented |
-| CP-SAT scheduling | `backend/app/optimizer.py` | Optimizer tests and benchmarks | Implemented; performance varies by scenario |
-| Scenario persistence | Simulation history models/routes | API tests | Implemented |
-| Forecasting | Forecast module and route | Forecast tests/API checks | Implemented; advisory baseline |
-| Receive-only telemetry | MQTT/API telemetry module | Telemetry tests and config review | Implemented in software; deployment unverified |
-| Anomaly review | Anomaly detection module and route | Tests | Implemented in software; input provenance dependent |
-| Audit ledger | Audit module/router and tests | Ledger regression tests | Incremental; limits documented |
-| Energy resource profile accounting | `POST /api/energy/scenario` | `test_energy_scenario.py` | Initial implementation; not electrical simulation |
-| Remote monitoring software expansion | Existing receive-only telemetry plus roadmap | Future tests | Partial base; planned expansion |
-| AMI/network topology | Not implemented as validated network model | Future tests | Planned |
+| EV charging requests | EV schemas and routes | Backend tests | Implemented |
+| Site demand limit/profile | Site config/load profile routes | Tests | Implemented |
+| CP-SAT scheduling | Optimizer module | Optimizer tests/benchmarks | Implemented |
+| Scenario persistence | History model/routes | API tests | Implemented |
+| Forecasting | Forecast module/routes | Tests | Advisory implementation |
+| Receive-only telemetry | Telemetry module/routes | Tests/config review | Software implementation; deployment unverified |
+| Anomaly review | Detection module/routes | Tests | Software implementation |
+| Audit ledger | Ledger modules/tests | Regression tests | Incremental; limits documented |
+| Energy profile balance | `POST /api/energy/scenario` | Scenario tests | Initial implementation; not electrical simulation |
+| Monitoring summary | `POST /api/model/monitoring/summary` | Helper tests | Initial implementation; UI planned |
+| Topology validation | `POST /api/model/topology/validate` | Helper tests | Initial implementation; visualization planned |
 
-Update this matrix only with source and test evidence. Planned rows must not be promoted to implemented without code review and validation.
+Keep status evidence-based. This table does not imply physical integrations or production deployment validation.
