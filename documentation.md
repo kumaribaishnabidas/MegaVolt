@@ -1473,7 +1473,7 @@ These checks are part of the push-triggered Docker workflow. They are not consid
 
 The migration runner now obtains a PostgreSQL transaction-scoped advisory lock before reading or applying migration versions. This serializes startup migration work across API replicas sharing the same database and releases the lock automatically when the migration transaction commits or rolls back. This is PostgreSQL-specific by design, consistent with the project's required database.
 
-A regression test reconstructs a representative legacy schema by removing migrated columns and indexes, clears the migration ledger, reapplies all four versions twice, and checks that the required columns, indexes and version records are restored without duplicate-version failures.
+A regression test reconstructs a representative legacy schema by removing migrated columns and indexes, clears the migration ledger, runs two migration invocations concurrently followed by an idempotent repeat, and checks that the required columns, indexes and version records are restored without duplicate-version failures.
 
 ### 41.3 Current verification boundary
 
