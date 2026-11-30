@@ -169,7 +169,7 @@ def get_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, "Simulation run not found")
     return {
         "id": row.id, "created_at": row.created_at.isoformat(),
-        "simulation_type": row.simulation_type, "status": row.solver_status,
+        "simulation_type": row.simulation_type, "data_provenance": row.data_provenance, "status": row.solver_status,
         "site_limit_kw": row.site_limit_kw, "slot_minutes": row.slot_minutes,
         "ev_count": row.ev_count, "metrics": row.metrics_json, "result": row.result_json,
     }
