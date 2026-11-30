@@ -68,3 +68,24 @@ def test_schedule_respects_each_ev_availability_and_charger_rating():
             if slot < request.arrival_slot or slot >= request.departure_slot
         )
         assert all(power <= request.max_power_kw + 1e-9 for power in schedule)
+
+
+def test_higher_priority_ev_receives_energy_first_when_capacity_is_insufficient():
+    high_priority = ev(identifier="EV-HIGH", arrival=0, departure=1, energy=1, power=1, priority=2)
+    low_priority = ev(identifier="EV-LOW", arrival=0, departure=1, energy=1, power=1, priority=1)
+
+    result = optimize_schedule(1, 60, [0], [low_priority, high_priority])
+
+    assert result["ev_energy_delivered_kwh"]["EV-HIGH"] == pytest.approx(1)
+    assert result["ev_energy_unmet_kwh"]["EV-HIGH"] == pytest.approx(0)
+    assert result["ev_energy_delivered_kwh"]["EV-LOW"] == pytest.approx(0)
+    assert result["ev_energy_unmet_kwh"]["EV-LOW"] == pytest.approx(1)
+
+
+def test_load_sensitive_objective_prefers_lower_building_load_slot():
+    request = ev(identifier="EV-SHIFT", arrival=0, departure=2, energy=2, power=2)
+
+    result = optimize_schedule(5, 60, [1, 2], [request])
+
+    assert result["ev_charge_kw"]["EV-SHIFT"] == pytest.approx([2, 0])
+    assert result["coordinated_total_load_kw"] == pytest.approx([3, 2])
