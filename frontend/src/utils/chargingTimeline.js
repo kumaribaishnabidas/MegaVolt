@@ -6,7 +6,7 @@ export function formatSlotTime(slot, slotMinutes) {
 }
 
 export function formatPower(value) {
-  return Number(value).toFixed(2).replace(/\\.?0+$/, "");
+  return Number(value).toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
 }
 
 export function buildTimelineRows(result) {
