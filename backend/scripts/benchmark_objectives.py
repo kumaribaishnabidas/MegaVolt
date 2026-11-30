@@ -32,6 +32,8 @@ BUILDING_PROFILES_KW = {
     "flat": (3.5, 3.6, 3.4, 3.5, 3.6, 3.5, 3.4, 3.5),
 }
 DEFAULT_PROFILES = ("evening_peak",)
+DEFAULT_AVAILABILITY_MODES = ("medium",)
+AVAILABILITY_MODES = ("flexible", "medium", "narrow")
 DEFAULT_FLEET_SIZES = (2, 5, 10)
 DEFAULT_SITE_LIMITS_KW = (6.0, 8.0, 10.0)
 SLOT_MINUTES = 30
@@ -39,11 +41,13 @@ SLOT_MINUTES = 30
 
 def build_scenario(
     fleet_size: int, site_limit_kw: float, seed: int,
-    profile: str = "evening_peak",
+    profile: str = "evening_peak", availability_mode: str = "medium",
 ):
-    """Create a deterministic synthetic scenario with a named load shape."""
+    """Create a deterministic synthetic scenario with load shape and EV flexibility."""
     if profile not in BUILDING_PROFILES_KW:
         raise ValueError(f"Unknown building profile: {profile}")
+    if availability_mode not in AVAILABILITY_MODES:
+        raise ValueError(f"Unknown availability mode: {availability_mode}")
     rng = random.Random(seed)
     building_load_kw = [
         round(value * rng.uniform(0.92, 1.08), 2)
@@ -52,8 +56,13 @@ def build_scenario(
     evs = []
     horizon = len(building_load_kw)
     for index in range(fleet_size):
-        arrival = rng.randrange(0, horizon - 2)
-        departure = rng.randrange(arrival + 2, horizon + 1)
+        if availability_mode == "flexible":
+            arrival, departure = 0, horizon
+        else:
+            min_width, max_width = (4, 6) if availability_mode == "medium" else (2, 3)
+            width = rng.randint(min_width, max_width)
+            arrival = rng.randint(0, horizon - width)
+            departure = arrival + width
         max_power = rng.choice((3.3, 7.2))
         available_hours = (departure - arrival) * SLOT_MINUTES / 60
         energy_ceiling = max_power * available_hours * 0.75
@@ -77,11 +86,12 @@ def run_benchmarks(
     repeats: int,
     output_path: Path,
     profiles: tuple[str, ...] = DEFAULT_PROFILES,
+    availability_modes: tuple[str, ...] = DEFAULT_AVAILABILITY_MODES,
 ) -> int:
     """Run paired objective comparisons and write one CSV row per trial."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     columns = [
-        "data_class", "scenario_profile", "trial", "seed", "fleet_size", "site_limit_kw",
+        "data_class", "scenario_profile", "availability_mode", "trial", "seed", "fleet_size", "site_limit_kw",
         "slot_minutes", "horizon_slots", "production_status",
         "production_runtime_seconds", "production_peak_kw",
         "production_peak_reduction_kw", "production_energy_delivered_kwh",
@@ -101,12 +111,17 @@ def run_benchmarks(
         for profile_index, profile in enumerate(profiles):
             if profile not in BUILDING_PROFILES_KW:
                 raise ValueError(f"Unknown building profile: {profile}")
-            for fleet_size in fleet_sizes:
-                for site_limit_kw in site_limits_kw:
-                    for trial in range(1, repeats + 1):
-                        seed = (20261130 + profile_index * 100000 + fleet_size * 1000
-                                + round(site_limit_kw * 10) * 10 + trial)
-                        building, evs = build_scenario(fleet_size, site_limit_kw, seed, profile)
+            for mode_index, availability_mode in enumerate(availability_modes):
+                if availability_mode not in AVAILABILITY_MODES:
+                    raise ValueError(f"Unknown availability mode: {availability_mode}")
+                for fleet_size in fleet_sizes:
+                    for site_limit_kw in site_limits_kw:
+                        for trial in range(1, repeats + 1):
+                            seed = (20261130 + profile_index * 100000 + mode_index * 10000
+                                    + fleet_size * 1000 + round(site_limit_kw * 10) * 10 + trial)
+                            building, evs = build_scenario(
+                                fleet_size, site_limit_kw, seed, profile, availability_mode
+                            )
 
                         production_started = time.perf_counter()
                         production = optimize_schedule(
@@ -127,6 +142,7 @@ def run_benchmarks(
                             {
                                 "data_class": "deterministic_synthetic",
                                 "scenario_profile": profile,
+                                "availability_mode": availability_mode,
                                 "trial": trial,
                                 "seed": seed,
                                 "fleet_size": fleet_size,
@@ -174,11 +190,11 @@ def run_benchmarks(
     grouped = defaultdict(list)
     with output_path.open(newline="", encoding="utf-8") as csv_file:
         for row in csv.DictReader(csv_file):
-            grouped[(row["scenario_profile"], int(row["fleet_size"]), float(row["site_limit_kw"]))].append(row)
+            grouped[(row["scenario_profile"], row["availability_mode"], int(row["fleet_size"]), float(row["site_limit_kw"]))].append(row)
 
     summary_path = output_path.with_name(output_path.stem + "-summary.csv")
     summary_columns = [
-        "data_class", "scenario_profile", "fleet_size", "site_limit_kw", "trial_count",
+        "data_class", "scenario_profile", "availability_mode", "fleet_size", "site_limit_kw", "trial_count",
         "production_optimal_trials", "minimax_optimal_trials",
         "mean_production_peak_kw", "production_peak_stddev_kw",
         "mean_minimax_peak_kw", "minimax_peak_stddev_kw",
@@ -191,7 +207,7 @@ def run_benchmarks(
     with summary_path.open("w", newline="", encoding="utf-8") as summary_file:
         writer = csv.DictWriter(summary_file, fieldnames=summary_columns)
         writer.writeheader()
-        for (profile, fleet_size, site_limit_kw), trials in sorted(grouped.items()):
+        for (profile, availability_mode, fleet_size, site_limit_kw), trials in sorted(grouped.items()):
             def values(field):
                 return [float(item[field]) for item in trials]
 
@@ -205,6 +221,7 @@ def run_benchmarks(
             writer.writerow({
                 "data_class": "deterministic_synthetic",
                 "scenario_profile": profile,
+                "availability_mode": availability_mode,
                 "fleet_size": fleet_size,
                 "site_limit_kw": site_limit_kw,
                 "trial_count": len(trials),
@@ -239,6 +256,11 @@ def parse_args():
         help="Synthetic building-load shapes to compare (default: evening_peak).",
     )
     parser.add_argument(
+        "--availability-modes", choices=AVAILABILITY_MODES, nargs="+",
+        default=list(DEFAULT_AVAILABILITY_MODES),
+        help="EV availability-window flexibility (default: medium).",
+    )
+    parser.add_argument(
         "--fleet-sizes", type=int, nargs="+", default=list(DEFAULT_FLEET_SIZES),
         help="EV fleet sizes to test (default: 2 5 10).",
     )
@@ -269,6 +291,7 @@ def main():
         args.repeats,
         args.output,
         tuple(args.profiles),
+        tuple(args.availability_modes),
     )
     summary_path = args.output.with_name(args.output.stem + "-summary.csv")
     print(f"Wrote {rows} synthetic benchmark trials to {args.output}")
