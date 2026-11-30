@@ -5,6 +5,31 @@ import App from "./App.jsx";
 import "./index.css";
 
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
+
+const umamiScriptUrl = import.meta.env.VITE_UMAMI_SCRIPT_URL;
+const umamiWebsiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID;
+const doNotTrack = navigator.doNotTrack === "1" || window.doNotTrack === "1";
+
+if (umamiScriptUrl && umamiWebsiteId && !doNotTrack) {
+  try {
+    const parsedUrl = new URL(umamiScriptUrl);
+    if (parsedUrl.protocol === "https:") {
+      const existing = document.querySelector('script[data-megavolt-umami="true"]');
+      if (!existing) {
+        const script = document.createElement("script");
+        script.defer = true;
+        script.src = parsedUrl.toString();
+        script.dataset.websiteId = umamiWebsiteId;
+        script.dataset.autoTrack = "true";
+        script.dataset.doNotTrack = "true";
+        script.dataset.megavoltUmami = "true";
+        document.head.appendChild(script);
+      }
+    }
+  } catch {
+    // Invalid or non-HTTPS analytics URLs are ignored; analytics must never block the app.
+  }
+}
 if (sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
