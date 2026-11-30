@@ -496,3 +496,12 @@ For future work, read this file first. Treat it as the authoritative project rec
 - The corrective commit triggers a new backend CI run. Inspect its result and logs before marking backend tests as passing.
 - Frontend CI had a successful production build on the preceding commit; confirm the new run remains green.
 - No Docker Compose build or runtime test has yet been executed in this environment.
+
+
+## 16. Persisted site capacity in simulation — 2026-11-30
+
+- The Simulation screen now loads the saved site import capacity from `GET /api/site-config` alongside the bundled synthetic scenario.
+- When the user runs a simulation, the frontend first saves the selected capacity through `PUT /api/site-config`, then submits the scenario to the optimizer.
+- This keeps the Dashboard's configured capacity and the latest simulation capacity aligned across page reloads.
+- Added an API regression test confirming that zero, negative, NaN, and infinite site capacities are rejected.
+- The feature is committed; confirm the new frontend build and backend CI runs before treating it as verified.
