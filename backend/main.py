@@ -13,7 +13,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
 from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent
-from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest
+from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
 from app.forecasting import forecast_load_profile
@@ -685,6 +685,67 @@ def get_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
         "site_limit_kw": row.site_limit_kw, "slot_minutes": row.slot_minutes,
         "ev_count": row.ev_count, "metrics": row.metrics_json, "result": row.result_json,
     }
+
+@app.post("/api/simulation/history/{run_id}/reschedule")
+def propose_simulation_reschedule(run_id: int, payload: RescheduleRequest, db: Session = Depends(get_db)):
+    """Re-optimize selected EVs while holding every other EV's saved allocation fixed."""
+    run = db.get(SimulationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Simulation run not found.")
+    saved = run.result_json or {}
+    summaries = saved.get("ev_allocation_summary") or {}
+    diagnostics = (saved.get("coordination_analysis") or {}).get("ev_diagnostics") or {}
+    saved_schedule = saved.get("ev_charge_kw") or {}
+    ev_ids = set(saved_schedule)
+    requested_ids = set(payload.ev_ids_to_reschedule)
+    if len(requested_ids) != len(payload.ev_ids_to_reschedule):
+        raise HTTPException(422, "EV IDs to reschedule must be unique.")
+    if not requested_ids or not requested_ids.issubset(ev_ids):
+        raise HTTPException(422, "Select one or more EV IDs present in this saved simulation.")
+    building = saved.get("building_load_kw") or []
+    if not building or len(building) != len(saved.get("coordinated_total_load_kw") or []):
+        raise HTTPException(422, "This saved run does not contain a complete rescheduling snapshot.")
+    requests = []
+    try:
+        for ev_id in sorted(ev_ids):
+            summary = summaries.get(ev_id) or {}
+            diagnostic = diagnostics.get(ev_id) or {}
+            arrival = summary.get("arrival_slot")
+            departure = summary.get("departure_slot")
+            available = departure - arrival if isinstance(arrival, int) and isinstance(departure, int) else 0
+            window_energy = diagnostic.get("charger_window_max_energy_kwh")
+            if available <= 0 or not isinstance(window_energy, (int, float)):
+                raise ValueError(f"Saved request metadata is incomplete for {ev_id}.")
+            max_power_kw = window_energy * 60 / (available * run.slot_minutes)
+            requests.append(type("SavedEVRequest", (), {
+                "id": ev_id, "arrival_slot": arrival, "departure_slot": departure,
+                "required_energy_kwh": summary["requested_energy_kwh"],
+                "max_power_kw": max_power_kw, "priority": summary["priority"],
+            })())
+        frozen = {ev_id: slots for ev_id, slots in saved_schedule.items() if ev_id not in requested_ids}
+        candidate = optimize_schedule(
+            run.site_limit_kw, run.slot_minutes, building, requests,
+            fixed_schedule_kw=frozen,
+        )
+    except (ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(422, f"Saved run cannot be safely rescheduled: {exc}") from exc
+    original_metrics = run.metrics_json or {}
+    candidate_metrics = candidate["metrics"]
+    return {
+        "run_id": run.id,
+        "rescheduled_ev_ids": sorted(requested_ids),
+        "frozen_ev_ids": sorted(set(ev_ids) - requested_ids),
+        "original_metrics": original_metrics,
+        "candidate_metrics": candidate_metrics,
+        "metric_deltas": {
+            key: candidate_metrics.get(key, 0) - original_metrics.get(key, 0)
+            for key in ("total_energy_delivered_kwh", "total_energy_unmet_kwh", "coordinated_peak_kw", "peak_reduction_kw")
+        },
+        "candidate": candidate,
+        "saved_as_new_run": False,
+        "note": "Proposal only. The original simulation is unchanged; frozen EV allocations are held slot-for-slot. Save or apply this candidate only by running a separately reviewed simulation.",
+    }
+
 
 @app.delete("/api/simulation/history/{run_id}")
 def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
