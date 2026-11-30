@@ -126,6 +126,7 @@ def run_benchmarks(
                         writer.writerow(
                             {
                                 "data_class": "deterministic_synthetic",
+                                "scenario_profile": profile,
                                 "trial": trial,
                                 "seed": seed,
                                 "fleet_size": fleet_size,
