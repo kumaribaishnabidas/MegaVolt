@@ -1587,3 +1587,34 @@ Source-level regression tests cover token issuance/verification, tamper rejectio
 ### 43.6 Source inspection record
 
 The implementation was reviewed against 20 source-level checks covering HMAC token signing, expiry, constant-time credential comparison, token-size limits, API middleware, CORS preflight, login/config endpoints, role tests, frontend token transport, viewer messaging, Docker environment wiring, CORS configuration and documentation. All 20 checks passed during repository inspection. This is not execution of the Python test suite, frontend build or Docker integration tests.
+
+
+## 44. Optional Umami product analytics — 2026-11-30
+
+MegaVolt supports optional, privacy-conscious browser analytics through Umami. This integration is separate from the FastAPI backend and PostgreSQL data model; it does not collect EV records, owner details, simulation payloads, energy measurements, meter identifiers or MQTT messages.
+
+### 44.1 What is measured
+
+- Umami is loaded only when both `VITE_UMAMI_SCRIPT_URL` and `VITE_UMAMI_WEBSITE_ID` are configured.
+- The script URL must use HTTPS. Invalid or non-HTTPS URLs are ignored, and analytics failures must not prevent the dashboard from loading.
+- The browser's Do Not Track signal and Global Privacy Control signal are respected by not loading the analytics script.
+- Standard page-view measurement is enabled by the Umami script. MegaVolt also sends a `dashboard_tab` event with the selected tab identifier when the dashboard navigation changes.
+- No custom event includes user identity, EV data, site configuration, simulation results, telemetry values, passwords, access tokens or other application records.
+
+### 44.2 Configuration
+
+For Docker Compose, copy the root `.env.example` to `.env` and set:
+- `VITE_UMAMI_SCRIPT_URL` — hosted Umami script URL (the example uses `https://cloud.umami.is/script.js`) or the HTTPS script URL of a self-hosted Umami instance.
+- `VITE_UMAMI_WEBSITE_ID` — website identifier created in the Umami dashboard.
+
+Both values are optional. Leave either value blank to disable tracking. These are frontend build-time variables: rebuild the frontend image after changing them. The website ID and script URL are public browser configuration, not secrets.
+
+For local Vite development, use the same variable names in the untracked `frontend/.env.local` file. Do not commit real environment files.
+
+### 44.3 Privacy and operational controls
+
+Umami is not a substitute for a privacy notice, consent assessment or legal review. Before production deployment, document analytics use in the applicable privacy notice, configure data retention and access controls in the Umami instance, and assess applicable Indian privacy requirements and any requirements in users' jurisdictions. Do not add identifying custom properties or sensitive application data to analytics events. Analytics is disabled by default in the committed root environment template.
+
+### 44.4 Verification boundary
+
+The frontend loader, dashboard-tab event, HTTPS URL validation, Do Not Track / Global Privacy Control opt-out, environment examples and Docker build-argument wiring are committed. No Umami website has been provisioned and no website ID has been configured, so live analytics delivery is not enabled or verified. Source-level checks are not a substitute for installing/building the frontend and verifying a real event in the configured Umami dashboard.
