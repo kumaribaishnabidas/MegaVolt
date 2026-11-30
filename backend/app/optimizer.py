@@ -50,6 +50,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
             "uncontrolled_total_load_kw": list(building_load_kw),
             "ev_energy_delivered_kwh": {},
             "ev_energy_unmet_kwh": {},
+            "ev_allocation_summary": {},
             "metrics": {
                 "uncontrolled_peak_kw": peak,
                 "coordinated_peak_kw": peak,
@@ -129,6 +130,30 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
     }
     requested_total = sum(ev.required_energy_kwh for ev in evs)
     delivered_total = sum(delivered_kwh.values())
+    ev_allocation_summary = {}
+    for ev in evs:
+        active_slots = [
+            slot for slot, power in enumerate(schedule_kw[ev.id])
+            if power > 1e-9
+        ]
+        requested_energy = ev.required_energy_kwh
+        delivered_energy = delivered_kwh[ev.id]
+        ev_allocation_summary[ev.id] = {
+            "arrival_slot": ev.arrival_slot,
+            "departure_slot": ev.departure_slot,
+            "available_slots": ev.departure_slot - ev.arrival_slot,
+            "scheduled_slots": len(active_slots),
+            "first_charge_slot": active_slots[0] if active_slots else None,
+            "last_charge_slot": active_slots[-1] if active_slots else None,
+            "requested_energy_kwh": requested_energy,
+            "delivered_energy_kwh": delivered_energy,
+            "unmet_energy_kwh": unmet_kwh[ev.id],
+            "energy_fulfillment_percent": (
+                delivered_energy / requested_energy * 100
+                if requested_energy > 0 else 100.0
+            ),
+            "priority": ev.priority,
+        }
 
     coordinated_ev_kw = [
         sum(schedule_kw[ev.id][slot] for ev in evs) for slot in range(horizon)
@@ -175,6 +200,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
         "uncontrolled_total_load_kw": unmanaged_load_kw,
         "ev_energy_delivered_kwh": delivered_kwh,
         "ev_energy_unmet_kwh": unmet_kwh,
+        "ev_allocation_summary": ev_allocation_summary,
         "metrics": {
             "uncontrolled_peak_kw": unmanaged_peak,
             "coordinated_peak_kw": coordinated_peak,
