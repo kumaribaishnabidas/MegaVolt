@@ -1,0 +1,76 @@
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from app.database import Base, engine, SessionLocal
+from app.models import TelemetryReading
+from app.schemas import TelemetryMessage
+from app.telemetry import persist_telemetry_message
+from main import app
+
+
+@pytest.fixture()
+def client():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    with TestClient(app) as test_client:
+        yield test_client
+    Base.metadata.drop_all(bind=engine)
+
+
+def test_telemetry_message_accepts_site_meter_power():
+    message = TelemetryMessage.model_validate({
+        "device_id": "site-meter-01",
+        "device_type": "site_meter",
+        "power_kw": 18.4,
+        "sequence": 12,
+    })
+    assert message.power_kw == pytest.approx(18.4)
+    assert message.sequence == 12
+
+
+def test_telemetry_message_rejects_empty_measurements_and_invalid_values():
+    with pytest.raises(ValidationError):
+        TelemetryMessage.model_validate({
+            "device_id": "meter-01",
+            "device_type": "site_meter",
+        })
+    with pytest.raises(ValidationError):
+        TelemetryMessage.model_validate({
+            "device_id": "meter-01",
+            "device_type": "site_meter",
+            "power_kw": float("nan"),
+        })
+    with pytest.raises(ValidationError):
+        TelemetryMessage.model_validate({
+            "device_id": "charger-01",
+            "device_type": "charger",
+            "charger_state": "energized",
+        })
+
+
+def test_telemetry_payload_is_persisted_with_receive_timestamp():
+    with SessionLocal() as db:
+        row = persist_telemetry_message(db, {
+            "device_id": "site-meter-test",
+            "device_type": "site_meter",
+            "power_kw": 12.75,
+            "sequence": 4,
+        })
+        assert row.id is not None
+        assert row.power_kw == pytest.approx(12.75)
+        assert row.measured_at.tzinfo is not None
+
+    with SessionLocal() as db:
+        stored = db.query(TelemetryReading).filter_by(device_id="site-meter-test").one()
+        assert stored.payload_json["sequence"] == 4
+
+
+def test_telemetry_readings_api_returns_recent_rows_and_status(client):
+    response = client.get("/api/telemetry/readings")
+    assert response.status_code == 200
+    assert response.json() == []
+    status = client.get("/api/telemetry/status")
+    assert status.status_code == 200
+    assert "enabled" in status.json()
+    assert "connected" in status.json()
