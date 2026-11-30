@@ -1092,3 +1092,32 @@ In addition to the raw trial-level CSV, the runner writes a companion file named
 For a single trial, sample standard deviation is written as zero because there is no repeated sample from which to estimate variability. Increase `--repeats` before interpreting dispersion. The summary does not replace the raw CSV: retain both files so every aggregate can be traced to its deterministic trial seeds and solver statuses.
 
 The production optimizer's reported wall-clock timing wraps its full function call, while minimax timing sums its two solver-stage measurements. These timing scopes are not perfectly identical; the summary is useful for exploratory comparison, not a controlled solver-runtime claim. Report this limitation alongside any academic table or chart.
+
+
+### 33.6 Building-load profile sensitivity experiments
+
+The benchmark runner now supports three named deterministic synthetic building-load shapes:
+
+| Profile key | Shape | Purpose |
+|---|---|---|
+| `evening_peak` | Demand rises toward the middle of the eight-slot horizon and then falls | Explore an evening-coincident demand pattern |
+| `morning_peak` | Demand is highest in the early slots and declines before a modest recovery | Test whether the objective comparison changes when the building peak occurs earlier |
+| `flat` | Approximately constant demand across the horizon | Provide a low-variation reference case |
+
+The profiles are illustrative inputs, not measured apartment, campus, Bhubaneswar or Odisha demand curves. Small deterministic jitter is applied using the scenario seed. The selected profile is included in every raw CSV row and is part of the summary grouping key, preventing results from different demand shapes from being averaged together.
+
+Run all three profile types with:
+
+```bash
+python scripts/benchmark_objectives.py --profiles evening_peak morning_peak flat
+```
+
+A broader experiment can combine profiles, fleet sizes, site limits and repeats:
+
+```bash
+python scripts/benchmark_objectives.py --profiles evening_peak morning_peak flat --fleet-sizes 2 5 10 20 --site-limits 6 8 10 12 --repeats 3
+```
+
+This example produces 144 paired trials (3 profiles × 4 fleet sizes × 4 site limits × 3 repeats), with two solver implementations per trial. Larger experiments can take materially longer because each optimizer stage has its own time limit. Begin with a smaller run, inspect solver statuses, then scale up.
+
+Interpret each profile/fleet/capacity group separately. Do not pool distinct load profiles into a single average. A profile comparison tests sensitivity to the assumed shape; it does not establish the frequency or representativeness of that shape in real sites.
