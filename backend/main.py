@@ -1,9 +1,10 @@
 import os
+from datetime import datetime, timezone
 from fastapi import Depends, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db
 from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading
@@ -28,6 +29,19 @@ def _history_setting(name: str) -> int:
 
 HISTORY_RETENTION_DAYS = _history_setting("SIMULATION_HISTORY_RETENTION_DAYS")
 HISTORY_MAX_RECORDS = _history_setting("SIMULATION_HISTORY_MAX_RECORDS")
+
+
+def _positive_setting(name: str, default: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a positive integer.") from exc
+    if value <= 0:
+        raise RuntimeError(f"{name} must be a positive integer.")
+    return value
+
+
+TELEMETRY_STALE_AFTER_SECONDS = _positive_setting("TELEMETRY_STALE_AFTER_SECONDS", 120)
 
 # Create missing tables, then apply tracked additive migrations to older schemas.
 Base.metadata.create_all(bind=engine)
@@ -65,6 +79,40 @@ def telemetry_status():
     return dict(mqtt_state)
 
 
+@app.get("/api/telemetry/devices")
+def telemetry_devices(db: Session = Depends(get_db)):
+    """Return each device latest reading and server-receipt freshness."""
+    ranked = db.query(
+        TelemetryReading.id.label("reading_id"),
+        func.row_number().over(
+            partition_by=TelemetryReading.device_id,
+            order_by=(TelemetryReading.received_at.desc(), TelemetryReading.id.desc()),
+        ).label("row_number"),
+    ).subquery()
+    latest_rows = db.query(TelemetryReading).join(
+        ranked, TelemetryReading.id == ranked.c.reading_id
+    ).filter(ranked.c.row_number == 1).order_by(TelemetryReading.device_id).all()
+    now = datetime.now(timezone.utc)
+    devices = []
+    for row in latest_rows:
+        received_at = row.received_at
+        if received_at.tzinfo is None:
+            received_at = received_at.replace(tzinfo=timezone.utc)
+        age_seconds = max(0, int((now - received_at).total_seconds()))
+        devices.append({
+            "device_id": row.device_id,
+            "device_type": row.device_type,
+            "last_received_at": received_at.isoformat(),
+            "age_seconds": age_seconds,
+            "freshness": "fresh" if age_seconds <= TELEMETRY_STALE_AFTER_SECONDS else "stale",
+            "stale_after_seconds": TELEMETRY_STALE_AFTER_SECONDS,
+            "latest_reading_id": row.id,
+            "boot_id": row.boot_id,
+            "sequence": row.sequence,
+        })
+    return devices
+
+
 @app.get("/api/telemetry/readings")
 def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: Session = Depends(get_db)):
     records = db.query(TelemetryReading).order_by(
@@ -75,6 +123,7 @@ def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: 
         "device_id": row.device_id,
         "device_type": row.device_type,
         "measured_at": row.measured_at.isoformat(),
+        "received_at": row.received_at.isoformat(),
         "power_kw": row.power_kw,
         "energy_kwh": row.energy_kwh,
         "voltage_v": row.voltage_v,
