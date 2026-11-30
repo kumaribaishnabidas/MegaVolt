@@ -21,8 +21,17 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
     if len(ids) != len(set(ids)):
         raise ValueError("EV ids must be unique.")
     for ev in evs:
-        if not (0 <= ev.arrival_slot < ev.departure_slot <= horizon):
+        if not isinstance(ev.id, str) or not ev.id.strip():
+            raise ValueError("Each EV must have a non-empty string ID.")
+        if not (
+            isinstance(ev.arrival_slot, int)
+            and isinstance(ev.departure_slot, int)
+            and 0 <= ev.arrival_slot < ev.departure_slot <= horizon
+        ):
             raise ValueError(f"Invalid availability window for {ev.id}.")
+        numeric_values = (ev.required_energy_kwh, ev.max_power_kw, ev.priority)
+        if any(not isinstance(value, (int, float)) or not isfinite(value) for value in numeric_values):
+            raise ValueError(f"Energy, charger power, and priority must be finite for {ev.id}.")
         if ev.required_energy_kwh < 0 or ev.max_power_kw <= 0 or ev.priority <= 0:
             raise ValueError(f"Invalid energy, charger power, or priority for {ev.id}.")
 
