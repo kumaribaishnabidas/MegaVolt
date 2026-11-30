@@ -476,7 +476,8 @@ def test_api_mutations_are_audited_without_storing_request_payloads(client):
     # by the legacy post-response operational-event middleware.
     response = client.get("/api/audit/ledger?scope_key=__global__&limit=10")
     assert response.status_code == 200
-    events = response.json()
+    ledger = response.json()
+    events = ledger["items"]
     assert len(events) == 1
     assert events[0]["event_type"] == "ev.created"
     assert events[0]["actor_principal"] == "authentication-disabled"
