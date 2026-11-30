@@ -20,20 +20,33 @@ def test_synthetic_benchmark_scenario_is_reproducible_and_valid():
         assert first.max_power_kw > 0
         assert first.priority > 0
 
+    _, flexible = build_scenario(4, 8.0, 12345, "evening_peak", "flexible")
+    _, medium = build_scenario(4, 8.0, 12345, "evening_peak", "medium")
+    _, narrow = build_scenario(4, 8.0, 12345, "evening_peak", "narrow")
+    assert all(ev.departure_slot - ev.arrival_slot == 8 for ev in flexible)
+    assert all(4 <= ev.departure_slot - ev.arrival_slot <= 6 for ev in medium)
+    assert all(2 <= ev.departure_slot - ev.arrival_slot <= 3 for ev in narrow)
+    assert [ev.__dict__ for ev in narrow] == [
+        ev.__dict__ for ev in build_scenario(4, 8.0, 12345, "evening_peak", "narrow")[1]
+    ]
+
 
 def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     output = tmp_path / "objective-comparison.csv"
 
-    row_count = run_benchmarks((1,), (8.0,), 1, output, ("evening_peak", "flat"))
+    row_count = run_benchmarks(
+        (1,), (8.0,), 1, output, ("evening_peak", "flat"), ("flexible", "narrow")
+    )
 
-    assert row_count == 2
+    assert row_count == 4
     with output.open(newline="", encoding="utf-8") as csv_file:
         rows = list(csv.DictReader(csv_file))
 
-    assert len(rows) == 2
+    assert len(rows) == 4
     row = rows[0]
     assert row["data_class"] == "deterministic_synthetic"
     assert row["scenario_profile"] in {"evening_peak", "flat"}
+    assert row["availability_mode"] in {"flexible", "narrow"}
     assert row["fleet_size"] == "1"
     assert row["site_limit_kw"] == "8.0"
     assert row["production_status"] in {"OPTIMAL", "FEASIBLE"}
@@ -47,7 +60,7 @@ def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     with summary.open(newline="", encoding="utf-8") as summary_file:
         summary_rows = list(csv.DictReader(summary_file))
 
-    assert len(summary_rows) == 2
+    assert len(summary_rows) == 4
     summary_row = summary_rows[0]
     assert summary_row["trial_count"] == "1"
     assert summary_row["production_optimal_trials"] in ("0", "1")
