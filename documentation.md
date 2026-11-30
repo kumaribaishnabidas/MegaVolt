@@ -1252,3 +1252,19 @@ The History page displays saved runs, opens a stored run for inspection, compare
 ### 34.3 Interpretation and limitations
 
 The current simulation endpoint labels runs `synthetic_scenario`; this includes runs using user-managed EV requests and saved building-load data because the API does not yet assert measurement provenance. The UI and report must therefore preserve the scenario's supplied data note and must not label all saved runs as measured operational history. Persisted outputs are simulation records, not charger telemetry, metered energy, or proof of physical delivery. PostgreSQL JSON storage is used for result snapshots; a formal Alembic migration workflow is not yet implemented, so production schema evolution still requires a controlled migration plan.
+
+
+## 35. EV charging Gantt timeline — 2026-11-30
+
+The Simulation results page now includes a slot-level EV charging timeline generated directly from the production optimizer response.
+
+- Each EV is rendered as a separate row and each modelled time slot as a discrete column.
+- Active cells display scheduled charging power in kW; empty cells indicate no charging allocation.
+- The timeline derives its horizon and slot resolution from the returned simulation payload, supporting 15-, 20-, 30- and 60-minute slots without hard-coded time assumptions.
+- Per-EV delivered energy and unmet energy are displayed alongside the row. The first and last active slot are shown as a start-inclusive/end-exclusive interval.
+- The visualization is horizontally scrollable for long horizons and retains a readable vehicle label column on narrow screens.
+- The component consumes the existing optimizer response. No optimizer, API, schema, database or persisted-history contract was changed.
+
+**Interpretation:** the timeline visualizes the planned software allocation returned by OR-Tools. It is not a charger command, a live telemetry trace, or evidence that energy was physically delivered. The production objective remains lexicographic: minimize priority-weighted unmet energy first, then minimize load-sensitive slot cost. It does not directly minimize global maximum demand.
+
+**Verification status:** the component and Simulation-page integration have been committed to `main`. A frontend build and the repository's current GitHub Actions run must be checked before this milestone is described as build- or CI-verified.
