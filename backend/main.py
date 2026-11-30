@@ -120,6 +120,8 @@ def auth_login(payload: dict = Body(...)):
     password = payload.get("password")
     if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
         raise HTTPException(422, "Username and password are required.")
+    if len(username) > 120 or len(password) > 256:
+        raise HTTPException(422, "Username or password exceeds the allowed length.")
     identity = authenticate(username, password)
     if identity is None:
         raise HTTPException(401, "Invalid username or password.")
