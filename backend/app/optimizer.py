@@ -3,6 +3,7 @@
 Power is modelled in integer watts and energy in watt-minutes to avoid
 floating-point feasibility errors inside the solver.
 """
+from math import isfinite
 from ortools.sat.python import cp_model
 
 def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
@@ -10,9 +11,9 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
         raise ValueError("slot_minutes must be one of 15, 20, 30, or 60.")
     if not building_load_kw:
         raise ValueError("At least one building-load slot is required.")
-    if any(not isinstance(v, (int, float)) or v < 0 or v != v or v == float("inf") for v in building_load_kw):
+    if any(not isinstance(v, (int, float)) or not isfinite(v) or v < 0 for v in building_load_kw):
         raise ValueError("Building loads must be finite, non-negative numbers.")
-    if not isinstance(site_limit_kw, (int, float)) or site_limit_kw <= 0 or site_limit_kw == float("inf"):
+    if not isinstance(site_limit_kw, (int, float)) or not isfinite(site_limit_kw) or site_limit_kw <= 0:
         raise ValueError("site_limit_kw must be a finite positive number.")
 
     horizon = len(building_load_kw)
