@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, setAuthToken } from "./services/api";
 import Login from "./components/Login";
+import BrandLogo from "./components/BrandLogo";
 import Dashboard from "./pages/Dashboard";
 import EVManagement from "./pages/EVManagement";
 import LoadProfile from "./pages/LoadProfile";
@@ -36,11 +37,7 @@ function DashboardApp({ user, onLogout }) {
       <header className="app-header">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="brand-mark">ϟ</div>
-            <div>
-              <p className="text-[10px] font-bold tracking-[0.25em] text-cyan-300">SMART GRID / EV INFRASTRUCTURE</p>
-              <h1 className="text-2xl font-bold tracking-tight text-white">Mega<span className="text-cyan-300">Volt</span></h1>
-            </div>
+            <BrandLogo className="h-12 w-auto sm:h-14" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="hidden text-right sm:block">
