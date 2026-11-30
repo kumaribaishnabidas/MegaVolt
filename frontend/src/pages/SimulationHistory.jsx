@@ -96,7 +96,7 @@ export default function SimulationHistory() {
             <input aria-label={`Compare run ${run.id}`} type="checkbox" checked={selected.includes(run.id)} onChange={() => toggleCompare(run.id)} className="h-4 w-4 accent-cyan-400" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-white">Run #{run.id} <span className="ml-2 text-xs font-medium text-slate-400">{run.status}</span></p>
-              <p className="muted mt-1">{new Date(run.created_at).toLocaleString()} · {run.ev_count} EVs · {number(run.site_limit_kw, 1)} kW ceiling · {run.slot_minutes}-minute slots</p>
+              <p className="muted mt-1">{new Date(run.created_at).toLocaleString()} · {run.ev_count} EVs · {number(run.site_limit_kw, 1)} kW ceiling · {run.slot_minutes}-minute slots · {run.data_provenance || "unspecified"}</p>
             </div>
             <div className="text-right text-xs text-slate-400"><p>Peak reduction</p><p className="mt-1 text-sm font-semibold text-cyan-200">{number(run.metrics?.peak_reduction_kw)} kW</p></div>
             <button className="secondary-button !px-3 !py-2 text-xs" onClick={() => openRun(run.id)}>View</button>
@@ -116,7 +116,7 @@ export default function SimulationHistory() {
     </section>}
 
     {detail && <section className="panel p-5 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Coordinated peak" value={number(detail.metrics?.coordinated_peak_kw)} unit="kW" tone="green" />
         <MetricCard label="Peak reduction" value={number(detail.metrics?.peak_reduction_kw)} unit="kW" tone="cyan" />
