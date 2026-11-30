@@ -256,3 +256,32 @@ def test_load_profile_cannot_be_shortened_past_registered_ev_departure(client):
 
     preserved = client.get("/api/load-profile").json()
     assert [point["building_load_kw"] for point in preserved] == [10, 12, 14, 16, 18, 20]
+
+
+def test_simulation_runs_are_persisted_and_retrievable(client):
+    scenario = client.get("/api/demo/scenario").json()
+    run = client.post("/api/simulation/run", json=scenario)
+    assert run.status_code == 200
+    run_data = run.json()
+    assert run_data["history_id"] > 0
+    history = client.get("/api/simulation/history").json()
+    assert len(history) == 1
+    assert history[0]["id"] == run_data["history_id"]
+    assert history[0]["ev_count"] == len(scenario["evs"])
+    detail = client.get(f"/api/simulation/history/{run_data['history_id']}")
+    assert detail.status_code == 200
+    assert detail.json()["result"]["status"] == run_data["status"]
+
+
+def test_simulation_history_not_found_and_delete(client):
+    assert client.get("/api/simulation/history/999").status_code == 404
+    scenario = client.get("/api/demo/scenario").json()
+    run = client.post("/api/simulation/run", json=scenario).json()
+    run_id = run["history_id"]
+    assert client.delete(f"/api/simulation/history/{run_id}").status_code == 200
+    assert client.get(f"/api/simulation/history/{run_id}").status_code == 404
+
+
+def test_simulation_history_limit_validation(client):
+    assert client.get("/api/simulation/history?limit=0").status_code == 422
+    assert client.get("/api/simulation/history?limit=101").status_code == 422
