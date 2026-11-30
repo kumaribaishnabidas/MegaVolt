@@ -22,7 +22,10 @@ export default function SimulationHistory() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [analysis, setAnalysis] = useState(null);
-  const [analysisBusy, setAnalysisBusy] = useState(false);\n  const [rescheduleIds, setRescheduleIds] = useState([]);\n  const [reschedule, setReschedule] = useState(null);\n  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [rescheduleIds, setRescheduleIds] = useState([]);
+  const [reschedule, setReschedule] = useState(null);
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -45,7 +48,9 @@ export default function SimulationHistory() {
     try {
       setError("");
       const record = await api.get(`/api/simulation/history/${id}`);
-      setDetail(record);\n      setRescheduleIds([]);\n      setReschedule(null);
+      setDetail(record);
+      setRescheduleIds([]);
+      setReschedule(null);
     } catch (err) {
       setError(err.message);
     }
