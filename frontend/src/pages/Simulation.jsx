@@ -66,7 +66,10 @@ export default function Simulation({ onResult }) {
     setBusy(true);
     setError("");
     try {
-      await api.put("/api/site-config", { site_limit_kw: siteLimit });
+      await api.put("/api/site-config", {
+        site_limit_kw: siteLimit,
+        slot_minutes: scenario.slot_minutes ?? 60,
+      });
       const output = await api.post("/api/simulation/run", {
         ...scenario,
         site_limit_kw: siteLimit,
@@ -108,7 +111,7 @@ export default function Simulation({ onResult }) {
         </button>
       </div>
       {source === "site" && siteScenario ? (
-        <Notice type="success">Using {siteScenario.evs.length} registered EV request(s) and {siteScenario.building_load_kw.length} saved building-load slot(s). Saved profile values are interpreted as hourly slots.</Notice>
+        <Notice type="success">Using {siteScenario.evs.length} registered EV request(s) and {siteScenario.building_load_kw.length} saved building-load slot(s) at {siteScenario.slot_minutes}-minute resolution.</Notice>
       ) : (
         <div>
           <Notice>Demonstration data only — synthetic EV requests and building demand, not live site telemetry.</Notice>
@@ -118,7 +121,7 @@ export default function Simulation({ onResult }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-white">{source === "site" ? "Your saved site scenario" : "Synthetic 24-hour scenario"}</p>
-          <p className="muted mt-1">{scenario ? `${scenario.evs.length} EV requests · ${scenario.building_load_kw.length} hourly slots` : "Loading scenario…"}</p>
+          <p className="muted mt-1">{scenario ? `${scenario.evs.length} EV requests · ${scenario.building_load_kw.length} slots · ${scenario.slot_minutes}-minute resolution` : "Loading scenario…"}</p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="field-label">Site limit (kW)
