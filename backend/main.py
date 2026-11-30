@@ -25,6 +25,7 @@ from app.security import auth_enabled, authenticate, has_role, issue_token, veri
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
+from app.audit import append_audit_event
 
 
 def _history_setting(name: str) -> int:
