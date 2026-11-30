@@ -73,6 +73,7 @@ class OperationalEvent(Base):
     severity: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="recorded", index=True)
     source: Mapped[str] = mapped_column(String(40), nullable=False, default="system")
+    actor: Mapped[str] = mapped_column(String(120), nullable=False, default="system")
     subject: Mapped[str] = mapped_column(String(180), nullable=False)
     message: Mapped[str] = mapped_column(String(2000), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
