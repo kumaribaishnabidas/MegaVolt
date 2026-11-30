@@ -197,6 +197,27 @@ export default function Simulation({ onResult }) {
         <MetricCard label="Energy unmet" value={metrics.total_energy_unmet_kwh.toFixed(2)} unit="kWh" tone="amber" />
         <MetricCard label="Coordinated overload" value={metrics.coordinated_overload_duration_hours.toFixed(1)} unit="hours" tone={metrics.coordinated_overload_slots ? "rose" : "green"} />
       </div>
+      <section className="panel space-y-4 p-5 md:p-6">
+        <div><h3 className="font-semibold">Coordination decision analysis</h3><p className="muted mt-1">Potential contention and per-EV unmet-energy explanations from this schedule.</p></div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Potential bottleneck slots</p><p className="mt-1 text-2xl font-semibold text-amber-300">{result.coordination_analysis?.bottleneck_slot_count ?? 0}</p></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">EVs with unmet energy</p><p className="mt-1 text-2xl font-semibold text-amber-300">{Object.values(result.ev_energy_unmet_kwh || {}).filter((value) => value > 0.000001).length}</p></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">EV requests</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{Object.keys(result.ev_charge_kw || {}).length}</p></div>
+        </div>
+        {(result.coordination_analysis?.bottleneck_slots || []).length ? <div className="overflow-x-auto">
+          <h4 className="mb-2 text-sm font-semibold text-white">Potential capacity contention by slot</h4>
+          <table className="w-full text-left text-xs"><thead className="text-slate-400"><tr><th className="py-2 pr-3">Slot</th><th className="py-2 pr-3">Headroom</th><th className="py-2 pr-3">Concurrent rated power</th><th className="py-2 pr-3">Excess</th><th className="py-2">EV requests</th></tr></thead>
+            <tbody>{result.coordination_analysis.bottleneck_slots.map((item) => <tr key={item.slot} className="border-t border-white/10"><td className="py-2 pr-3">{item.slot}</td><td className="py-2 pr-3">{item.available_headroom_kw.toFixed(2)} kW</td><td className="py-2 pr-3">{item.concurrent_rated_power_kw.toFixed(2)} kW</td><td className="py-2 pr-3 text-amber-300">{item.rated_power_excess_kw.toFixed(2)} kW</td><td className="py-2">{item.ev_ids.join(", ")}</td></tr>)}</tbody></table>
+        </div> : <Notice type="success">No slot has simultaneous EV rated power above calculated site headroom in this scenario.</Notice>}
+        <div className="space-y-2"><h4 className="text-sm font-semibold text-white">Why energy may remain unmet</h4>
+          {Object.entries(result.coordination_analysis?.ev_diagnostics || {}).filter(([, item]) => item.unmet_energy_kwh > 0.000001).map(([id, item]) => <div key={id} className="rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-3">
+            <p className="text-sm font-semibold text-white">{id} · {item.unmet_energy_kwh.toFixed(2)} kWh unmet</p><p className="mt-1 text-sm text-slate-300">{item.explanation}</p>
+            <p className="mt-1 text-xs text-slate-500">Individual headroom potential: {item.individual_site_headroom_max_energy_kwh.toFixed(2)} kWh · Charger/window maximum: {item.charger_window_max_energy_kwh.toFixed(2)} kWh</p>
+            {item.overlapping_ev_ids.length > 0 && <p className="mt-1 text-xs text-slate-500">Overlapping requests: {item.overlapping_ev_ids.join(", ")}</p>}
+          </div>)}
+          {!Object.values(result.coordination_analysis?.ev_diagnostics || {}).some((item) => item.unmet_energy_kwh > 0.000001) && <p className="text-sm text-emerald-300">All EV energy requests were fulfilled in this schedule.</p>}
+        </div><p className="text-xs text-slate-500">{result.coordination_analysis?.interpretation_note}</p>
+      </section>
       <section className="panel overflow-hidden">
         <div className="border-b border-white/10 p-5"><h3 className="font-semibold">Per-EV charging result</h3></div>
         <div className="overflow-x-auto">
