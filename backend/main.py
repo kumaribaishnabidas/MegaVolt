@@ -1,7 +1,7 @@
 import os
 import sentry_sdk
 from datetime import datetime, timezone
-from fastapi import Depends, FastAPI, HTTPException, Request, Query
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -16,6 +16,7 @@ from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
+from app.security import auth_enabled, authenticate, has_role, issue_token, verify_token
 
 
 def _history_setting(name: str) -> int:
@@ -64,6 +65,23 @@ run_schema_migrations(engine)
 
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
+
+@app.middleware("http")
+async def enforce_api_roles(request: Request, call_next):
+    path = request.url.path
+    public_paths = {"/api/auth/config", "/api/auth/login"}
+    if not auth_enabled() or not path.startswith("/api/") or path in public_paths:
+        return await call_next(request)
+    authorization = request.headers.get("authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    identity = verify_token(token) if scheme.lower() == "bearer" and token else None
+    if identity is None:
+        return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
+    minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} else "operator"
+    if not has_role(identity, minimum_role):
+        return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
+    request.state.identity = identity
+    return await call_next(request)
 
 mqtt_client = None
 
