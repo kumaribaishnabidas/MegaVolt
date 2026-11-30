@@ -522,3 +522,11 @@ For future work, read this file first. Treat it as the authoritative project rec
 - Added a FastAPI `RequestValidationError` handler that returns only each validation error's location, message, and type. It deliberately omits the raw input and other unsafe context.
 - Strengthened API regression tests to assert that non-finite payloads return a valid 422 JSON response without echoing the invalid input.
 - The correction is committed; a fresh CI run must pass before backend verification can be closed.
+
+
+## 19. Docker integration CI added — 2026-11-30
+
+- Added `.github/workflows/docker-integration.yml`.
+- On pushes and pull requests to `main`, the workflow validates Compose configuration, builds the PostgreSQL/FastAPI/React-Nginx images, starts the complete stack, and smoke-tests the direct API readiness endpoint plus the frontend Nginx health/API reverse proxy.
+- The workflow always tears down containers and its temporary database volume.
+- This CI workflow is now configured; its first execution result is pending and must be checked before claiming Docker integration is verified.
