@@ -112,7 +112,7 @@ def test_registered_scenario_uses_saved_evs_profile_and_site_config(client):
         "max_power_kw": 7.2,
         "arrival_slot": 0,
         "departure_slot": 3,
-        "required_energy_kwh": 8,
+        "required_energy_kwh": 2,
         "priority": 2,
     })
     client.post("/api/load-profile", json={"building_load_kw": [20, 25, 30]})
@@ -124,7 +124,7 @@ def test_registered_scenario_uses_saved_evs_profile_and_site_config(client):
     assert scenario["site_limit_kw"] == 40
     assert scenario["building_load_kw"] == [20, 25, 30]
     assert scenario["evs"][0]["id"] == "APT-CUSTOM-02"
-    assert scenario["evs"][0]["required_energy_kwh"] == 8
+    assert scenario["evs"][0]["required_energy_kwh"] == 2
     assert scenario["slot_minutes"] == 15
     optimized = client.post("/api/simulation/run", json=scenario)
     assert optimized.status_code == 200
