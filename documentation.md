@@ -1975,3 +1975,31 @@ The initial Blueprint uses Render's free service plans to avoid silently creatin
 
 ### Optional integrations
 AI provider credentials, MQTT broker credentials, Resend email credentials, and Sentry DSNs are intentionally not required for the initial deployment. Add them only when the team has configured the corresponding external services. Never put secrets in Git or frontend `VITE_*` variables.
+
+
+## 55. SaaS interaction quality — loading, validation and recovery — 2026-12-01
+
+### 55.1 Shared loading skeletons
+
+A reusable React loading-skeleton component now provides table-row and list-row placeholders for EV Management and Simulation History. The placeholders communicate the approximate structure of incoming content while the initial API request is pending. They are accessible as a status region and respect the user's reduced-motion preference.
+
+### 55.2 EV request validation
+
+The EV registration/edit form performs explicit cross-field validation before sending a write request:
+- Departure slot must be greater than arrival slot; departure remains exclusive.
+- Requested energy and battery capacity must be positive.
+- Requested energy cannot exceed the entered battery capacity.
+
+The browser's native required/min/max input constraints remain in place. The backend remains authoritative for API and domain validation.
+
+### 55.3 Recoverable list errors
+
+EV Management and Simulation History expose a retry action when list retrieval fails. The user can retry without navigating away or losing the current page context. Existing destructive-action confirmation dialogs for EV removal and saved-run deletion are retained.
+
+### 55.4 Deliberate UX omissions
+
+Search in EV Management currently filters the already-loaded in-memory EV collection. Debouncing it would add avoidable interaction latency and does not reduce network traffic, so it is not introduced until search becomes server-backed. Optimistic updates are also not used for destructive or persisted operations; the interface waits for API confirmation before presenting success.
+
+### 55.5 Verification boundary
+
+The changes are limited to frontend loading feedback, form validation and retry affordances. They do not change API contracts, database records, simulation behavior or optimizer logic. Frontend build and automated tests must pass before this milestone is considered verified.
