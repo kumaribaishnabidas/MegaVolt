@@ -1,11 +1,18 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+let authToken = null;
+
+export function setAuthToken(token) {
+  authToken = token || null;
+}
 
 async function request(path, options = {}) {
   let response;
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      headers,
     });
   } catch {
     throw new Error("Unable to reach the MegaVolt API. Check that the backend is running and try again.");
