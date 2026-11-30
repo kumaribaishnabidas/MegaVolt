@@ -2008,3 +2008,10 @@ The changes are limited to frontend loading feedback, form validation and retry 
 ## 56. Docker Compose configuration correction — 2026-12-01
 
 The root Compose file contained literal escaped newline characters inside the API environment mapping, causing `docker compose config --quiet` to fail before image builds could start. The affected environment entries have been restored as separate YAML mapping lines. No environment variable names, defaults, service topology, ports, or runtime behavior were intentionally changed. The Docker integration workflow must pass on the corrected commit before this configuration is treated as verified.
+
+
+## 57. Keyboard-driven navigation — command palette — 2026-12-01
+
+MegaVolt now provides a command palette for navigating between the existing application sections. Users can open it with `Ctrl+K` (Windows/Linux) or `⌘K` (macOS), search page names and hints, move through results with the arrow keys, open the selected page with Enter, and close with Escape. A visible header control provides the same entry point for pointer and touch users.
+
+The palette reuses the existing navigation registry and page-selection state; it does not create duplicate routes or change authorization rules. The currently selected page is identified in the result list. This is navigation assistance only and does not expose new backend capabilities.
