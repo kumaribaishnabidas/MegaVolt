@@ -29,6 +29,75 @@ jobs:
           docker compose ps
           docker compose logs
           exit 1
+      - name: Verify EV registration, saved profile, optimization, and PostgreSQL persistence
+        run: |
+          python - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          BASE = "http://localhost:5173"
+
+          def request(path, method="GET", payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(
+                  BASE + path,
+                  data=data,
+                  method=method,
+                  headers={"Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(req, timeout=10) as response:
+                  raw = response.read()
+                  return json.loads(raw) if raw else None
+
+          created = request("/api/evs", "POST", {
+              "name": "CI-E2E-EV-01",
+              "battery_capacity_kwh": 40,
+              "max_power_kw": 7.2,
+              "arrival_slot": 0,
+              "departure_slot": 3,
+              "required_energy_kwh": 2,
+              "priority": 1,
+          })
+          assert created["name"] == "CI-E2E-EV-01"
+
+          saved = request("/api/load-profile", "POST", {
+              "building_load_kw": [20, 25, 30],
+          })
+          assert saved["saved_slots"] == 3
+
+          config = request("/api/site-config", "PUT", {
+              "site_limit_kw": 40,
+              "slot_minutes": 15,
+          })
+          assert config["slot_minutes"] == 15
+
+          scenario = request("/api/simulation/registered-scenario")
+          assert scenario["evs"][0]["id"] == "CI-E2E-EV-01"
+          assert scenario["slot_minutes"] == 15
+
+          result = request("/api/simulation/run", "POST", scenario)
+          metrics = result["metrics"]
+          assert result["status"] in {"OPTIMAL", "FEASIBLE"}
+          assert metrics["total_energy_delivered_kwh"] >= 1.999
+          assert metrics["total_energy_unmet_kwh"] <= 0.001
+          assert metrics["coordinated_peak_kw"] <= 40.000001
+
+          print("Registered EV, persisted load profile, OR-Tools schedule, and capacity constraints verified.")
+          PY
+      - name: Restart API and verify PostgreSQL persistence
+        run: |
+          docker compose restart api
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:5173/health/ready >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://localhost:5173/health/ready
+          curl --fail --silent http://localhost:5173/api/evs | grep -q "CI-E2E-EV-01"
+          curl --fail --silent http://localhost:5173/api/load-profile | grep -q '"building_load_kw":20.0'
       - name: Stop application stack
         if: always()
         run: docker compose down -v
