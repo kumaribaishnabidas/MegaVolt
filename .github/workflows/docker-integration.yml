@@ -76,10 +76,20 @@ jobs:
           scenario = request("/api/simulation/registered-scenario")
           assert scenario["evs"][0]["id"] == "CI-E2E-EV-01"
           assert scenario["slot_minutes"] == 15
+          scenario["data_provenance"] = "user_supplied_unverified"
 
           result = request("/api/simulation/run", "POST", scenario)
           metrics = result["metrics"]
           assert result["status"] in {"OPTIMAL", "FEASIBLE"}
+          assert result["data_provenance"] == "user_supplied_unverified"
+          history = request("/api/simulation/history")
+          assert history[0]["id"] == result["history_id"]
+          assert history[0]["data_provenance"] == "user_supplied_unverified"
+          detail = request("/api/simulation/history/" + str(result["history_id"]))
+          assert detail["data_provenance"] == "user_supplied_unverified"
+          telemetry_status = request("/api/telemetry/status")
+          assert telemetry_status["enabled"] is False
+          assert request("/api/telemetry/readings") == []
           assert metrics["total_energy_delivered_kwh"] >= 1.999
           assert metrics["total_energy_unmet_kwh"] <= 0.001
           assert metrics["coordinated_peak_kw"] <= 40.000001
@@ -98,6 +108,7 @@ jobs:
           curl --fail --silent http://localhost:5173/health/ready
           curl --fail --silent http://localhost:5173/api/evs | grep -q "CI-E2E-EV-01"
           curl --fail --silent http://localhost:5173/api/load-profile | grep -q '"building_load_kw":20.0'
+          curl --fail --silent http://localhost:5173/api/simulation/history | grep -q '"data_provenance":"user_supplied_unverified"'
       - name: Stop application stack
         if: always()
         run: docker compose down -v
