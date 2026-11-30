@@ -28,6 +28,7 @@ class EVRead(EVCreate):
 
 class SiteConfigUpdate(BaseModel):
     site_limit_kw: float = Field(gt=0, allow_inf_nan=False)
+    slot_minutes: Literal[15, 20, 30, 60] = 60
 
 
 class LoadProfileInput(BaseModel):
