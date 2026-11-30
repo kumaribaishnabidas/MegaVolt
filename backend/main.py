@@ -1,4 +1,5 @@
 import os
+import sentry_sdk
 from datetime import datetime, timezone
 from fastapi import Depends, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
@@ -42,6 +43,15 @@ def _positive_setting(name: str, default: int) -> int:
 
 
 TELEMETRY_STALE_AFTER_SECONDS = _positive_setting("TELEMETRY_STALE_AFTER_SECONDS", 120)
+
+SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
+if SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=os.getenv("SENTRY_ENVIRONMENT", "development"),
+        send_default_pii=False,
+        traces_sample_rate=0,
+    )
 
 # Create missing tables, then apply tracked additive migrations to older schemas.
 Base.metadata.create_all(bind=engine)
