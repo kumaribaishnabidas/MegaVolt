@@ -254,3 +254,23 @@ def test_coordination_analysis_reports_site_headroom_limit_without_competitors()
     diagnostic = result["coordination_analysis"]["ev_diagnostics"]["EV-HEADROOM"]
     assert diagnostic["reason_code"] == "site_headroom_insufficient"
     assert diagnostic["individual_site_headroom_max_energy_kwh"] == pytest.approx(1)
+
+
+def test_optimizer_can_reschedule_one_ev_while_freezing_another():
+    frozen = ev(identifier="EV-FROZEN", arrival=0, departure=2, energy=2, power=2)
+    movable = ev(identifier="EV-MOVE", arrival=0, departure=2, energy=2, power=2)
+    original = optimize_schedule(5, 60, [1, 2], [frozen, movable])
+    fixed = {"EV-FROZEN": original["ev_charge_kw"]["EV-FROZEN"]}
+    candidate = optimize_schedule(5, 60, [1, 2], [frozen, movable], fixed_schedule_kw=fixed)
+    assert candidate["ev_charge_kw"]["EV-FROZEN"] == pytest.approx(fixed["EV-FROZEN"])
+    assert max(candidate["coordinated_total_load_kw"]) <= 5.000001
+
+
+def test_optimizer_rejects_invalid_frozen_schedule_shape_and_ids():
+    request = ev(identifier="EV-A", arrival=0, departure=2, energy=1, power=1)
+    with pytest.raises(ValueError, match="unknown"):
+        optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-X": [0, 0]})
+    with pytest.raises(ValueError, match="exactly 2 slots"):
+        optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-A": [0]})
+    with pytest.raises(ValueError, match="invalid power"):
+        optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-A": [0, -1]})
