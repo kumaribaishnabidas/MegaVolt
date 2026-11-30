@@ -1,0 +1,39 @@
+import csv
+
+from scripts.benchmark_objectives import build_scenario, run_benchmarks
+
+
+def test_synthetic_benchmark_scenario_is_reproducible_and_valid():
+    building_a, evs_a = build_scenario(4, 8.0, 12345)
+    building_b, evs_b = build_scenario(4, 8.0, 12345)
+
+    assert building_a == building_b
+    assert len(evs_a) == len(evs_b) == 4
+    for first, second in zip(evs_a, evs_b):
+        assert first.__dict__ == second.__dict__
+        assert 0 <= first.arrival_slot < first.departure_slot <= len(building_a)
+        assert first.required_energy_kwh > 0
+        assert first.max_power_kw > 0
+        assert first.priority > 0
+
+
+def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
+    output = tmp_path / "objective-comparison.csv"
+
+    row_count = run_benchmarks((1,), (8.0,), 1, output)
+
+    assert row_count == 1
+    with output.open(newline="", encoding="utf-8") as csv_file:
+        rows = list(csv.DictReader(csv_file))
+
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["data_class"] == "deterministic_synthetic"
+    assert row["fleet_size"] == "1"
+    assert row["site_limit_kw"] == "8.0"
+    assert row["production_status"] in {"OPTIMAL", "FEASIBLE"}
+    assert row["minimax_status"] in {"OPTIMAL", "FEASIBLE"}
+    assert float(row["production_runtime_seconds"]) >= 0
+    assert float(row["minimax_runtime_seconds"]) >= 0
+    assert float(row["production_peak_kw"]) >= 0
+    assert float(row["minimax_peak_kw"]) >= 0
