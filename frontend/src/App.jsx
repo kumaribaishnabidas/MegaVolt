@@ -88,3 +88,44 @@ function DashboardApp({ user, onLogout }) {
     </main>
   );
 }
+
+
+export default function App() {
+  const [checking, setChecking] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [user, setUser] = useState(null);
+  const [configError, setConfigError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.get("/api/auth/config").then((config) => {
+      if (!active) return;
+      setAuthRequired(Boolean(config.enabled));
+      setChecking(false);
+    }).catch((error) => {
+      if (!active) return;
+      setConfigError(error.message);
+      setChecking(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  async function signIn(username, password) {
+    const result = await api.post("/api/auth/login", { username, password });
+    if (!result?.access_token || !result.user) {
+      throw new Error("Authentication is not enabled or the server did not issue a session.");
+    }
+    setAuthToken(result.access_token);
+    setUser(result.user);
+  }
+
+  function signOut() {
+    setAuthToken(null);
+    setUser(null);
+  }
+
+  if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
+  if (configError) return <main className="flex min-h-screen items-center justify-center px-6 text-center text-sm text-rose-200">{configError}</main>;
+  if (authRequired && !user) return <Login onLogin={signIn} />;
+  return <DashboardApp user={authRequired ? user : null} onLogout={signOut} />;
+}
