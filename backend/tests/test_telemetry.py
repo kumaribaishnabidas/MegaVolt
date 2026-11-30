@@ -124,9 +124,13 @@ def test_telemetry_api_exposes_persisted_reading(client):
         persist_telemetry_message(db, {
             "device_id": "site-meter-api-test",
             "device_type": "site_meter",
+            "boot_id": "api-test-session",
+            "sequence": 3,
             "power_kw": 9.25,
         })
     response = client.get("/api/telemetry/readings?limit=10")
     assert response.status_code == 200
     assert response.json()[0]["device_id"] == "site-meter-api-test"
     assert response.json()[0]["power_kw"] == pytest.approx(9.25)
+    assert response.json()[0]["boot_id"] == "api-test-session"
+    assert response.json()[0]["sequence"] == 3
