@@ -1450,3 +1450,26 @@ Telemetry records are observational inputs only. They are not automatically fed 
 The React navigation now includes a **Telemetry** page. It reads the two telemetry GET endpoints, shows MQTT enabled/connection state, broker/topic metadata, last-message time, stored reading count and latest site-meter power when present. A recent-readings table displays device identity/type, timestamp, power, energy, voltage, current, charger state and sequence number. Refresh is manual; the UI does not imply a continuous live stream when no messages have been received.
 
 The monitor is observational only. It does not feed telemetry into the optimizer, issue charger commands or establish that a device or sensor is calibrated or electrically safe.
+
+
+## 41. Verification hardening — 2026-11-30
+
+### 41.1 Test database initialization
+
+Both backend API test fixtures now invoke the tracked migration runner after recreating SQLAlchemy-managed tables. This makes fixture setup explicitly exercise migration idempotency and ensures the versioned schema is present before assertions, including when the test database is reused across cases.
+
+### 41.2 Docker end-to-end coverage
+
+The Docker integration workflow now additionally:
+- submits a registered-site simulation with user_supplied_unverified provenance;
+- checks provenance in the immediate simulation response, history list and history detail;
+- verifies the default MQTT state is disabled and the telemetry readings endpoint returns an empty list;
+- restarts the API container and confirms the saved simulation history remains available in PostgreSQL.
+
+These checks are part of the push-triggered Docker workflow. They are not considered passed until the corresponding GitHub Actions run for the current commit completes successfully.
+
+### 41.3 Current verification boundary
+
+The GitHub connector reports Vercel status checks as failed due to a Vercel build-rate-limit response. Those statuses are separate from the repository's GitHub Actions backend, frontend and Docker workflows. The connector available in this session does not expose push-triggered workflow-run details, so the latest Actions conclusions remain unverified. The last previously verified baseline was commit 6f231a5c; it must not be treated as verification of the later commits.
+
+A local Git clone could not be obtained in this session because the execution environment could not resolve GitHub. No local pytest, Node test, Vite build or Docker command is claimed as executed here.
