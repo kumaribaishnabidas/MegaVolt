@@ -175,6 +175,10 @@ This is the target layout. Keep project-wide explanations in this file; add sepa
 - `name`: user-facing EV identifier
 - `battery_capacity_kwh`: battery capacity
 - `max_power_kw`: maximum supported charging power
+- `arrival_slot`: first available charging slot (inclusive)
+- `departure_slot`: final availability boundary (exclusive)
+- `required_energy_kwh`: requested energy for the charging session
+- `priority`: relative scheduling priority
 - `created_at`: record creation timestamp
 
 **SiteConfig**
@@ -203,6 +207,7 @@ The initial implementation stores the latest building profile as ordered slot ro
 | POST | `/api/load-profile` | Replace saved building profile |
 | GET | `/api/analytics/load-profile` | Return profile summary |
 | GET | `/api/demo/scenario` | Return bundled synthetic scenario |
+| GET | `/api/simulation/registered-scenario` | Build a scenario from saved EV requests, building profile, and site configuration |
 | POST | `/api/schedule/optimize` | Calculate optimized schedule |
 | POST | `/api/simulation/run` | Run baseline vs coordinated simulation |
 
@@ -537,3 +542,33 @@ For future work, read this file first. Treat it as the authoritative project rec
 - Added a regression test asserting that every EV's charging schedule is zero outside its arrival/departure window and never exceeds its charger rating.
 - Strengthened the demo API test to verify a valid CP-SAT solver status, the 100 kW coordinated site limit, the 128 kWh requested-energy total, and exact delivered-plus-unmet energy accounting.
 - These are additional acceptance checks; the new commit's CI run is pending.
+
+
+## 22. User-managed EV charging scenario — 2026-11-30
+
+### Backend changes committed
+- Extended the PostgreSQL EV entity with `arrival_slot`, `departure_slot`, `required_energy_kwh`, and `priority`.
+- Added additive PostgreSQL `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements at application startup so existing EV tables gain the new columns with safe defaults.
+- Extended Pydantic EV create/read schemas with validation for positive charging power/energy/priority, valid availability windows, and requested energy not exceeding battery capacity.
+- EV names are checked for duplicates before insertion.
+- Added `GET /api/simulation/registered-scenario`, which assembles the saved EV requests, saved building load profile, and persisted site capacity into a scheduler-compatible request.
+- The registered-scenario endpoint reports clear conflicts when EV records or a load profile are missing, duplicate EV names exist, or EV availability does not fit the saved profile horizon.
+- Saved profile values are currently interpreted as hourly slots; the endpoint reports `slot_minutes = 60`.
+
+### Frontend changes committed
+- EV Management now collects arrival slot, exclusive departure slot, requested energy, and scheduling priority in addition to battery capacity and charger rating.
+- Registered EV list now displays energy request and availability window.
+- Simulation now supports both the synthetic demonstration scenario and a custom scenario assembled from saved PostgreSQL data.
+- Added a refresh action for saved site data and clear guidance when the required EV/profile data is not yet available.
+- The selected site limit continues to be persisted before the optimizer runs.
+
+### New acceptance tests committed
+- EV charging request fields persist and are returned by the API.
+- Registered scenario uses the saved site limit, building load, and EV request fields.
+- Missing EV/profile data is reported as a conflict.
+- Duplicate EV names are rejected.
+- Invalid energy/battery combinations and invalid availability windows are rejected.
+- Registered scenario can be submitted to OR-Tools and respects the site import limit.
+
+### Verification
+- The backend, frontend, and Docker integration workflows were green on the preceding milestone. These new backend/frontend changes have triggered fresh CI runs; do not mark this feature verified until those runs complete successfully.
