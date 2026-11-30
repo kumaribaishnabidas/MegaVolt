@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 import main as main_module
 from app.database import Base, engine, SessionLocal
-from app.models import SimulationRun
+from app.models import SimulationRun, EV, AuditLedgerEntry
 from app.migrations import run_schema_migrations
 from main import app
 
@@ -66,6 +66,23 @@ def test_authentication_enforces_viewer_and_operator_permissions(client, monkeyp
 def test_health_and_database_readiness(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health/ready").json()["database"] == "connected"
+
+def test_ev_creation_rolls_back_when_audit_append_fails(client, monkeypatch):
+    def fail_audit(*args, **kwargs):
+        raise RuntimeError("simulated audit append failure")
+
+    monkeypatch.setattr(main_module, "append_audit_event", fail_audit)
+    with TestClient(app, raise_server_exceptions=False) as failing_client:
+        response = failing_client.post("/api/evs", json={
+            "name": "ROLLBACK-TEST-EV", "battery_capacity_kwh": 50,
+            "max_power_kw": 7.2, "arrival_slot": 0, "departure_slot": 8,
+            "required_energy_kwh": 10, "priority": 1,
+        })
+    assert response.status_code == 500
+    with SessionLocal() as db:
+        assert db.query(EV).filter(EV.name == "ROLLBACK-TEST-EV").count() == 0
+        assert db.query(AuditLedgerEntry).filter(AuditLedgerEntry.event_type == "ev.created").count() == 0
+
 
 def test_ev_create_list_and_delete(client):
     created=client.post("/api/evs",json={"name":"APT-01","battery_capacity_kwh":60,"max_power_kw":7.2})
