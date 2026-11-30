@@ -44,6 +44,17 @@ MIGRATIONS = (
             "WHERE boot_id IS NOT NULL AND sequence IS NOT NULL",
         ),
     ),
+    (
+        6,
+        "telemetry_server_receive_timestamp",
+        (
+            "ALTER TABLE telemetry_readings ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ",
+            "UPDATE telemetry_readings SET received_at = COALESCE(measured_at, NOW()) WHERE received_at IS NULL",
+            "ALTER TABLE telemetry_readings ALTER COLUMN received_at SET DEFAULT NOW()",
+            "ALTER TABLE telemetry_readings ALTER COLUMN received_at SET NOT NULL",
+            "CREATE INDEX IF NOT EXISTS ix_telemetry_readings_received_at ON telemetry_readings (received_at DESC)",
+        ),
+    ),
 )
 
 
