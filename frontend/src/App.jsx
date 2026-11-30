@@ -5,6 +5,7 @@ import LoadProfile from "./pages/LoadProfile";
 import Simulation from "./pages/Simulation";
 import SimulationHistory from "./pages/SimulationHistory";
 import ScenarioLab from "./pages/ScenarioLab";
+import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
@@ -13,6 +14,7 @@ const navigation = [
   { id: "simulation", label: "Simulation", icon: "⏵", hint: "Run optimizer" },
   { id: "history", label: "History", icon: "◷", hint: "Saved runs" },
   { id: "scenario-lab", label: "Scenario lab", icon: "⌘", hint: "Sensitivity study" },
+  { id: "benchmark", label: "Benchmark", icon: "▤", hint: "Research analysis" },
 ];
 
 export default function App() {
@@ -67,6 +69,7 @@ export default function App() {
           {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
           {active === "history" && <SimulationHistory />}
           {active === "scenario-lab" && <ScenarioLab />}
+          {active === "benchmark" && <BenchmarkAnalysis />}
         </div>
 
         <footer className="mt-12 border-t border-white/10 py-6">
