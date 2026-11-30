@@ -1,3 +1,4 @@
+import os
 from fastapi import Depends, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,15 +11,26 @@ from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,Simula
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
 from app.demo import DEMO_SCENARIO
-Base.metadata.create_all(bind=engine)
+from app.migrations import run_schema_migrations
+from app.history import prune_simulation_history
 
-# Additive PostgreSQL schema updates keep existing installations compatible.
-with engine.begin() as connection:
-    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS arrival_slot INTEGER NOT NULL DEFAULT 17"))
-    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS departure_slot INTEGER NOT NULL DEFAULT 24"))
-    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS required_energy_kwh FLOAT NOT NULL DEFAULT 10.0"))
-    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS priority FLOAT NOT NULL DEFAULT 1.0"))
-    connection.execute(text("ALTER TABLE site_config ADD COLUMN IF NOT EXISTS slot_minutes INTEGER NOT NULL DEFAULT 60"))
+
+def _history_setting(name: str) -> int:
+    try:
+        value = int(os.getenv(name, "0"))
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a non-negative integer.") from exc
+    if value < 0:
+        raise RuntimeError(f"{name} must be a non-negative integer.")
+    return value
+
+
+HISTORY_RETENTION_DAYS = _history_setting("SIMULATION_HISTORY_RETENTION_DAYS")
+HISTORY_MAX_RECORDS = _history_setting("SIMULATION_HISTORY_MAX_RECORDS")
+
+# Create missing tables, then apply tracked additive migrations to older schemas.
+Base.metadata.create_all(bind=engine)
+run_schema_migrations(engine)
 
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
@@ -145,7 +157,7 @@ def list_simulation_history(limit: int = Query(default=20, ge=1, le=100), db: Se
     records = db.query(SimulationRun).order_by(SimulationRun.created_at.desc(), SimulationRun.id.desc()).limit(limit).all()
     return [{
         "id": row.id, "created_at": row.created_at.isoformat(),
-        "simulation_type": row.simulation_type, "status": row.solver_status,
+        "simulation_type": row.simulation_type, "data_provenance": row.data_provenance, "status": row.solver_status,
         "site_limit_kw": row.site_limit_kw, "slot_minutes": row.slot_minutes,
         "ev_count": row.ev_count, "metrics": row.metrics_json,
     } for row in records]
@@ -175,13 +187,15 @@ def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
 @app.post("/api/simulation/run")
 def simulate(payload:SimulationRequest, db: Session = Depends(get_db)):
     try:
-        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario"}
+        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
         record = SimulationRun(
-            simulation_type=result["simulation_type"], solver_status=result["status"],
+            simulation_type=result["simulation_type"], data_provenance=payload.data_provenance, solver_status=result["status"],
             site_limit_kw=payload.site_limit_kw, slot_minutes=payload.slot_minutes,
             ev_count=len(payload.evs), metrics_json=result["metrics"], result_json=result,
         )
         db.add(record)
+        db.flush()
+        prune_simulation_history(db, HISTORY_RETENTION_DAYS, HISTORY_MAX_RECORDS)
         db.commit()
         db.refresh(record)
         return {**result, "history_id": record.id, "history_created_at": record.created_at.isoformat()}
