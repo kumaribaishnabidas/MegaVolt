@@ -421,9 +421,10 @@ Status reflects committed code, not intended future work. Update this section af
 | OR-Tools CP-SAT optimizer | Implemented, verification pending | Two-stage weighted unmet-energy and load-shaping objective |
 | Pandas + NumPy analytics | Implemented, verification pending | Load-profile descriptive statistics |
 | Backend automated tests | Added, execution pending | Optimizer and API tests committed |
-| GitHub Actions PostgreSQL CI | Configured, result pending | Must inspect Actions run before claiming pass |
-| React + Tailwind frontend | Initial scaffold exists | Dashboard requires next implementation/integration pass |
-| Chart.js | Initial dashboard chart exists | Needs full-screen and API integration verification |
+| GitHub Actions PostgreSQL CI | Configured, result pending | Backend tests run against a PostgreSQL service; inspect Actions result before claiming pass |
+| GitHub Actions frontend build | Configured, result pending | Installs Node dependencies and runs Vite production build |
+| React + Tailwind frontend | Implemented in source | Dashboard, EV management, load profile, simulation pages, and shared API client are committed; build/runtime verification pending |
+| Chart.js | Implemented in source | Shared load chart is used by dashboard, load profile, and simulation; build/runtime verification pending |
 | Docker Compose | Initial configuration exists | Full image build and runtime check pending |
 | MQTT + ESP32 | Not implemented | Optional future phase |
 | Final end-to-end verification | Pending | Requires running all containers and testing flows |
