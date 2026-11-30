@@ -74,3 +74,10 @@ Move event appends into domain transactions for rollback atomicity, broaden cove
 | Analytics/forecast/assistant read endpoints | Read-only | No mutation event expected |
 
 This inventory is based on the inspected API routes and telemetry persistence module. It is not a proof that all future mutation paths will be automatically audited; new persistence paths must be reviewed and tests added.
+
+
+## Bounded verification trailing-gap validation
+
+- Explicit `to_sequence` ranges now fail verification when the checked contiguous records stop before the requested upper bound. This prevents a missing final record in a requested range from being reported as internally consistent.
+- Regression coverage removes the final record and requests a range that includes it; verification reports `sequence_gap`.
+- This validates the requested range's completeness against its explicit bound, but still does not provide external anchoring or protection from a privileged rewrite of the entire database.
