@@ -1,32 +1,40 @@
-import {useEffect,useMemo,useState} from "react";
-import {Line} from "react-chartjs-2";
-import {Chart as ChartJS,CategoryScale,LinearScale,PointElement,LineElement,Tooltip,Legend,Filler} from "chart.js";
-ChartJS.register(CategoryScale,LinearScale,PointElement,LineElement,Tooltip,Legend,Filler);
-const API=import.meta.env.VITE_API_URL||"http://localhost:8000";
-const demo={site_limit_kw:100,slot_minutes:60,building_load_kw:[38,35,33,32,32,35,42,50,58,62,65,67,68,66,64,63,66,72,80,84,78,65,52,44],evs:[
-{id:"APT-01",arrival_slot:17,departure_slot:23,required_energy_kwh:22,max_power_kw:7.2,priority:2},
-{id:"APT-02",arrival_slot:18,departure_slot:24,required_energy_kwh:28,max_power_kw:11,priority:1},
-{id:"APT-03",arrival_slot:16,departure_slot:22,required_energy_kwh:16,max_power_kw:7.2,priority:1.5},
-{id:"ITPARK-01",arrival_slot:15,departure_slot:21,required_energy_kwh:32,max_power_kw:11,priority:1},
-{id:"ITPARK-02",arrival_slot:17,departure_slot:24,required_energy_kwh:18,max_power_kw:7.2,priority:1},
-{id:"APT-04",arrival_slot:19,departure_slot:24,required_energy_kwh:12,max_power_kw:3.3,priority:1.2}]};
-function Metric({label,value,unit,accent="text-white"}){return <div className="panel p-5"><p className="text-xs uppercase tracking-widest text-slate-400">{label}</p><p className={`mt-3 text-3xl font-semibold ${accent}`}>{value}<span className="ml-1 text-sm font-normal text-slate-400">{unit}</span></p></div>}
-export default function App(){
- const [health,setHealth]=useState("checking"),[result,setResult]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const [limit,setLimit]=useState(100);
- useEffect(()=>{fetch(API+"/health").then(r=>r.ok?r.json():Promise.reject()).then(()=>setHealth("online")).catch(()=>setHealth("offline"));},[]);
- async function run(){setBusy(true);setError("");try{const r=await fetch(API+"/api/simulation/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...demo,site_limit_kw:Number(limit)})});const body=await r.json();if(!r.ok)throw new Error(body.detail||body.error||"Simulation failed");setResult(body);}catch(e){setError(e.message+" — start the API and PostgreSQL with Docker Compose.");}finally{setBusy(false);}}
- const chart=useMemo(()=>result?({labels:result.building_load_kw.map((_,i)=>String(i).padStart(2,"0")+":00"),datasets:[{label:"Unmanaged load",data:result.uncontrolled_total_load_kw,borderColor:"#fb7185",backgroundColor:"#fb718522",tension:.3},{label:"Coordinated load",data:result.coordinated_total_load_kw,borderColor:"#34d399",backgroundColor:"#34d39922",tension:.3},{label:"Site limit",data:result.building_load_kw.map(()=>result.site_limit_kw),borderColor:"#fbbf24",borderDash:[6,6],pointRadius:0}]}):null,[result]);
- const m=result?.metrics;
- return <main className="mx-auto max-w-7xl px-5 py-8 md:px-8">
-  <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold tracking-[.25em] text-cyan-300">SMART GRID • EV INFRASTRUCTURE</p><h1 className="mt-2 text-4xl font-bold tracking-tight">Mega<span className="text-cyan-300">Volt</span></h1><p className="mt-2 text-slate-400">EV Charging Load Coordination System</p></div><div className="panel flex items-center gap-3 px-4 py-3 text-sm"><span className={`h-2.5 w-2.5 rounded-full ${health==="online"?"bg-emerald-400":health==="offline"?"bg-rose-400":"bg-amber-400"}`}/><span className="text-slate-300">API {health}</span></div></header>
-  <section className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Site capacity" value={limit} unit="kW"/><Metric label="Unmanaged peak" value={m?m.uncontrolled_peak_kw.toFixed(1):"—"} unit="kW"/><Metric label="Coordinated peak" value={m?m.coordinated_peak_kw.toFixed(1):"—"} unit="kW" accent="text-emerald-300"/><Metric label="Peak reduction" value={m?m.peak_reduction_percent.toFixed(1):"—"} unit="% " accent="text-cyan-300"/></section>
-  <section className="panel mt-6 p-5 md:p-7"><div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-semibold">24-hour load simulation</h2><p className="mt-1 text-sm text-slate-400">Compare unmanaged charging against OR-Tools coordinated scheduling</p></div><div className="flex flex-wrap items-center gap-3"><label className="text-sm text-slate-300">Site limit <input className="ml-2 w-20 rounded-lg border border-slate-600 bg-slate-900 px-2 py-2 text-white" type="number" min="1" value={limit} onChange={e=>setLimit(e.target.value)}/> <span className="text-slate-400">kW</span></label><button disabled={busy||health!=="online"} onClick={run} className="rounded-lg bg-cyan-400 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40">{busy?"Optimizing…":"Run simulation"}</button></div></div>
-  {error&&<p className="mt-4 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">{error}</p>}
-  {chart?<div className="mt-7 h-80"><Line data={chart} options={{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{color:"#cbd5e1"} }},scales:{x:{ticks:{color:"#94a3b8",maxTicksLimit:12},grid:{color:"#ffffff0c"}},y:{title:{display:true,text:"Power (kW)",color:"#94a3b8"},ticks:{color:"#94a3b8"},grid:{color:"#ffffff12"}}}}}/></div>:<div className="mt-8 flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-700 text-center text-slate-400"><div><p className="font-medium text-slate-300">No simulation results yet</p><p className="mt-1 text-sm">Run the synthetic scenario to generate load curves and performance metrics.</p></div></div>}
-  {m&&<div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Energy delivered" value={m.total_energy_delivered_kwh.toFixed(1)} unit="kWh" accent="text-emerald-300"/><Metric label="Energy unmet" value={m.total_energy_unmet_kwh.toFixed(2)} unit="kWh"/><Metric label="Unmanaged overload" value={m.uncontrolled_overload_duration_hours.toFixed(1)} unit="hours" accent="text-rose-300"/><Metric label="Coordinated overload" value={m.coordinated_overload_duration_hours.toFixed(1)} unit="hours" accent="text-emerald-300"/></div>}
-  </section>
-  <section className="mt-6 grid gap-4 md:grid-cols-2"><div className="panel p-5"><h3 className="font-semibold">Optimization engine</h3><p className="mt-2 text-sm leading-6 text-slate-400">Google OR-Tools CP-SAT allocates charging power across EV availability windows while respecting the configured site import capacity. Unmet energy is reported when the requests cannot all be satisfied.</p></div><div className="panel p-5"><h3 className="font-semibold">Prototype data notice</h3><p className="mt-2 text-sm leading-6 text-slate-400">The bundled 24-hour building-load profile and EV requests are synthetic demonstration data, not measured Bhubaneswar telemetry. MQTT and ESP32 integration are optional future hardware interfaces.</p></div></section>
-  <footer className="py-8 text-center text-xs text-slate-500">MegaVolt • TX-ELE-03 • Electrical Engineering Project</footer>
- </main>
+import { useState } from "react";
+import Dashboard from "./pages/Dashboard";
+import EVManagement from "./pages/EVManagement";
+import LoadProfile from "./pages/LoadProfile";
+import Simulation from "./pages/Simulation";
+
+const navigation = [
+  { id: "dashboard", label: "Dashboard", icon: "◫" },
+  { id: "evs", label: "EV Management", icon: "▣" },
+  { id: "load", label: "Load Profile", icon: "⌁" },
+  { id: "simulation", label: "Simulation", icon: "⏵" },
+];
+
+export default function App() {
+  const [active, setActive] = useState("dashboard");
+  const [latestSimulation, setLatestSimulation] = useState(null);
+
+  return (
+    <main className="mx-auto min-h-screen max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-2xl text-cyan-300">ϟ</div>
+          <div><p className="text-xs font-bold tracking-[0.24em] text-cyan-300">SMART GRID • EV INFRASTRUCTURE</p><h1 className="text-3xl font-bold tracking-tight text-white">Mega<span className="text-cyan-300">Volt</span></h1></div>
+        </div>
+        <div className="text-right"><p className="text-sm font-semibold text-slate-200">EV Charging Load Coordination</p><p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering</p></div>
+      </header>
+
+      <nav className="mb-7 flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/70 p-2">
+        {navigation.map((item) => <button key={item.id} onClick={() => setActive(item.id)} className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${active === item.id ? "bg-cyan-300 text-slate-950 shadow-lg shadow-cyan-950/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}
+      </nav>
+
+      {active === "dashboard" && <Dashboard simulation={latestSimulation} />}
+      {active === "evs" && <EVManagement />}
+      {active === "load" && <LoadProfile />}
+      {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
+
+      <footer className="mt-10 border-t border-white/10 py-6 text-center text-xs text-slate-500">MegaVolt · React.js · FastAPI · PostgreSQL · Google OR-Tools</footer>
+    </main>
+  );
 }
