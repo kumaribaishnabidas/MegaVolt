@@ -762,3 +762,11 @@ The Docker integration run completed successfully with the expanded stack checks
 - GitHub Actions results for these latest changes are pending; do not mark this milestone verified until backend, frontend, and Docker workflows complete successfully.
 
 - Load Profile now explicitly warns that changing slot duration changes the real-time interpretation of all registered EV arrival/departure indices; operators should review EV requests after changing the resolution.
+
+
+## 29. Backend CI correction and optimizer status semantics — 2026-11-30
+
+- Updated the registered-scenario/profile-horizon regression test to match the API's current validation boundary: when a proposed building-load profile is shorter than a registered EV's departure slot, `POST /api/load-profile` rejects the change with HTTP 409 Conflict before replacing the existing profile. The test now asserts this conflict and identifies the incompatible EV.
+- Corrected the OR-Tools result status for the two-stage lexicographic objective. The first stage minimizes weighted unmet energy; the second stage minimizes charging cost while preserving the first-stage incumbent. The overall result is now labelled `OPTIMAL` only when **both** stages return CP-SAT `OPTIMAL`; if either stage returns only `FEASIBLE`, the overall result is `FEASIBLE`. This prevents the API and UI from overstating proof of optimality.
+- The solver's per-stage time limit remains 8 seconds. A `FEASIBLE` result is a valid incumbent schedule, but optimality has not been proven for the complete two-stage objective.
+- Verification is pending for the latest commits; consult the GitHub Actions workflows before treating this milestone as CI-verified.
