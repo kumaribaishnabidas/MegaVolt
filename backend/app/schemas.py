@@ -1,10 +1,10 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 
 class EVCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=80, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
     battery_capacity_kwh: float = Field(gt=0, allow_inf_nan=False)
     max_power_kw: float = Field(gt=0, allow_inf_nan=False)
 
@@ -30,7 +30,7 @@ class LoadProfileInput(BaseModel):
 
 
 class EVRequest(BaseModel):
-    id: str = Field(min_length=1, max_length=80, strip_whitespace=True)
+    id: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
     arrival_slot: int = Field(ge=0)
     departure_slot: int = Field(gt=0)
     required_energy_kwh: float = Field(ge=0, le=10000, allow_inf_nan=False)
