@@ -4,6 +4,13 @@ import MetricCard from "../components/MetricCard";
 import LoadChart from "../components/LoadChart";
 import Notice from "../components/Notice";
 
+function formatSlotLabel(index, slotMinutes = 60) {
+  const totalMinutes = index * slotMinutes;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
 export default function Simulation({ onResult }) {
   const [demoScenario, setDemoScenario] = useState(null);
   const [siteScenario, setSiteScenario] = useState(null);
@@ -87,7 +94,7 @@ export default function Simulation({ onResult }) {
   }
 
   const metrics = result?.metrics;
-  const labels = result?.building_load_kw.map((_, i) => `Slot ${i}`) || [];
+  const labels = result?.building_load_kw.map((_, i) => formatSlotLabel(i, result.slot_minutes ?? scenario?.slot_minutes ?? savedSlotMinutes)) || [];
 
   return <div className="space-y-6">
     <div>
