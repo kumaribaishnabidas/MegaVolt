@@ -43,8 +43,8 @@ def authenticate(username: str, password: str):
     for username_key, password_key, role in accounts:
         expected_user = os.getenv(username_key, "")
         expected_password = os.getenv(password_key, "")
-        if expected_user and expected_password and hmac.compare_digest(username, expected_user):
-            if hmac.compare_digest(password, expected_password):
+        if expected_user and expected_password and hmac.compare_digest(username.encode("utf-8"), expected_user.encode("utf-8")):
+            if hmac.compare_digest(password.encode("utf-8"), expected_password.encode("utf-8")):
                 return {"username": expected_user, "role": role}
             return None
     return None
@@ -65,6 +65,8 @@ def issue_token(identity: dict) -> str:
 
 
 def verify_token(token: str):
+    if not isinstance(token, str) or len(token) > 4096:
+        return None
     try:
         header_part, payload_part, signature_part = token.split(".")
         signing_input = f"{header_part}.{payload_part}"
