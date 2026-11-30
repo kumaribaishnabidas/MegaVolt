@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
@@ -315,7 +317,9 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         connection.execute(text("DROP INDEX IF EXISTS ix_telemetry_readings_device_time"))
         connection.execute(text("DELETE FROM schema_migrations"))
 
-    run_schema_migrations(engine)
+    # Two application replicas starting together must not race on migration rows.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(lambda _: run_schema_migrations(engine), range(2)))
     run_schema_migrations(engine)
 
     with engine.connect() as connection:
