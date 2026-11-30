@@ -4,25 +4,38 @@ services:
     environment:
       POSTGRES_DB: megavolt
       POSTGRES_USER: megavolt
-      POSTGRES_PASSWORD: megavolt
-    ports: ["5432:5432"]
-    volumes: [postgres_data:/var/lib/postgresql/data]
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-megavolt}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U megavolt -d megavolt"]
+      test: ["CMD-SHELL", "pg_isready -U megavolt -d megavolt"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 5s
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://megavolt:megavolt@db:5432/megavolt
-    ports: ["8000:8000"]
+      DATABASE_URL: postgresql+psycopg://megavolt:${POSTGRES_PASSWORD:-megavolt}@db:5432/megavolt
+    ports:
+      - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
   web:
     build: ./frontend
-    ports: ["5173:80"]
-    depends_on: [api]
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
 volumes:
   postgres_data:
