@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import DateTime, Float, Integer, String
+from sqlalchemy import DateTime, Float, Integer, String, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 class EV(Base):
@@ -23,3 +23,16 @@ class LoadPoint(Base):
     id:Mapped[int]=mapped_column(Integer,primary_key=True)
     slot:Mapped[int]=mapped_column(Integer,unique=True,nullable=False)
     building_load_kw:Mapped[float]=mapped_column(Float,nullable=False)
+
+
+class SimulationRun(Base):
+    __tablename__ = "simulation_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    simulation_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    solver_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    site_limit_kw: Mapped[float] = mapped_column(Float, nullable=False)
+    slot_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    ev_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    metrics_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
