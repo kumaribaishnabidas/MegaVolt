@@ -16,3 +16,18 @@ def test_infeasible_energy_is_reported():
 def test_invalid_window_rejected():
     with pytest.raises(ValueError):
         optimize_schedule(10, 60, [2, 2], [EVRequest("A", 1, 1, 2, 4)])
+
+def test_uncontrolled_baseline_stops_when_energy_is_delivered():
+    result = optimize_schedule(20, 60, [2, 2, 2], [EVRequest("A", 0, 3, 5, 7)])
+    assert result["uncontrolled_ev_charge_kw"]["A"] == pytest.approx([5, 0, 0])
+    assert result["metrics"]["uncontrolled_overload_slots"] == 0
+
+def test_zero_energy_request_is_valid():
+    result = optimize_schedule(10, 60, [3], [EVRequest("A", 0, 1, 0, 7)])
+    assert result["metrics"]["completion_rate_percent"] == 100
+    assert result["ev_energy_unmet_kwh"]["A"] == 0
+
+def test_duplicate_ev_ids_rejected():
+    evs = [EVRequest("same", 0, 1, 1, 2), EVRequest("same", 0, 1, 1, 2)]
+    with pytest.raises(ValueError, match="unique"):
+        optimize_schedule(10, 60, [1], evs)
