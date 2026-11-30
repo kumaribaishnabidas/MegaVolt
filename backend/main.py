@@ -16,6 +16,7 @@ from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,Op
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
+from app.forecasting import forecast_load_profile
 from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
@@ -507,6 +508,23 @@ async def assistant_simulation_analysis(run_id: int, db: Session = Depends(get_d
     except httpx.RequestError as exc:
         logger.warning("AI provider is unreachable during simulation analysis.")
         raise HTTPException(502, "The AI provider is currently unreachable.") from exc
+
+
+@app.get("/api/analytics/load-forecast")
+def load_forecast(horizon: int = Query(default=4, ge=1, le=24), db: Session = Depends(get_db)):
+    values = [
+        row.building_load_kw
+        for row in db.query(LoadPoint).order_by(LoadPoint.slot.asc()).all()
+    ]
+    if len(values) < 12:
+        raise HTTPException(
+            422,
+            "At least 12 ordered building-load slots are required. Add a longer profile before requesting a forecast.",
+        )
+    try:
+        return forecast_load_profile(values, horizon)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/operations/health")
