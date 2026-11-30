@@ -36,7 +36,7 @@ def test_building_overload_is_reported_separately():
     result = optimize_schedule(10, 60, [12, 8], [EVRequest("A", 0, 2, 5, 7)])
     assert result["metrics"]["building_overload_slots"] == 1
     assert result["coordinated_total_load_kw"][0] == pytest.approx(12)
-    assert result["ev_energy_unmet_kwh"]["A"] == pytest.approx(0)
+    assert result["ev_energy_unmet_kwh"]["A"] == pytest.approx(3)
 
 def test_non_finite_building_load_rejected():
     with pytest.raises(ValueError):
