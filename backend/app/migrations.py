@@ -1,5 +1,7 @@
 """Versioned, additive PostgreSQL schema migrations for MegaVolt."""
+
 from sqlalchemy import text
+
 
 MIGRATIONS = (
     (
@@ -80,7 +82,48 @@ MIGRATIONS = (
         (
             "ALTER TABLE operational_events ADD COLUMN IF NOT EXISTS actor VARCHAR(120) NOT NULL DEFAULT 'system'",
         ),
-    )
+    ),
+    (
+        9,
+        "tamper_evident_audit_ledger",
+        (
+            "CREATE TABLE IF NOT EXISTS audit_ledger ("
+            "id SERIAL PRIMARY KEY, "
+            "event_id VARCHAR(36) NOT NULL, "
+            "scope_key VARCHAR(120) NOT NULL, "
+            "organization_id VARCHAR(36) NULL, "
+            "site_id VARCHAR(36) NULL, "
+            "actor_id VARCHAR(36) NULL, "
+            "actor_principal VARCHAR(160) NULL, "
+            "event_type VARCHAR(80) NOT NULL, "
+            "entity_type VARCHAR(80) NULL, "
+            "entity_id VARCHAR(120) NULL, "
+            "sequence_number INTEGER NOT NULL, "
+            "occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+            "metadata_json JSON NOT NULL DEFAULT '{}'::json, "
+            "previous_hash VARCHAR(64) NOT NULL, "
+            "current_hash VARCHAR(64) NOT NULL, "
+            "hash_algorithm VARCHAR(40) NOT NULL DEFAULT 'sha256-canonical-json-v1', "
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+            "CONSTRAINT uq_audit_ledger_event_id UNIQUE (event_id), "
+            "CONSTRAINT uq_audit_ledger_scope_sequence UNIQUE (scope_key, sequence_number), "
+            "CONSTRAINT uq_audit_ledger_scope_hash UNIQUE (scope_key, current_hash), "
+            "CONSTRAINT ck_audit_ledger_hash_format CHECK ("
+            "previous_hash ~ '^[0-9a-f]{64}$' AND current_hash ~ '^[0-9a-f]{64}$'"
+            ")"
+            ")",
+            "CREATE INDEX IF NOT EXISTS ix_audit_ledger_scope_sequence "
+            "ON audit_ledger (scope_key, sequence_number DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_audit_ledger_event_type_occurred_at "
+            "ON audit_ledger (event_type, occurred_at DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_audit_ledger_occurred_at "
+            "ON audit_ledger (occurred_at DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_audit_ledger_organization_site "
+            "ON audit_ledger (organization_id, site_id, occurred_at DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_audit_ledger_entity "
+            "ON audit_ledger (entity_type, entity_id, occurred_at DESC)",
+        ),
+    ),
 )
 
 
@@ -90,12 +133,14 @@ def run_schema_migrations(engine):
         # Serialize startup migrations across API replicas. The transaction-scoped
         # PostgreSQL advisory lock is released automatically on commit/rollback.
         connection.execute(text("SELECT pg_advisory_xact_lock(731204801)"))
-        connection.execute(text(
-            "CREATE TABLE IF NOT EXISTS schema_migrations ("
-            "version INTEGER PRIMARY KEY, "
-            "name VARCHAR(120) NOT NULL, "
-            "applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
-        ))
+        connection.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                "version INTEGER PRIMARY KEY, "
+                "name VARCHAR(120) NOT NULL, "
+                "applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+            )
+        )
         applied = {
             row[0]
             for row in connection.execute(text("SELECT version FROM schema_migrations"))
