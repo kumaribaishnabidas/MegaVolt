@@ -51,11 +51,32 @@ def persist_telemetry_message(db, payload: dict) -> TelemetryReading:
         voltage_v=message.voltage_v,
         current_a=message.current_a,
         charger_state=message.charger_state,
+        boot_id=message.boot_id,
         sequence=message.sequence,
         payload_json=message.model_dump(mode="json"),
     )
+    if message.boot_id is not None and message.sequence is not None:
+        existing = db.query(TelemetryReading).filter_by(
+            device_id=message.device_id,
+            boot_id=message.boot_id,
+            sequence=message.sequence,
+        ).one_or_none()
+        if existing is not None:
+            return existing
     db.add(record)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if message.boot_id is not None and message.sequence is not None:
+            existing = db.query(TelemetryReading).filter_by(
+                device_id=message.device_id,
+                boot_id=message.boot_id,
+                sequence=message.sequence,
+            ).one_or_none()
+            if existing is not None:
+                return existing
+        raise
     db.refresh(record)
     return record
 
