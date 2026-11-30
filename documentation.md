@@ -1947,3 +1947,31 @@ The proposal endpoint rejects unknown or duplicate EV IDs and refuses saved reco
 ### 53.3 Boundaries and verification
 
 A rescheduling proposal is a counterfactual software schedule, not a physical control action or guarantee of delivered energy. Frozen EVs are held to the recorded allocation; the candidate may therefore be less optimal than a full-fleet re-optimization. The original saved run remains unchanged. Tests cover frozen-allocation preservation and invalid frozen schedules. Source inspection does not substitute for executing the backend test suite and frontend build.
+
+
+## 54. Render deployment configuration
+
+MegaVolt includes a Render Blueprint at `render.yaml` for a managed deployment consisting of:
+- A Docker-based FastAPI service in the Singapore region.
+- A React/Vite static site served by Render's global static hosting.
+- A managed PostgreSQL 16 database.
+- The API readiness check at `/health/ready`.
+- Frontend SPA fallback routing.
+- Production API authentication enabled, with a generated signing secret and an operator-supplied administrator password.
+- A restricted CORS origin configured for the expected frontend Render hostname.
+
+The backend normalizes Render's standard PostgreSQL connection URL to SQLAlchemy's `postgresql+psycopg://` dialect because the project uses psycopg 3. Its container listens on Render's `PORT` environment variable (default 10000).
+
+### Initial deployment steps
+1. Sign in to Render and connect the GitHub account that can access `kumaribaishnabidas/MegaVolt`.
+2. Create a new Blueprint instance and select the repository's `main` branch.
+3. Review the three proposed resources before applying: API, static frontend, and PostgreSQL.
+4. Supply a strong `MEGAVOLT_ADMIN_PASSWORD` when prompted. Render generates `MEGAVOLT_AUTH_SECRET`; do not replace it with a committed value.
+5. After resources are created, confirm the actual `onrender.com` hostnames. If Render assigned a different hostname because the proposed name was unavailable, update API `CORS_ALLOWED_ORIGINS` to the exact frontend origin and frontend `VITE_API_URL` to the exact API origin, then redeploy both services.
+6. Wait for the API `/health/ready` check and frontend deployment to succeed. Verify login, authenticated API requests, simulation, history, and PostgreSQL persistence before public demonstration.
+
+### Cost and persistence warning
+The initial Blueprint uses Render's free service plans to avoid silently creating paid resources. Render's free PostgreSQL database expires after 30 days and free web services may spin down when idle. This is suitable only for an initial demonstration. Upgrade the database to a paid persistent plan and select appropriate web-service plans before relying on MegaVolt for ongoing use or retaining important simulation records. Confirm current pricing in the Render dashboard before applying.
+
+### Optional integrations
+AI provider credentials, MQTT broker credentials, Resend email credentials, and Sentry DSNs are intentionally not required for the initial deployment. Add them only when the team has configured the corresponding external services. Never put secrets in Git or frontend `VITE_*` variables.
