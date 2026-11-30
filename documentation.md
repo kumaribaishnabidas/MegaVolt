@@ -1049,7 +1049,7 @@ The regression suite compares both objective variants on identical inputs and no
 
 For each scenario, tests require the minimax solver to prove OPTIMALity, preserve the same total delivered and unmet energy as the production objective, produce a peak no higher than the production schedule, and respect the configured site limit. The earlier benchmark regression also checks per-EV availability and charger ratings.
 
-The benchmark is isolated and currently intended for controlled experiments, not end-user scheduling. It has an independent eight-second limit per solver stage; therefore a FEASIBLE result must not be presented as a proof of optimality. The test suite currently checks objective outcomes, not wall-clock performance distributions. Runtime recording and a broader scenario generator are still required for a defensible performance study.
+The benchmark is isolated and currently intended for controlled experiments, not end-user scheduling. It records each stage's solver status, wall-clock runtime and combined solver runtime. Each stage has an independent eight-second solver limit; therefore a FEASIBLE result must not be presented as a proof of optimality. The current tests assert optimal status on these small scenarios and verify that runtime fields are populated with non-negative values. These measurements are scenario-level observations, not statistically meaningful runtime distributions. A larger generated scenario set and repeated trials are still required for a defensible performance study.
 
 ### 33.3 Interpretation and limitations
 
