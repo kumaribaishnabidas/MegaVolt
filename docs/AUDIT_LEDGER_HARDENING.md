@@ -55,3 +55,22 @@ Move event appends into domain transactions for rollback atomicity, broaden cove
 - Metadata is bounded and payload-free: pruned count and the configured age/count retention limits. No individual run identifiers or scenario contents are included.
 - The event is omitted when no records are pruned. Regression coverage verifies the max-record retention case and ledger consistency.
 - This improves retention traceability but does not provide external anchoring or prove complete history against privileged database rewrites.
+
+
+## Mutation-path inventory review
+
+| Persisted path | Ledger coverage | Classification |
+|---|---|---|
+| EV create/update/delete | Transaction-bound `ev.created`, `ev.updated`, `ev.deleted` | Covered |
+| Site configuration update | Transaction-bound `site.config_updated` | Covered |
+| Load profile replacement | Transaction-bound `load_profile.updated` | Covered |
+| Simulation persistence | Transaction-bound `simulation.completed` | Covered |
+| Explicit simulation history deletion | Transaction-bound `simulation.history_deleted` | Covered |
+| Automatic retention pruning | Transaction-bound aggregate `simulation.history_pruned` when pruning occurs | Covered at aggregate level |
+| MQTT telemetry readings | Stored as measurement stream, not ledger mutation events | Deliberately excluded from per-reading ledger to avoid high-volume ledger growth; ingestion and deduplication handled in telemetry persistence |
+| Notification monitor events | Operational notification history (`OperationalEvent`), not the audit ledger | Separate operational record; delivery outcomes and stale-device observations are not treated as configuration mutations |
+| Schema migrations | Tracked migration versions and schema changes | Migration governance, not per-request ledger events |
+| Reschedule proposal | Read-only proposal; does not persist a new run or mutate original | No mutation event expected |
+| Analytics/forecast/assistant read endpoints | Read-only | No mutation event expected |
+
+This inventory is based on the inspected API routes and telemetry persistence module. It is not a proof that all future mutation paths will be automatically audited; new persistence paths must be reviewed and tests added.
