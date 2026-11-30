@@ -332,6 +332,17 @@ def verify_scope(
         expected_previous_hash = entry.current_hash
         expected_sequence += 1
 
+    # A bounded request with an explicit upper limit must not silently pass
+    # when the ledger ends before that limit (or has a trailing gap).
+    if to_sequence is not None and expected_sequence <= to_sequence:
+        return _invalid_result(
+            scope_key=scope_key,
+            checked_records=len(rows),
+            failure_type="sequence_gap",
+            entry=None,
+            message=f"Expected sequence {expected_sequence}, but the requested range ends at {to_sequence}.",
+        )
+
     return {
         "valid": True,
         "scope_key": scope_key,
