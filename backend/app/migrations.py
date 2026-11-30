@@ -54,7 +54,26 @@ MIGRATIONS = (
             "ALTER TABLE telemetry_readings ALTER COLUMN received_at SET NOT NULL",
             "CREATE INDEX IF NOT EXISTS ix_telemetry_readings_received_at ON telemetry_readings (received_at DESC)",
         ),
-    ),
+    ),,
+    (
+        7,
+        "persistent_operational_event_history",
+        (
+            "CREATE TABLE IF NOT EXISTS operational_events ("
+            "id SERIAL PRIMARY KEY, "
+            "event_type VARCHAR(40) NOT NULL, "
+            "severity VARCHAR(16) NOT NULL DEFAULT 'info', "
+            "status VARCHAR(20) NOT NULL DEFAULT 'recorded', "
+            "source VARCHAR(40) NOT NULL DEFAULT 'system', "
+            "subject VARCHAR(180) NOT NULL, "
+            "message VARCHAR(2000) NOT NULL, "
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+            "delivered_at TIMESTAMPTZ NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_operational_events_event_type ON operational_events (event_type)",
+            "CREATE INDEX IF NOT EXISTS ix_operational_events_status ON operational_events (status)",
+            "CREATE INDEX IF NOT EXISTS ix_operational_events_created_at ON operational_events (created_at DESC)",
+        ),
+    )
 )
 
 
