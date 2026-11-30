@@ -8,6 +8,7 @@ const number = (value) => value === null || value === undefined ? "—" : Number
 export default function Telemetry() {
   const [status, setStatus] = useState(null);
   const [readings, setReadings] = useState([]);
+  const [devices, setDevices] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,12 +16,14 @@ export default function Telemetry() {
     setBusy(true);
     setError("");
     try {
-      const [connection, records] = await Promise.all([
+      const [connection, records, deviceHealth] = await Promise.all([
         api.get("/api/telemetry/status"),
         api.get("/api/telemetry/readings?limit=100"),
+        api.get("/api/telemetry/devices"),
       ]);
       setStatus(connection);
       setReadings(records);
+      setDevices(deviceHealth);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -59,6 +62,11 @@ export default function Telemetry() {
           <div><dt className="text-xs text-slate-500">Last message received</dt><dd className="mt-1 text-slate-200">{status?.last_message_at ? new Date(status.last_message_at).toLocaleString() : "No message received"}</dd></div>
         </dl>
         {!status?.enabled && <Notice>MQTT is disabled by default. Configure the broker environment variables and set MQTT_ENABLED=true to start the subscriber. No live telemetry is available in the default software-only setup.</Notice>}
+      </section>
+
+      <section className="panel overflow-hidden">
+        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Device reporting health</h3><p className="muted mt-1">Freshness uses server receipt time, not the device-supplied measurement timestamp. Stale means no new message arrived within the configured threshold.</p></div>
+        {devices.length === 0 ? <div className="empty-state">No devices have reported telemetry yet.</div> : <div className="overflow-x-auto"><table className="data-table w-full text-sm"><thead><tr><th>Device</th><th>Type</th><th>Freshness</th><th>Last received</th><th>Age</th><th>Boot session</th><th>Sequence</th></tr></thead><tbody>{devices.map((device) => <tr key={device.device_id}><td>{device.device_id}</td><td>{device.device_type}</td><td><span className={device.freshness === "fresh" ? "text-emerald-300" : "text-amber-300"}>{device.freshness === "fresh" ? "Fresh" : "Stale"}</span></td><td>{new Date(device.last_received_at).toLocaleString()}</td><td>{device.age_seconds}s / {device.stale_after_seconds}s</td><td className="font-mono text-xs">{device.boot_id || "—"}</td><td>{device.sequence ?? "—"}</td></tr>)}</tbody></table></div>}
       </section>
 
       <section className="panel overflow-hidden">
