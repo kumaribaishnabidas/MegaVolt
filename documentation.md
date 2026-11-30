@@ -1928,3 +1928,21 @@ Diagnostics do not add a fairness guarantee or directly minimize global maximum 
 ### 52.5 Safety and verification boundaries
 
 The analysis uses the configured software site ceiling and request-level charger ratings. It is not a transformer, feeder, phase, voltage or protection study; it does not issue charger commands or verify physical energy delivery. Regression tests cover overlapping demand, charger-window insufficiency and site-headroom insufficiency. Source inspection is not a substitute for executing the backend test suite and frontend build.
+
+
+## 53. Intelligent charging rescheduling proposals — 2026-11-30
+
+### 53.1 Operator-selected re-optimization
+
+The saved Simulation History detail view allows an operator to select one or more EV requests for rescheduling. MegaVolt reconstructs the original request parameters from the persisted allocation and diagnostic snapshot, then calls the same production CP-SAT optimizer. All unselected EV allocations are frozen slot-for-slot; only selected EVs are allowed to move within their original arrival/departure windows and charger ratings.
+
+The API returns a candidate schedule and compares delivered energy, unmet energy, coordinated peak and peak reduction against the original run. The candidate is a proposal only: it is not persisted, does not overwrite the original record, and does not issue a charger command. The operator must review the result and create a separately reviewed simulation if a new persisted record is required.
+
+### 53.2 Optimization and validation
+
+The existing lexicographic objective is unchanged: (1) minimize priority-weighted unmet energy, then (2) fix the Stage 1 optimum and minimize load-sensitive slot cost. Frozen allocations are enforced as equality constraints in integer watts. The optimizer continues to enforce each EV's availability window, charger maximum power, energy balance and the software site import ceiling.
+nThe proposal endpoint rejects unknown or duplicate EV IDs and refuses saved records without the allocation metadata needed to reconstruct the original request. Reconstruction derives charger maximum power from the persisted charger-window energy maximum, availability duration and slot duration; therefore, older or incomplete history records are not silently guessed and will return a validation error.
+
+### 53.3 Boundaries and verification
+
+A rescheduling proposal is a counterfactual software schedule, not a physical control action or guarantee of delivered energy. Frozen EVs are held to the recorded allocation; the candidate may therefore be less optimal than a full-fleet re-optimization. The original saved run remains unchanged. Tests cover frozen-allocation preservation and invalid frozen schedules. Source inspection does not substitute for executing the backend test suite and frontend build.
