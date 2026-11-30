@@ -37,3 +37,18 @@ class SimulationRun(Base):
     ev_count: Mapped[int] = mapped_column(Integer, nullable=False)
     metrics_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class TelemetryReading(Base):
+    __tablename__ = "telemetry_readings"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    device_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    device_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    power_kw: Mapped[float | None] = mapped_column(Float, nullable=True)
+    energy_kwh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    voltage_v: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_a: Mapped[float | None] = mapped_column(Float, nullable=True)
+    charger_state: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    sequence: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    payload_json: Mapped[dict] = mapped_column(JSON, nullable=False)
