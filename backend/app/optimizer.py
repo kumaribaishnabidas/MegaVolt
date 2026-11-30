@@ -51,6 +51,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
             "ev_energy_delivered_kwh": {},
             "ev_energy_unmet_kwh": {},
             "ev_allocation_summary": {},
+            "coordination_analysis": {"bottleneck_slots": [], "ev_diagnostics": {}},
             "metrics": {
                 "uncontrolled_peak_kw": peak,
                 "coordinated_peak_kw": peak,
@@ -155,6 +156,59 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
             "priority": ev.priority,
         }
 
+    # Explanatory diagnostics only; no optimizer variables or objectives change.
+    bottleneck_slots = []
+    for slot, building_kw in enumerate(building_load_kw):
+        active = [ev for ev in evs if ev.arrival_slot <= slot < ev.departure_slot]
+        headroom = max(0.0, site_limit_kw - building_kw)
+        rated = sum(ev.max_power_kw for ev in active)
+        if rated > headroom + 1e-9:
+            bottleneck_slots.append({
+                "slot": slot, "building_load_kw": buildinging_kw if False else building_kw,
+                "available_headroom_kw": headroom,
+                "concurrent_rated_power_kw": rated,
+                "rated_power_excess_kw": rated - headroom,
+                "ev_ids": [ev.id for ev in active],
+                "scheduled_ev_power_kw": coordinated_ev_kw[slot],
+            })
+
+    ev_diagnostics = {}
+    for ev in evs:
+        charger_window_max = ev.max_power_kw * (ev.departure_slot - ev.arrival_slot) * slot_minutes / 60
+        individual_headroom_max = sum(
+            min(ev.max_power_kw, max(0.0, site_limit_kw - building_load_kw[slot])) * slot_minutes / 60
+            for slot in range(ev.arrival_slot, ev.departure_slot)
+        )
+        unmet = unmet_kwh[ev.id]
+        if unmet <= 1e-6:
+            code = "fully_scheduled"
+            explanation = "The requested energy was scheduled within the EV availability window and site headroom."
+        elif charger_window_max + 1e-9 < ev.required_energy_kwh:
+            code = "charger_power_or_window_insufficient"
+            explanation = "The charger rating and available time window cannot deliver the full request, even before sharing site capacity."
+        elif individual_headroom_max + 1e-9 < ev.required_energy_kwh:
+            code = "site_headroom_insufficient"
+            explanation = "Available site headroom across this EV's window is insufficient for its full request, even when considered individually."
+        else:
+            code = "shared_capacity_or_priority_tradeoff"
+            explanation = "The request could fit individually, but the priority-weighted allocation leaves energy unmet while coordinating overlapping requests."
+        overlaps = [
+            other.id for other in evs if other.id != ev.id
+            and max(ev.arrival_slot, other.arrival_slot) < min(ev.departure_slot, other.departure_slot)
+        ]
+        ev_diagnostics[ev.id] = {
+            "reason_code": code, "explanation": explanation,
+            "charger_window_max_energy_kwh": charger_window_max,
+            "individual_site_headroom_max_energy_kwh": individual_headroom_max,
+            "overlapping_ev_ids": overlaps, "unmet_energy_kwh": unmet,
+        }
+    coordination_analysis = {
+        "bottleneck_slots": bottleneck_slots,
+        "ev_diagnostics": ev_diagnostics,
+        "bottleneck_slot_count": len(bottleneck_slots),
+        "interpretation_note": "Bottlenecks compare simultaneous charger nameplate power with calculated site headroom. They indicate potential contention, not proof of causation. Per-EV reason codes are diagnostic heuristics, not formal infeasibility certificates.",
+    }
+
     coordinated_ev_kw = [
         sum(schedule_kw[ev.id][slot] for ev in evs) for slot in range(horizon)
     ]
@@ -201,6 +255,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
         "ev_energy_delivered_kwh": delivered_kwh,
         "ev_energy_unmet_kwh": unmet_kwh,
         "ev_allocation_summary": ev_allocation_summary,
+        "coordination_analysis": coordination_analysis,
         "metrics": {
             "uncontrolled_peak_kw": unmanaged_peak,
             "coordinated_peak_kw": coordinated_peak,
