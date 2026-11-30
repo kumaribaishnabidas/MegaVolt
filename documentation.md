@@ -1427,3 +1427,10 @@ The sensor adapter `readCalibratedPowerKw()` intentionally returns `NAN` until a
 Migration version 4 adds the telemetry device/time index. The telemetry database table is created from SQLAlchemy metadata and is available even when MQTT is disabled. The default Compose and `.env.example` configuration keeps MQTT disabled.
 
 Telemetry records are observational inputs only. They are not automatically fed into the production optimizer, and the current code does not establish metering accuracy, charger interoperability, real-time performance, physical control, transformer protection or electrical safety certification. No hardware validation or live telemetry test is claimed. The site import ceiling remains a software scheduling parameter, not a transformer rating or sanctioned load.
+
+
+### 40.5 Frontend telemetry monitor
+
+The React navigation now includes a **Telemetry** page. It reads the two telemetry GET endpoints, shows MQTT enabled/connection state, broker/topic metadata, last-message time, stored reading count and latest site-meter power when present. A recent-readings table displays device identity/type, timestamp, power, energy, voltage, current, charger state and sequence number. Refresh is manual; the UI does not imply a continuous live stream when no messages have been received.
+
+The monitor is observational only. It does not feed telemetry into the optimizer, issue charger commands or establish that a device or sensor is calibrated or electrically safe.
