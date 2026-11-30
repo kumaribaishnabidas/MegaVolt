@@ -673,3 +673,30 @@ The expanded workflow was committed after the successful run above. Its new run 
 3. Verify UI workflow manually or with browser automation where available: register EV, save load profile, switch to saved-site scenario, run optimization, and inspect result metrics.
 4. Review accessibility, responsive behavior, and error/loading states.
 5. Decide whether simulation history is required for the final hackathon scope before implementing it.
+
+
+## 25. Latest CI verification and time-axis clarity — 2026-11-30
+
+### Verified latest GitHub Actions results
+
+All three workflows completed successfully for commit `bd15f4874f42ac4bf79136f47a8f5ac9d290f961`:
+
+| Workflow | Result | Evidence |
+|---|---|---|
+| Backend/PostgreSQL tests | Passed | [Run 46383096799](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46383096799) |
+| React production build | Passed | [Run 46383096715](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46383096715) |
+| Docker Compose end-to-end integration | Passed | [Run 46383096678](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46383096678) |
+
+The expanded Docker workflow successfully registered a test EV through the frontend Nginx API proxy, saved a building-load profile and site settings, assembled the registered scenario from PostgreSQL, ran the OR-Tools optimizer, checked delivered energy and the configured site limit, restarted the API container, and verified that EV/profile records remained persisted.
+
+### Frontend time-axis improvement
+
+- Dashboard and Simulation charts now display 24-hour clock labels derived from the configured slot duration (15, 20, 30, or 60 minutes), rather than incorrectly treating every slot as one hour.
+- The chart time labels are display labels only; the optimizer's slot-index and energy calculations are unchanged.
+
+### Remaining acceptance work
+
+- Run manual browser acceptance tests on desktop and mobile.
+- Add EV edit/update support only if required by the final workflow.
+- Decide whether persistent simulation history is necessary before implementing it.
+- Keep MQTT/ESP32 optional and out of the critical path until the software workflow is stable.
