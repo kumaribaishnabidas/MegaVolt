@@ -1,10 +1,16 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    });
+  } catch {
+    throw new Error("Unable to reach the MegaVolt API. Check that the backend is running and try again.");
+  }
+
   const payload = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const message = payload?.detail || payload?.message || `Request failed (${response.status})`;
