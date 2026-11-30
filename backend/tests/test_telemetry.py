@@ -51,6 +51,47 @@ def test_telemetry_message_rejects_empty_measurements_and_invalid_values():
         })
 
 
+
+def test_telemetry_duplicate_sequence_is_idempotent_within_boot_session():
+    payload = {
+        "device_id": "site-meter-dedupe",
+        "device_type": "site_meter",
+        "boot_id": "boot-a",
+        "sequence": 7,
+        "power_kw": 12.5,
+    }
+    with SessionLocal() as db:
+        first = persist_telemetry_message(db, payload)
+        duplicate = persist_telemetry_message(db, {**payload, "power_kw": 99.0})
+        assert duplicate.id == first.id
+        assert duplicate.power_kw == pytest.approx(12.5)
+
+    with SessionLocal() as db:
+        rows = db.query(TelemetryReading).filter_by(
+            device_id="site-meter-dedupe"
+        ).all()
+        assert len(rows) == 1
+
+
+def test_telemetry_sequence_can_restart_with_a_new_boot_id():
+    base = {
+        "device_id": "site-meter-reboot",
+        "device_type": "site_meter",
+        "sequence": 0,
+        "power_kw": 10.0,
+    }
+    with SessionLocal() as db:
+        first = persist_telemetry_message(db, {**base, "boot_id": "boot-a"})
+        second = persist_telemetry_message(db, {**base, "boot_id": "boot-b"})
+        assert second.id != first.id
+
+    with SessionLocal() as db:
+        rows = db.query(TelemetryReading).filter_by(
+            device_id="site-meter-reboot"
+        ).all()
+        assert len(rows) == 2
+
+
 def test_telemetry_payload_is_persisted_with_receive_timestamp():
     with SessionLocal() as db:
         row = persist_telemetry_message(db, {
