@@ -1,20 +1,11 @@
-function formatTime(slot, slotMinutes) {
-  const totalMinutes = slot * slotMinutes;
-  const hours = Math.floor(totalMinutes / 60) % 24;
-  const minutes = totalMinutes % 60;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-}
-
-function formatPower(value) {
-  return Number(value).toFixed(2).replace(/\\.?0+$/, "");
-}
+import { buildTimelineRows, formatPower, formatSlotTime } from "../utils/chargingTimeline";
 
 export default function ChargingTimeline({ result }) {
-  const schedules = Object.entries(result?.ev_charge_kw || {});
+  const rows = buildTimelineRows(result);
   const slotMinutes = result?.slot_minutes ?? 60;
   const horizon = result?.building_load_kw?.length ?? 0;
 
-  if (!horizon || schedules.length === 0) {
+  if (!horizon || rows.length === 0) {
     return (
       <section className="panel p-5 md:p-6">
         <h3 className="font-semibold text-white">EV charging timeline</h3>
@@ -25,7 +16,7 @@ export default function ChargingTimeline({ result }) {
 
   const slotWidth = 52;
   const totalWidth = horizon * slotWidth;
-  const activeCount = schedules.filter(([, slots]) => slots.some((power) => power > 0)).length;
+  const activeCount = rows.filter((row) => row.firstActiveSlot >= 0).length;
 
   return (
     <section className="panel space-y-5 p-5 md:p-6">
@@ -49,24 +40,19 @@ export default function ChargingTimeline({ result }) {
             <div className="flex">
               {Array.from({ length: horizon }, (_, slot) => (
                 <div key={slot} className="shrink-0 border-l border-white/[0.06] px-1 py-3 text-center text-[10px] tabular-nums text-slate-400" style={{ width: slotWidth }}>
-                  {formatTime(slot, slotMinutes)}
+                  {formatSlotTime(slot, slotMinutes)}
                 </div>
               ))}
             </div>
           </div>
 
-          {schedules.map(([evId, slots]) => {
-            const first = slots.findIndex((power) => power > 0);
-            const last = slots.findLastIndex((power) => power > 0);
-            const delivered = result.ev_energy_delivered_kwh?.[evId] ?? 0;
-            const unmet = result.ev_energy_unmet_kwh?.[evId] ?? 0;
-            const maxPower = Math.max(...slots, 0);
+          {rows.map(({ evId, slots, firstActiveSlot: first, lastActiveSlot: last, delivered, unmet, maxPower }) => {
 
             return (
               <div key={evId} className="grid border-b border-white/[0.06] last:border-b-0" style={{ gridTemplateColumns: `176px ${totalWidth}px` }}>
                 <div className="sticky left-0 z-10 flex flex-col justify-center bg-[#101d2d] px-4 py-3">
                   <span className="truncate text-sm font-semibold text-white" title={evId}>{evId}</span>
-                  <span className="mt-1 text-[10px] text-slate-500">{first < 0 ? "Not scheduled" : `${formatTime(first, slotMinutes)}–${formatTime(last + 1, slotMinutes)}`}</span>
+                  <span className="mt-1 text-[10px] text-slate-500">{first < 0 ? "Not scheduled" : `${formatSlotTime(first, slotMinutes)}–${formatSlotTime(last + 1, slotMinutes)}`}</span>
                   <span className="text-[10px] text-emerald-300">{delivered.toFixed(2)} kWh delivered</span>
                   {unmet > 0.0001 && <span className="text-[10px] text-amber-300">{unmet.toFixed(2)} kWh unmet</span>}
                 </div>
@@ -77,7 +63,7 @@ export default function ChargingTimeline({ result }) {
                     return (
                       <div
                         key={slot}
-                        title={` ${evId} · ${formatTime(slot, slotMinutes)}–${formatTime(slot + 1, slotMinutes)} · ${formatPower(power)} kW`}
+                        title={` ${evId} · ${formatTime(slot, slotMinutes)}–${formatSlotTime(slot + 1, slotMinutes)} · ${formatPower(power)} kW`}
                         aria-label={`${evId}, slot ${slot + 1}, ${formatPower(power)} kilowatts`}
                         className={`flex shrink-0 items-center justify-center border-l border-white/[0.06] text-[10px] tabular-nums ${active ? "font-semibold text-cyan-50" : "text-slate-700"}`}
                         style={{ width: slotWidth, minHeight: 62, backgroundColor: active ? `rgba(34, 211, 238, ${intensity})` : "rgba(255,255,255,0.012)" }}
