@@ -8,8 +8,8 @@
 
 ## Reference-diagram software tracks
 - **Energy resource profile accounting — initial API implemented:** building, EV, PV and signed-storage profile accounting with advisory metrics. No SOC or electrical dynamics.
-- **Remote monitoring summary — initial API implemented:** freshness classification for supplied sample observations. UI integration and persistent registry are planned; no physical connections.
-- **Conceptual network topology — initial API implemented:** validates node IDs, parents and cycles. Visualization and synthetic aggregation are planned.
+- **Remote monitoring summary — initial API implemented:** freshness classification for supplied sample observations. UI integrated in the Energy Models workspace; sample-based and no physical connections.
+- **Conceptual network topology — initial API implemented:** validates node IDs, parents and cycles. Workspace UI includes sample hierarchy editing/validation; synthetic aggregation remains planned.
 - No physical hardware control or integration is claimed.
 
 ## Validation
