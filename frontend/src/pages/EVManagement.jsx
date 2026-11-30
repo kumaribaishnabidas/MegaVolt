@@ -10,6 +10,7 @@ const emptyForm = {
 export default function EVManagement() {
   const [evs, setEvs] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -26,7 +27,7 @@ export default function EVManagement() {
   async function submit(event) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");
     try {
-      await api.post("/api/evs", {
+      const payload = {
         name: form.name.trim(),
         battery_capacity_kwh: Number(form.battery_capacity_kwh),
         max_power_kw: Number(form.max_power_kw),
@@ -34,12 +35,41 @@ export default function EVManagement() {
         departure_slot: Number(form.departure_slot),
         required_energy_kwh: Number(form.required_energy_kwh),
         priority: Number(form.priority),
-      });
-      setForm(emptyForm); setMessage("EV registered successfully."); await refresh();
+      };
+      if (editingId === null) {
+        await api.post("/api/evs", payload);
+        setMessage("EV registered successfully.");
+      } else {
+        await api.put(`/api/evs/${editingId}`, payload);
+        setMessage("EV charging request updated successfully.");
+      }
+      setForm(emptyForm); setEditingId(null); await refresh();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
 
+  function edit(ev) {
+    setEditingId(ev.id);
+    setForm({
+      name: ev.name,
+      battery_capacity_kwh: String(ev.battery_capacity_kwh),
+      max_power_kw: String(ev.max_power_kw),
+      arrival_slot: String(ev.arrival_slot),
+      departure_slot: String(ev.departure_slot),
+      required_energy_kwh: String(ev.required_energy_kwh),
+      priority: String(ev.priority),
+    });
+    setMessage("");
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setMessage("");
+    setError("");
+  }
   async function remove(id) {
     if (!window.confirm("Remove this EV from the registered list?")) return;
     setError(""); setMessage("");
@@ -52,7 +82,7 @@ export default function EVManagement() {
     {error && <Notice type="error">{error}</Notice>}
     {message && <Notice type="success">{message}</Notice>}
     <section className="panel p-5 md:p-6">
-      <h3 className="mb-1 font-semibold">Register a vehicle and charging request</h3>
+      <h3 className="mb-1 font-semibold">{editingId === null ? "Register a vehicle and charging request" : `Edit EV request #${editingId}`}</h3>
       <p className="muted mb-4">Slots are zero-based and use the time-slot duration selected in Load Profile. Departure slot is exclusive.</p>
       <form onSubmit={submit} className="grid gap-4 md:grid-cols-4">
         <label className="field-label md:col-span-2">EV name / ID<input className="field-input" required maxLength="80" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="APT-07" /></label>
@@ -62,13 +92,13 @@ export default function EVManagement() {
         <label className="field-label">Departure slot (exclusive)<input className="field-input" type="number" min="1" step="1" required value={form.departure_slot} onChange={(e) => setForm({ ...form, departure_slot: e.target.value })} /></label>
         <label className="field-label">Energy required (kWh)<input className="field-input" type="number" min="0.1" step="0.1" max={form.battery_capacity_kwh || undefined} required value={form.required_energy_kwh} onChange={(e) => setForm({ ...form, required_energy_kwh: e.target.value })} /></label>
         <label className="field-label">Scheduling priority<input className="field-input" type="number" min="0.1" max="100" step="0.1" required value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} /></label>
-        <div className="md:col-span-4"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Add EV request"}</button></div>
+        <div className="md:col-span-4 flex flex-wrap gap-3"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : editingId === null ? "Add EV request" : "Save changes"}</button>{editingId !== null && <button type="button" className="secondary-button" onClick={cancelEdit} disabled={busy}>Cancel edit</button>}</div>
       </form>
     </section>
     <section className="panel overflow-hidden">
       <div className="border-b border-white/10 p-5"><h3 className="font-semibold">Registered vehicles</h3><p className="muted mt-1">{evs.length} vehicle(s) stored in PostgreSQL</p></div>
       {loading ? <div className="empty-state">Loading EV records…</div> : evs.length === 0 ? <div className="empty-state">No EVs registered. Add a vehicle using the form above.</div> :
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Battery</th><th className="px-5 py-3">Max power</th><th className="px-5 py-3">Energy request</th><th className="px-5 py-3">Availability</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody>{evs.map((ev) => <tr key={ev.id} className="border-t border-white/[0.07]"><td className="px-5 py-4 font-medium text-white">{ev.name}</td><td className="px-5 py-4 text-slate-300">{ev.battery_capacity_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.max_power_kw} kW</td><td className="px-5 py-4 text-slate-300">{ev.required_energy_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.arrival_slot}–{ev.departure_slot}</td><td className="px-5 py-4 text-right"><button onClick={() => remove(ev.id)} className="text-rose-300 hover:text-rose-200">Remove</button></td></tr>)}</tbody></table></div>}
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Battery</th><th className="px-5 py-3">Max power</th><th className="px-5 py-3">Energy request</th><th className="px-5 py-3">Availability</th><th className="px-5 py-3 text-right">Actions</th></tr></thead><tbody>{evs.map((ev) => <tr key={ev.id} className="border-t border-white/[0.07]"><td className="px-5 py-4 font-medium text-white">{ev.name}</td><td className="px-5 py-4 text-slate-300">{ev.battery_capacity_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.max_power_kw} kW</td><td className="px-5 py-4 text-slate-300">{ev.required_energy_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.arrival_slot}–{ev.departure_slot}</td><td className="px-5 py-4 text-right"><div className="flex justify-end gap-3"><button onClick={() => edit(ev)} className="text-cyan-300 hover:text-cyan-200">Edit</button><button onClick={() => remove(ev.id)} className="text-rose-300 hover:text-rose-200">Remove</button></div></td></tr>)}</tbody></table></div>}
     </section>
   </div>;
 }
