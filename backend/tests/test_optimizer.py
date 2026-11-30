@@ -39,3 +39,17 @@ def test_empty_ev_fleet_is_supported():
     result=optimize_schedule(10,60,[2,3],[])
     assert result["ev_charge_kw"] == {}
     assert result["metrics"]["total_energy_delivered_kwh"] == 0
+
+@pytest.mark.parametrize("energy,power,priority", [
+    (float("nan"), 3, 1),
+    (6, float("inf"), 1),
+    (6, 3, float("nan")),
+])
+def test_non_finite_ev_parameters_are_rejected(energy, power, priority):
+    with pytest.raises(ValueError, match="finite"):
+        optimize_schedule(5, 60, [0, 0, 0], [ev(energy=energy, power=power, priority=priority)])
+
+
+def test_non_finite_building_load_is_rejected():
+    with pytest.raises(ValueError, match="finite"):
+        optimize_schedule(5, 60, [float("nan")], [ev(departure=1)])
