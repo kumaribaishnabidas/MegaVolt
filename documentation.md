@@ -208,6 +208,7 @@ The latest user-managed building profile is stored as ordered slot rows. Simulat
 | GET | `/api/load-profile` | Read saved building profile |
 | POST | `/api/load-profile` | Replace saved building profile |
 | GET | `/api/analytics/load-profile` | Return profile summary |
+| GET | `/api/analytics/load-forecast?horizon=4` | Generate an experimental chronological building-load forecast and holdout metrics |
 | GET | `/api/demo/scenario` | Return bundled synthetic scenario |
 | GET | `/api/simulation/registered-scenario` | Build a scenario from saved EV requests, building profile, and site configuration |
 | POST | `/api/schedule/optimize` | Calculate optimized schedule |
@@ -1825,3 +1826,44 @@ The endpoint is read-only and available to viewer-level users when role-based au
 ### 49.5 Verification boundary
 
 Regression tests cover missing provider configuration and unknown run IDs. Source inspection confirms that the endpoint retrieves persisted records, limits provider input to aggregate metrics and load curves, and that the History page displays the analysis beside the saved result. Live provider inference, full backend test execution, frontend build and Docker integration remain unverified until run in a configured environment.
+
+
+## 50. Predictive energy management — chronological load forecast — 2026-11-30
+
+### 50.1 Initial forecasting scope
+
+The first forecasting milestone is a transparent baseline model for the currently saved ordered building-load profile. It is intentionally separate from the OR-Tools optimizer. Forecast values are not automatically supplied to scheduling or used to alter any saved simulation.
+
+Endpoint: `GET /api/analytics/load-forecast?horizon=4` (horizon range 1–24 slots).
+
+At least 12 ordered load slots are required. The endpoint reads the saved `load_points` in ascending slot order and returns future trend estimates, a last-value persistence forecast, training/holdout counts, observed summary statistics and limitations.
+
+### 50.2 Methodology
+
+- Convert the ordered load sequence to a finite, non-negative NumPy array.
+- Reserve the final 20% of slots as a chronological holdout (minimum two slots).
+- Fit a simple least-squares linear trend using only the earlier training slots.
+- Predict the held-out segment and compute MAE and RMSE.
+- Evaluate a persistence comparator that repeats the final training observation across the same holdout.
+- Refit the trend using the complete available sequence and produce the requested future horizon.
+- Clip negative trend estimates to zero because building demand cannot be negative.
+
+No random shuffle is used. The persistence baseline provides a simple reference point; a trend model should not be described as better unless its holdout errors actually support that conclusion.
+
+### 50.3 Frontend
+
+A Forecasting page is available from the primary navigation. It displays future slot estimates, trend and persistence holdout MAE/RMSE, observed-slot count, and model limitations. It requires no AI provider key.
+
+### 50.4 Important data and research limitations
+
+The current `load_points` table represents one saved ordered profile, not timestamped multi-day history. The holdout is therefore a within-profile chronological evaluation, not a day-ahead evaluation across different dates. The current model has no weekday, time-of-day, weather, occupancy, tariff, seasonal, PV or calendar features. It does not establish generalization to future operating days or real Bhubaneswar sites.
+
+For a defensible forecasting study, collect timestamped meter readings over multiple weeks, document sampling intervals and missing-data handling, compare against persistence and seasonal-naive baselines, and use rolling-origin evaluation with separate days/weeks. Report MAE and RMSE by forecast horizon and operating period. Do not claim ML accuracy or field validity from the current profile-only experiment.
+
+### 50.5 Safety and integration boundary
+
+Forecasts are advisory only and are not connected to the optimizer, charger control, relays, transformer protection or operational alarms. The configured site ceiling remains a software scheduling input, not a certified electrical limit.
+
+### 50.6 Verification boundary
+
+Regression tests cover minimum history length, chronological holdout structure, forecast horizon, output metrics and persistence baseline. Source inspection confirms the forecasting module, endpoint, navigation page and documentation. Backend tests and frontend build have not yet been executed in a configured environment.
