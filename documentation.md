@@ -354,16 +354,20 @@ PowerShell activation:
 
 ### 9.3 Frontend without Docker
 
-From `frontend/`:
+Start FastAPI at `http://localhost:8000`, then from `frontend/`:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Set `VITE_API_URL` if FastAPI is not running at `http://localhost:8000`.
+The Vite development server proxies `/api/*` and `/health*` requests to FastAPI. For a non-default backend address, change the proxy target in `frontend/vite.config.js` or set `VITE_API_URL` to the backend origin.
 
-### 9.4 Environment configuration
+### 9.4 Frontend production routing
+
+The production Nginx container serves the built React application and reverse-proxies `/api/*` and `/health*` to the Compose `api` service. The browser therefore uses same-origin relative API paths; it does not need to resolve the internal Docker hostname. The Vite proxy provides the equivalent behavior during local development.
+
+### 9.5 Environment configuration
 
 Backend `.env.example` documents:
 - `DATABASE_URL`: PostgreSQL connection string
@@ -397,7 +401,7 @@ Current automated test coverage is intended to include:
 - Load profile persistence and analytics
 - Demo scenario optimization
 
-GitHub Actions runs the backend suite with a PostgreSQL service on pushes and pull requests to `main`. A configured workflow is not proof of passing tests; record the actual run result here after it executes.
+GitHub Actions runs the backend suite with a PostgreSQL service on pushes and pull requests to `main`. The frontend workflow installs dependencies and builds the production bundle. A configured workflow is not proof of passing tests; record actual run results after inspecting GitHub Actions.
 
 ### Release gates
 
@@ -417,15 +421,16 @@ Status reflects committed code, not intended future work. Update this section af
 | Approved technology stack | Complete | Stack fixed in Section 2 |
 | Architecture | Documented | Logical architecture and target repository layout in this file |
 | FastAPI backend foundation | Implemented | REST routes and Pydantic schemas are committed |
-| PostgreSQL integration | Implemented, verification pending | SQLAlchemy + psycopg; requires live PostgreSQL |
-| OR-Tools CP-SAT optimizer | Implemented, verification pending | Two-stage weighted unmet-energy and load-shaping objective |
-| Pandas + NumPy analytics | Implemented, verification pending | Load-profile descriptive statistics |
-| Backend automated tests | Added, execution pending | Optimizer and API tests committed |
+| PostgreSQL integration | Implemented, runtime verification pending | SQLAlchemy + psycopg; Compose readiness dependency added |
+| OR-Tools CP-SAT optimizer | Implemented, execution verification pending | Two-stage weighted unmet-energy and load-shaping objective; finite EV input checks added |
+| Pandas + NumPy analytics | Implemented, execution verification pending | Load-profile descriptive statistics |
+| Backend automated tests | Expanded, execution pending | Added invalid slot, non-finite load, and non-finite EV regression cases |
 | GitHub Actions PostgreSQL CI | Configured, result pending | Backend tests run against a PostgreSQL service; inspect Actions result before claiming pass |
 | GitHub Actions frontend build | Configured, result pending | Installs Node dependencies and runs Vite production build |
-| React + Tailwind frontend | Implemented in source | Dashboard, EV management, load profile, simulation pages, and shared API client are committed; build/runtime verification pending |
+| React + Tailwind frontend | Implemented in source | Dashboard, EV management, load profile, simulation pages; API requests now use same-origin paths by default |
 | Chart.js | Implemented in source | Shared load chart is used by dashboard, load profile, and simulation; build/runtime verification pending |
-| Docker Compose | Initial configuration exists | Full image build and runtime check pending |
+| Frontend API routing | Implemented in source | Vite development proxy and Nginx production reverse proxy route API and health requests to FastAPI |
+| Docker Compose | Improved, runtime verification pending | PostgreSQL/API health checks and readiness-based service startup added; full image/runtime check pending |
 | MQTT + ESP32 | Not implemented | Optional future phase |
 | Final end-to-end verification | Pending | Requires running all containers and testing flows |
 
@@ -438,17 +443,38 @@ Status reflects committed code, not intended future work. Update this section af
 - No ML load forecasting; Pandas/NumPy currently provide descriptive data analysis.
 - Simulation results are returned to the caller but historical simulation persistence is not yet implemented.
 - PostgreSQL and Docker deployment require a live runtime verification.
-- Frontend currently needs expansion into the full planned screens and a full API integration pass.
+- The frontend screens are implemented in source; a production build and end-to-end browser/API check are still required.
+- Docker configuration now includes service health checks and a same-origin Nginx API proxy, but container startup has not yet been executed in this environment.
 
 ### Next development order
-1. Finish and verify backend implementation against PostgreSQL.
-2. Fix any optimizer/API defects found by tests.
-3. Complete React + Tailwind pages and reusable API service.
-4. Integrate EV management, site configuration, load profiles, and simulation results.
-5. Run full Docker Compose build and end-to-end checks.
-6. Update this document with exact test results and any remaining limitations.
+1. Run backend tests against PostgreSQL and fix any remaining failures.
+2. Run the frontend production build and correct any build/runtime defects.
+3. Run `docker compose config`, build all images, and start the complete stack.
+4. Verify the dashboard, EV CRUD, site configuration, load-profile persistence, and optimizer workflow through the browser.
+5. Inspect GitHub Actions run results and record the exact statuses.
+6. Update this document with execution evidence and any remaining limitations.
 7. Consider optional MQTT/ESP32 integration only after the software core is stable.
 
 ## 13. Project handover rule
 
 For future work, read this file first. Treat it as the authoritative project record. Continue from the first incomplete item in Section 12, preserve the approved technology stack, update this file after implementation, and never claim a feature or test is complete without verifying it.
+
+
+## 14. Integration hardening update — 2026-11-30
+
+### Changes committed
+- Frontend API client now defaults to same-origin relative requests, handles network-level fetch failures with a clear user-facing message, and retains optional `VITE_API_URL` override support.
+- Vite development server proxies `/api` and `/health` requests to the local FastAPI service.
+- Added `frontend/nginx.conf` so the production Nginx container reverse-proxies API and health requests to the Docker Compose `api` service while serving the React SPA.
+- Updated the frontend Dockerfile to install that Nginx configuration and added a container HTTP health check.
+- Updated Docker Compose with configurable development PostgreSQL password, PostgreSQL readiness checks, FastAPI database-readiness health check, and readiness-based startup dependencies.
+- Pydantic simulation slot duration now accepts only the optimizer's supported values: 15, 20, 30, and 60 minutes.
+- EV names and request IDs are whitespace-trimmed; load profile values are checked for finite, non-negative numbers.
+- Optimizer now validates EV identifiers, integer availability windows, and finite energy/power/priority values before constructing the CP-SAT model.
+- Added regression tests for non-finite EV parameters, non-finite building load, unsupported API slot duration, and non-finite saved load profiles.
+
+### Verification status
+- GitHub source changes were committed to the existing `main` branch.
+- No local Docker executable is available in the current execution environment; Docker Compose validation/build/runtime has not been performed here.
+- Full backend pytest and frontend npm build have not been executed in this session. Their GitHub Actions status must be inspected before claiming success.
+- Do not interpret committed tests or workflow configuration as evidence that the tests passed.
