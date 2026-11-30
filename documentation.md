@@ -1489,3 +1489,12 @@ A regression test reconstructs a representative legacy schema by removing migrat
 The GitHub connector reports Vercel status checks as failed due to a Vercel build-rate-limit response. Those statuses are separate from the repository's GitHub Actions backend, frontend and Docker workflows. The connector available in this session does not expose push-triggered workflow-run details, so the latest Actions conclusions remain unverified. The last previously verified baseline was commit 6f231a5c; it must not be treated as verification of the later commits.
 
 A local Git clone could not be obtained in this session because the execution environment could not resolve GitHub. No local pytest, Node test, Vite build or Docker command is claimed as executed here.
+
+
+### 40.6 Device freshness and reporting health
+
+The telemetry model stores `received_at` separately from `measured_at`. The latter may originate from a device clock and can be delayed, skewed or incorrect; freshness therefore uses the API server UTC receipt timestamp. Migration version 6 backfills historical rows from `measured_at`, so historical freshness estimates are approximate until each device reports again.
+
+`GET /api/telemetry/devices` uses a database window query to select the latest received record per device and returns its age, boot-session/sequence identity and freshness classification. `TELEMETRY_STALE_AFTER_SECONDS` defaults to 120 and must be a positive integer. A device is `fresh` when its latest server receipt is no older than the threshold; otherwise it is `stale`. Devices with no stored readings are not enumerated or labelled healthy/stale. The React monitor displays this per-device reporting state alongside the readings table.
+
+Freshness describes message arrival at the API only. It does not prove sensor validity, physical device availability, measurement accuracy, MQTT end-to-end delivery guarantees or electrical safety. Delayed and out-of-order messages remain stored as observations; they are not discarded based on timestamps.
