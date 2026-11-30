@@ -1,11 +1,11 @@
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db
-from app.models import EV,SiteConfig,LoadPoint
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
@@ -140,9 +140,51 @@ def get_registered_scenario(db:Session=Depends(get_db)):
         "data_note": f"User-managed EV charging requests and saved building-load profile; each slot represents {config.slot_minutes if config else 60} minutes.",
     }
 
+@app.get("/api/simulation/history")
+def list_simulation_history(limit: int = Query(default=20, ge=1, le=100), db: Session = Depends(get_db)):
+    records = db.query(SimulationRun).order_by(SimulationRun.created_at.desc(), SimulationRun.id.desc()).limit(limit).all()
+    return [{
+        "id": row.id, "created_at": row.created_at.isoformat(),
+        "simulation_type": row.simulation_type, "status": row.solver_status,
+        "site_limit_kw": row.site_limit_kw, "slot_minutes": row.slot_minutes,
+        "ev_count": row.ev_count, "metrics": row.metrics_json,
+    } for row in records]
+
+@app.get("/api/simulation/history/{run_id}")
+def get_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
+    row = db.get(SimulationRun, run_id)
+    if row is None:
+        raise HTTPException(404, "Simulation run not found")
+    return {
+        "id": row.id, "created_at": row.created_at.isoformat(),
+        "simulation_type": row.simulation_type, "status": row.solver_status,
+        "site_limit_kw": row.site_limit_kw, "slot_minutes": row.slot_minutes,
+        "ev_count": row.ev_count, "metrics": row.metrics_json, "result": row.result_json,
+    }
+
+@app.delete("/api/simulation/history/{run_id}")
+def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
+    row = db.get(SimulationRun, run_id)
+    if row is None:
+        raise HTTPException(404, "Simulation run not found")
+    db.delete(row)
+    db.commit()
+    return {"deleted": run_id}
+
 @app.post("/api/schedule/optimize")
 @app.post("/api/simulation/run")
-def simulate(payload:SimulationRequest):
+def simulate(payload:SimulationRequest, db: Session = Depends(get_db)):
     try:
-        return {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario"}
-    except (ValueError,RuntimeError) as exc: raise HTTPException(422,str(exc)) from exc
+        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario"}
+        record = SimulationRun(
+            simulation_type=result["simulation_type"], solver_status=result["status"],
+            site_limit_kw=payload.site_limit_kw, slot_minutes=payload.slot_minutes,
+            ev_count=len(payload.evs), metrics_json=result["metrics"], result_json=result,
+        )
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+        return {**result, "history_id": record.id, "history_created_at": record.created_at.isoformat()}
+    except (ValueError,RuntimeError) as exc:
+        db.rollback()
+        raise HTTPException(422,str(exc)) from exc
