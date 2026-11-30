@@ -59,3 +59,32 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 .quick-action-icon { display:grid; width:36px; height:36px; flex:0 0 auto; place-items:center; border-radius:11px; background:rgba(34,211,238,.1); color:#67e8f9; font-size:18px; }
 .quick-action strong { display:block; color:#e2e8f0; font-size:13px; font-weight:700; }
 .quick-action small { display:block; margin-top:3px; color:#64748b; font-size:11px; }
+
+
+/* Browser print-to-PDF report mode: keep the interactive dashboard out of the export. */
+.simulation-report { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body.print-simulation-report { background: #fff !important; color: #111827 !important; }
+  body.print-simulation-report * { visibility: hidden !important; }
+  body.print-simulation-report .simulation-report,
+  body.print-simulation-report .simulation-report * { visibility: visible !important; }
+  body.print-simulation-report .simulation-report {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    color: #111827 !important;
+    background: #fff !important;
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+  }
+  body.print-simulation-report .simulation-report h1,
+  body.print-simulation-report .simulation-report h2,
+  body.print-simulation-report .simulation-report p,
+  body.print-simulation-report .simulation-report td,
+  body.print-simulation-report .simulation-report th { color: #111827 !important; }
+  body.print-simulation-report .simulation-report section { break-inside: avoid; }
+  body.print-simulation-report .simulation-report table { page-break-inside: auto; }
+  body.print-simulation-report .simulation-report tr { break-inside: avoid; }
+}
