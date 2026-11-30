@@ -48,6 +48,8 @@ function DashboardApp({ user, onLogout }) {
       </header>
 
       <div className="mx-auto max-w-[1600px] px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+        {user?.role === "viewer" && <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">Read-only access: you can inspect project data, but changes and simulation submissions are restricted.</div>}
+
         <nav aria-label="Main navigation" className="nav-shell mb-7">
           {navigation.map((item) => (
             <button
