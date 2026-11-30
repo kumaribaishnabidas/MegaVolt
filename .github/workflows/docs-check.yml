@@ -1,0 +1,20 @@
+name: Documentation integrity
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "scripts/verify_docs_index.py"
+      - ".github/workflows/docs-check.yml"
+permissions:
+  contents: read
+jobs:
+  docs-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/verify_docs_index.py
