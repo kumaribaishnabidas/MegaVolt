@@ -505,3 +505,12 @@ For future work, read this file first. Treat it as the authoritative project rec
 - This keeps the Dashboard's configured capacity and the latest simulation capacity aligned across page reloads.
 - Added an API regression test confirming that zero, negative, NaN, and infinite site capacities are rejected.
 - The feature is committed; confirm the new frontend build and backend CI runs before treating it as verified.
+
+
+## 17. Backend CI follow-up — 2026-11-30
+
+- After fixing pytest import discovery, GitHub Actions collected and ran the suite: 22 tests passed and one failed.
+- The remaining failure was in the test itself: the HTTP test client refuses to serialize Python `NaN` as strict JSON before the request reaches FastAPI. The API validator was therefore not being exercised by that test.
+- Corrected non-finite-value API tests to send raw JSON tokens (`NaN`, `Infinity`, `-Infinity`) so FastAPI/Pydantic receives and rejects them at the request boundary.
+- Replaced deprecated Pydantic `Field(strip_whitespace=True)` extras with `StringConstraints(strip_whitespace=True)` for EV names and request IDs.
+- A fresh CI run is triggered by these commits; record the actual result before closing backend verification.
