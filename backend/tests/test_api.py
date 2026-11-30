@@ -29,6 +29,12 @@ def test_authentication_enforces_viewer_and_operator_permissions(client, monkeyp
     monkeypatch.setenv("MEGAVOLT_VIEWER_PASSWORD", "viewer-password-test")
 
     assert client.get("/api/evs").status_code == 401
+    assert client.get("/api/auth/config").json()["enabled"] is True
+    preflight = client.options("/api/evs", headers={
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "GET",
+    })
+    assert preflight.status_code == 200
     invalid = client.post("/api/auth/login", json={
         "username": "admin-test", "password": "wrong-password",
     })
