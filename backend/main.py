@@ -87,7 +87,31 @@ async def enforce_api_roles(request: Request, call_next):
     if not has_role(identity, minimum_role):
         return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
     request.state.identity = identity
-    return await call_next(request)
+    response = await call_next(request)
+    if response.status_code < 400 and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        audit_path = path in {
+            "/api/evs", "/api/site-config", "/api/load-profile",
+            "/api/simulation/run", "/api/schedule/optimize",
+        } or path.startswith("/api/evs/") or path.startswith("/api/simulation/history/")
+        if audit_path:
+            actor = identity.get("username", "unknown")
+            def persist_audit():
+                try:
+                    with SessionLocal() as audit_db:
+                        audit_db.add(OperationalEvent(
+                            event_type="api_mutation",
+                            severity="info",
+                            status="recorded",
+                            source="api_audit",
+                            actor=actor,
+                            subject=f"{request.method} {path}",
+                            message=f"Successful API mutation returned HTTP {response.status_code}. Request payloads are intentionally not stored.",
+                        ))
+                        audit_db.commit()
+                except Exception:
+                    logger.exception("Could not persist audit event for %s %s", request.method, path)
+            await asyncio.to_thread(persist_audit)
+    return response
 
 mqtt_client = None
 notification_task = None
@@ -229,12 +253,36 @@ def notification_history(limit: int = Query(default=100, ge=1, le=500), db: Sess
         "severity": row.severity,
         "status": row.status,
         "source": row.source,
+        "actor": row.actor,
         "subject": row.subject,
         "message": row.message,
         "created_at": row.created_at.isoformat(),
         "delivered_at": row.delivered_at.isoformat() if row.delivered_at else None,
     } for row in records]
 
+
+
+@app.get("/api/audit/events")
+def audit_events(limit: int = Query(default=100, ge=1, le=500), request: Request = None, db: Session = Depends(get_db)):
+    """Return recent audit events; restricted to administrators when auth is enabled."""
+    if auth_enabled():
+        identity = getattr(request.state, "identity", None)
+        if identity is None or not has_role(identity, "admin"):
+            raise HTTPException(403, "Administrator role required to view audit events.")
+    records = db.query(OperationalEvent).filter(
+        OperationalEvent.source == "api_audit"
+    ).order_by(OperationalEvent.created_at.desc(), OperationalEvent.id.desc()).limit(limit).all()
+    return [{
+        "id": row.id,
+        "event_type": row.event_type,
+        "severity": row.severity,
+        "status": row.status,
+        "source": row.source,
+        "actor": row.actor,
+        "subject": row.subject,
+        "message": row.message,
+        "created_at": row.created_at.isoformat(),
+    } for row in records]
 
 @app.get("/api/telemetry/status")
 def telemetry_status():
