@@ -184,6 +184,7 @@ This is the target layout. Keep project-wide explanations in this file; add sepa
 **SiteConfig**
 - `id`: primary key
 - `site_limit_kw`: configured maximum combined site demand
+- `slot_minutes`: selected time-slot resolution (15, 20, 30, or 60 minutes)
 
 **LoadPoint**
 - `id`: primary key
@@ -202,7 +203,7 @@ The initial implementation stores the latest building profile as ordered slot ro
 | POST | `/api/evs` | Register an EV |
 | DELETE | `/api/evs/{ev_id}` | Delete an EV |
 | GET | `/api/site-config` | Read site capacity |
-| PUT | `/api/site-config` | Update site capacity |
+| PUT | `/api/site-config` | Update site capacity and time-slot resolution |
 | GET | `/api/load-profile` | Read saved building profile |
 | POST | `/api/load-profile` | Replace saved building profile |
 | GET | `/api/analytics/load-profile` | Return profile summary |
@@ -623,3 +624,52 @@ The backend acceptance suite now covers EV request persistence, custom scenario 
 - Backend/PostgreSQL: [run 46381036156](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381036156) — 35 passed, 1 warning.
 - Frontend production build: [run 46381036305](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381036305) — passed.
 - Docker Compose integration: [run 46381036246](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381036246) — image build, stack startup, database readiness, API health proxy, and demo endpoint proxy passed.
+
+
+## 18. CI verification milestone — 2026-11-30
+
+### Verified GitHub Actions results
+
+The following three workflows completed successfully for commit `239aeacf`:
+
+| Workflow | Result | Verified steps |
+|---|---|---|
+| MegaVolt backend CI | Passed | PostgreSQL service ready, dependencies installed, `pytest -q` completed successfully |
+| MegaVolt frontend build | Passed | Node 22 setup, `npm install`, `npm run build` completed successfully |
+| MegaVolt Docker integration | Passed | Compose configuration validation, image builds, full stack startup, API/database readiness, and frontend reverse-proxy checks |
+
+Run references:
+- Backend: https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381253163
+- Frontend: https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381253105
+- Docker integration: https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381253055
+
+These results establish that the backend test suite, frontend production build, and basic Docker stack startup passed in GitHub-hosted runners. They do not imply that a physical EV charger, MQTT device, or electrical protection hardware has been tested.
+
+### Expanded Docker end-to-end verification
+
+The Docker integration workflow has now been extended beyond the original health checks. The new checks:
+1. Register a test EV through the frontend's same-origin API route.
+2. Save a building-load profile.
+3. Save site capacity and 15-minute slot resolution.
+4. Retrieve the registered scenario assembled from PostgreSQL records.
+5. Run the OR-Tools optimizer and assert the requested energy is delivered without exceeding the configured site limit.
+6. Restart the API container and verify the EV and load-profile records remain available from PostgreSQL.
+
+The expanded workflow was committed after the successful run above. Its new run must complete successfully before these additional end-to-end assertions are marked verified.
+
+### Current implementation notes
+
+- EV registration stores battery capacity, maximum charger power, arrival slot, exclusive departure slot, requested energy, and scheduling priority.
+- The registered-scenario endpoint combines EV requests, saved building-load values, and site configuration into one optimizer input.
+- Site configuration persists both the site import limit and slot duration.
+- EV names are unique; requested energy cannot exceed declared battery capacity; availability windows must be valid and fit within the saved load-profile horizon.
+- PostgreSQL schema compatibility currently uses additive `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements during API startup. This is a lightweight prototype migration approach; a formal migration framework is not part of the approved stack and should not be added without approval.
+- Simulation output is returned to the frontend but is not yet stored as historical simulation records.
+
+### Next verification steps
+
+1. Confirm the expanded Docker integration workflow succeeds, including optimizer and persistence assertions.
+2. Add API regression coverage for EV deletion not affecting unrelated records and for invalid registered-scenario edge cases as needed.
+3. Verify UI workflow manually or with browser automation where available: register EV, save load profile, switch to saved-site scenario, run optimization, and inspect result metrics.
+4. Review accessibility, responsive behavior, and error/loading states.
+5. Decide whether simulation history is required for the final hackathon scope before implementing it.
