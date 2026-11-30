@@ -1577,7 +1577,7 @@ Set the following in the deployment environment (for Docker Compose, the project
 - Optional `MEGAVOLT_OPERATOR_USERNAME` / `MEGAVOLT_OPERATOR_PASSWORD`
 - Optional `MEGAVOLT_VIEWER_USERNAME` / `MEGAVOLT_VIEWER_PASSWORD`
 
-Never commit real credentials or secrets. Use HTTPS in deployed environments, restrict API network exposure, apply login rate limiting at the reverse proxy/WAF, use strong unique passwords, rotate credentials/secrets during incident response, and configure allowed production frontend origins in CORS before exposing the service publicly. The current implementation has no built-in login rate limiter or token revocation list. For deployments requiring multiple managed users, SSO, MFA, centralized revocation or audit-grade identity lifecycle, integrate a dedicated identity provider rather than extending this bootstrap mechanism indefinitely.
+Never commit real credentials or secrets. Use HTTPS in deployed environments, restrict API network exposure, apply login rate limiting at the reverse proxy/WAF, use strong unique passwords, rotate credentials/secrets during incident response, and set `CORS_ALLOWED_ORIGINS` to the exact comma-separated frontend origins before exposing the service publicly. Its default allows only the two local development origins. The current implementation has no built-in login rate limiter or token revocation list. For deployments requiring multiple managed users, SSO, MFA, centralized revocation or audit-grade identity lifecycle, integrate a dedicated identity provider rather than extending this bootstrap mechanism indefinitely.
 
 ### 43.5 Verification boundary
 
