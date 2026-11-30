@@ -449,20 +449,20 @@ Status reflects committed code, not intended future work. Update this section af
 | PostgreSQL integration | Implemented, runtime verification pending | SQLAlchemy + psycopg; Compose readiness dependency added |
 | OR-Tools CP-SAT optimizer | Implemented, execution verification pending | Two-stage weighted unmet-energy and load-shaping objective; finite EV input checks added |
 | Pandas + NumPy analytics | Implemented in source | Descriptive load-profile statistics; latest full-suite CI verification pending |
-| Backend automated tests | Expanded, execution pending | Added invalid slot, non-finite load, and non-finite EV regression cases |
-| GitHub Actions PostgreSQL CI | Configured; latest result unverified | Push-triggered backend tests run against PostgreSQL; current connector cannot retrieve push-triggered run details |
-| GitHub Actions frontend build | Configured; latest result unverified | Runs Node regression tests and the Vite production build on push |
+| Backend automated tests | Implemented and CI-verified | Full pytest suite passes against PostgreSQL 16 in GitHub Actions |
+| GitHub Actions PostgreSQL CI | Verified success | Backend workflow run `46495196024` passed on commit `c4c8c29` |
+| GitHub Actions frontend build | Verified success | Frontend workflow run `46495195886` passed tests and the Vite production build on commit `c4c8c29` |
 | React + Tailwind frontend | Implemented in source | Dashboard, EV management, load profile, simulation pages; API requests now use same-origin paths by default |
 | Chart.js | Implemented in source | Shared charts plus benchmark visualizations; latest frontend build verification pending |
 | Frontend API routing | Implemented in source | Vite development proxy and Nginx production reverse proxy route API and health requests to FastAPI |
-| Docker Compose | Configured; latest result unverified | Integration workflow builds images, exercises API/DB/frontend proxy and checks history persistence |
+| Docker Compose | Verified success | Integration workflow run `46495195866` built and started the stack, then verified API/DB/frontend proxy, optimization, history and persistence on commit `c4c8c29` |
 | EV charging Gantt timeline | Implemented in source | Slot-level plan visualization; browser verification pending |
 | Printable simulation report | Implemented in source | Browser Print / Save as PDF; browser acceptance pending |
 | Scenario sensitivity workbench | Implemented in source | Sequential site-ceiling sweep; experiment results require review |
 | Research benchmark analysis | Implemented in source | Local CSV analysis and Chart.js charts; no measured-site claim |
 | PostgreSQL migrations and retention | Implemented in source | Tracked additive migrations and opt-in cleanup; DB upgrade validation pending |
 | MQTT + ESP32 telemetry | Software path implemented | Receive-only subscriber, API, UI and reference sketch; hardware validation pending |
-| Final end-to-end verification | Pending | Requires running all containers and testing flows |
+| Final end-to-end verification | CI-verified; manual browser acceptance pending | Docker integration covers API, PostgreSQL persistence, scheduler and frontend proxy; human browser review of new UX remains pending |
 
 ## 12. Known limitations and next actions
 
@@ -472,9 +472,9 @@ Status reflects committed code, not intended future work. Update this section af
 - No actual charger/relay actuation.
 - No ML load forecasting; Pandas/NumPy currently provide descriptive data analysis.
 - Simulation results are persisted in PostgreSQL. Optional age/count retention runs when a new simulation is persisted; zero disables cleanup.
-- A previous baseline at commit `6f231a5c` had passing backend, frontend and Docker integration checks. The subsequent feature and regression-test commits require a fresh run; do not carry the earlier result forward as verification of the current HEAD.
-- Latest frontend production build, Docker API proxy, simulation history/provenance and telemetry endpoint checks are awaiting confirmation from the push-triggered workflows.
-- Docker Compose service health checks and same-origin Nginx API proxy are covered by the integration workflow; the current HEAD result remains unverified.
+- Commit `c4c8c29` has passing backend, frontend and Docker integration workflows (runs `46495196024`, `46495195886`, `46495195866`). Re-run the workflows after subsequent changes; do not carry earlier results forward.
+- Docker API proxy, simulation history/provenance and telemetry endpoint checks are covered by the Docker integration workflow and passed on `c4c8c29`.
+- Manual browser acceptance of responsive layouts, dialogs and the command palette remains pending even though automated build and Docker checks pass.
 
 ### Next development order
 1. Verify the backend pytest suite against PostgreSQL after the latest fixture/migration changes.
@@ -2009,7 +2009,7 @@ The changes are limited to frontend loading feedback, form validation and retry 
 
 The root Compose file contained literal escaped newline characters inside the API environment mapping, causing `docker compose config --quiet` to fail before image builds could start. The affected environment entries have been restored as separate YAML mapping lines.
 
-The Docker integration workflow also revealed that the API image starts Uvicorn on `${PORT:-10000}` while Compose maps and health-checks container port 8000, so the API never became healthy and `docker compose up -d` failed at the dependency gate. Compose now sets `PORT: ${PORT:-8000}` for the `api` service, aligning the listener, port mapping, health check and nginx proxy at port 8000. Render continues to inject its own `PORT`. Compose topology, database service and published ports are otherwise unchanged. The Docker integration workflow must pass on the corrected commit before this configuration is treated as verified.
+The Docker integration workflow also revealed that the API image starts Uvicorn on `${PORT:-10000}` while Compose maps and health-checks container port 8000, so the API never became healthy and `docker compose up -d` failed at the dependency gate. Compose now sets `PORT: ${PORT:-8000}` for the `api` service, aligning the listener, port mapping, health check and nginx proxy at port 8000. Render continues to inject its own `PORT`. Compose topology, database service and published ports are otherwise unchanged. The Docker integration workflow passed on commit `c4c8c29` (run `46495195866`), including stack startup, readiness, EV registration, saved load profile, OR-Tools scheduling and PostgreSQL persistence across an API restart.
 
 
 ## 57. Keyboard-driven navigation — command palette — 2026-12-01
@@ -2113,8 +2113,8 @@ Backend (local, Python 3.14.2):
 
 Docker:
 - The Docker CLI/engine is not available locally, so `docker compose config`, image builds and the integration stack were not run here.
-- `docker-compose.yml` was parsed with PyYAML; it defines `db`, `api`, and `web`, with the repaired API environment keys.
-- The Docker integration workflow will perform the authoritative `docker compose config`, build, startup and readiness/proxy checks.
+- `docker-compose.yml` was parsed locally with PyYAML; it defines `db`, `api`, and `web`, with the repaired API environment keys and the aligned API listener port.
+- GitHub Actions performed the authoritative Docker verification on commit `c4c8c29`: Compose validation, image builds, stack startup, readiness, frontend proxy, EV registration, optimization and PostgreSQL persistence across an API restart all passed (run `46495195866`).
 
 No test is reported as passed unless it was actually executed. DB-dependent backend tests and Docker runtime checks are explicitly marked as environment-blocked locally and delegated to CI.
 
