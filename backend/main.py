@@ -24,6 +24,7 @@ from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscribe
 from app.security import auth_enabled, authenticate, has_role, issue_token, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
+from app.audit_router import router as audit_router
 
 
 def _history_setting(name: str) -> int:
@@ -75,6 +76,7 @@ run_schema_migrations(engine)
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=CORS_ALLOWED_ORIGINS,allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
+app.include_router(audit_router)
 
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
