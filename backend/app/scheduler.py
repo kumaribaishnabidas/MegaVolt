@@ -1,5 +1,6 @@
 """Capacity-constrained EV charging allocation and baseline comparison."""
 from dataclasses import dataclass
+from math import isfinite
 
 EPSILON = 1e-9
 
@@ -13,13 +14,13 @@ class EVRequest:
     priority: float = 1.0
 
 def _validate(site_limit_kw, slot_minutes, building_load_kw, evs):
-    if not isinstance(site_limit_kw, (int, float)) or site_limit_kw <= 0:
+    if isinstance(site_limit_kw, bool) or not isinstance(site_limit_kw, (int, float)) or not isfinite(site_limit_kw) or site_limit_kw <= 0:
         raise ValueError("site_limit_kw must be greater than zero")
     if isinstance(slot_minutes, bool) or not isinstance(slot_minutes, int) or slot_minutes <= 0:
         raise ValueError("slot_minutes must be a positive integer")
     if not isinstance(building_load_kw, list) or not building_load_kw:
         raise ValueError("building_load_kw must be a non-empty list")
-    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0 for x in building_load_kw):
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not isfinite(x) or x < 0 for x in building_load_kw):
         raise ValueError("building loads must be non-negative numbers")
     horizon = len(building_load_kw)
     seen = set()
@@ -27,8 +28,13 @@ def _validate(site_limit_kw, slot_minutes, building_load_kw, evs):
         if not ev.id or ev.id in seen:
             raise ValueError("EV ids must be non-empty and unique")
         seen.add(ev.id)
-        if not (0 <= ev.arrival_slot < ev.departure_slot <= horizon):
+        if (isinstance(ev.arrival_slot, bool) or isinstance(ev.departure_slot, bool)
+                or not isinstance(ev.arrival_slot, int) or not isinstance(ev.departure_slot, int)
+                or not (0 <= ev.arrival_slot < ev.departure_slot <= horizon)):
             raise ValueError(f"Invalid arrival/departure window for {ev.id}")
+        values = (ev.required_energy_kwh, ev.max_power_kw, ev.priority)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in values):
+            raise ValueError(f"Energy, max_power_kw, and priority must be finite numbers for {ev.id}")
         if ev.required_energy_kwh < 0 or ev.max_power_kw <= 0 or ev.priority <= 0:
             raise ValueError(f"Invalid energy, max_power_kw, or priority for {ev.id}")
 
@@ -83,6 +89,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
     uncontrolled_peak, coordinated_peak = max(uncontrolled), max(coordinated)
     baseline_overloads = sum(x > site_limit_kw + EPSILON for x in uncontrolled)
     coordinated_overloads = sum(x > site_limit_kw + EPSILON for x in coordinated)
+    building_overloads = sum(x > site_limit_kw + EPSILON for x in building_load_kw)
 
     return {
         "slot_minutes": slot_minutes, "site_limit_kw": site_limit_kw,
@@ -97,6 +104,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
             "peak_reduction_percent": ((uncontrolled_peak - coordinated_peak) / uncontrolled_peak * 100.0) if uncontrolled_peak else 0.0,
             "uncontrolled_overload_slots": baseline_overloads,
             "coordinated_overload_slots": coordinated_overloads,
+            "building_overload_slots": building_overloads,
             "uncontrolled_overload_duration_hours": baseline_overloads * hours,
             "coordinated_overload_duration_hours": coordinated_overloads * hours,
             "total_energy_requested_kwh": requested_total,
@@ -106,5 +114,6 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
         },
         "ev_energy_delivered_kwh": delivered, "ev_energy_unmet_kwh": unmet,
         "notes": ["Uncontrolled baseline charges each EV at rated maximum power from arrival until its requested energy is met or it departs.",
-                  "Coordinated charging respects the configured site limit; infeasible energy requests are reported as unmet."]
+                  "EV charging is limited to available site headroom. If building demand alone exceeds the site limit, that pre-existing overload is reported and cannot be corrected by EV scheduling.",
+                  "Infeasible EV energy requests are reported as unmet."]
     }
