@@ -34,6 +34,16 @@ MIGRATIONS = (
             "CREATE INDEX IF NOT EXISTS ix_telemetry_readings_device_time ON telemetry_readings (device_id, measured_at DESC)",
         ),
     ),
+    (
+        5,
+        "telemetry_boot_session_deduplication",
+        (
+            "ALTER TABLE telemetry_readings ADD COLUMN IF NOT EXISTS boot_id VARCHAR(80)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_telemetry_device_boot_sequence "
+            "ON telemetry_readings (device_id, boot_id, sequence) "
+            "WHERE boot_id IS NOT NULL AND sequence IS NOT NULL",
+        ),
+    ),
 )
 
 
