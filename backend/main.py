@@ -141,7 +141,7 @@ async def _notification_monitor():
 
 
 @app.on_event("startup")
-def start_optional_services():
+async def start_optional_services():
     global mqtt_client, notification_task
     mqtt_client = start_mqtt_subscriber()
     if ALERTS_ENABLED:
@@ -149,7 +149,7 @@ def start_optional_services():
 
 
 @app.on_event("shutdown")
-def stop_optional_services():
+async def stop_optional_services():
     global notification_task
     stop_mqtt_subscriber(mqtt_client)
     if notification_task is not None:
