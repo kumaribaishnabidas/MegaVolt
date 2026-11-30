@@ -1,5 +1,1 @@
-import os
-
-class Config:
-    SQLALCHEMY_DATABASE_URI = os.getenv('DATABASE_URL', 'sqlite:///megavolt.db')
-    SQLALCHEMY_TRACK_MODIFICATIONS = False
+"""Database configuration is centralized in app/database.py via DATABASE_URL."""
