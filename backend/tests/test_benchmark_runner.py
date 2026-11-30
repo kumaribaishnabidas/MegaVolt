@@ -30,6 +30,16 @@ def test_synthetic_benchmark_scenario_is_reproducible_and_valid():
         ev.__dict__ for ev in build_scenario(4, 8.0, 12345, "evening_peak", "narrow")[1]
     ]
 
+    _, flexible = build_scenario(4, 8.0, 12345, "evening_peak", "flexible")
+    _, medium = build_scenario(4, 8.0, 12345, "evening_peak", "medium")
+    _, narrow = build_scenario(4, 8.0, 12345, "evening_peak", "narrow")
+    assert all(ev.departure_slot - ev.arrival_slot == 8 for ev in flexible)
+    assert all(4 <= ev.departure_slot - ev.arrival_slot <= 6 for ev in medium)
+    assert all(2 <= ev.departure_slot - ev.arrival_slot <= 3 for ev in narrow)
+    assert [ev.__dict__ for ev in narrow] == [
+        ev.__dict__ for ev in build_scenario(4, 8.0, 12345, "evening_peak", "narrow")[1]
+    ]
+
 
 def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     output = tmp_path / "objective-comparison.csv"
@@ -46,6 +56,7 @@ def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     row = rows[0]
     assert row["data_class"] == "deterministic_synthetic"
     assert row["scenario_profile"] in {"evening_peak", "flat"}
+    assert row["availability_mode"] in {"flexible", "narrow"}
     assert row["availability_mode"] in {"flexible", "narrow"}
     assert row["fleet_size"] == "1"
     assert row["site_limit_kw"] == "8.0"
