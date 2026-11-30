@@ -81,3 +81,9 @@ This inventory is based on the inspected API routes and telemetry persistence mo
 - Explicit `to_sequence` ranges now fail verification when the checked contiguous records stop before the requested upper bound. This prevents a missing final record in a requested range from being reported as internally consistent.
 - Regression coverage removes the final record and requests a range that includes it; verification reports `sequence_gap`.
 - This validates the requested range's completeness against its explicit bound, but still does not provide external anchoring or protection from a privileged rewrite of the entire database.
+
+
+## Domain rollback consistency check
+
+- Regression coverage injects an audit-append failure during EV creation and asserts that the EV domain row is not persisted and no `ev.created` ledger event remains.
+- This test exercises transaction rollback consistency for the route under test. It is not a substitute for coverage of every audited mutation endpoint or production database configuration.
