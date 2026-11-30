@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api } from "../services/api";
+import Notice from "../components/Notice";
+import MetricCard from "../components/MetricCard";
+import LoadChart from "../components/LoadChart";
+
+const number = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
+const metricRows = [
+  ["Unmanaged peak", "uncontrolled_peak_kw", "kW"],
+  ["Coordinated peak", "coordinated_peak_kw", "kW"],
+  ["Peak reduction", "peak_reduction_kw", "kW"],
+  ["Energy requested", "total_energy_requested_kwh", "kWh"],
+  ["Energy delivered", "total_energy_delivered_kwh", "kWh"],
+  ["Energy unmet", "total_energy_unmet_kwh", "kWh"],
+  ["Completion rate", "completion_rate_percent", "%"],
+];
+
+export default function SimulationHistory() {
+  const [runs, setRuns] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [detail, setDetail] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const records = await api.get("/api/simulation/history?limit=100");
+      setRuns(records);
+      setSelected((current) => current.filter((id) => records.some((run) => run.id === id)).slice(0, 2));
+      if (detail && !records.some((run) => run.id === detail.id)) setDetail(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }, [detail]);
+
+  useEffect(() => { refresh(); }, []);
+
+  async function openRun(id) {
+    try {
+      setError("");
+      const record = await api.get(`/api/simulation/history/${id}`);
+      setDetail(record);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function removeRun(id) {
+    if (!window.confirm("Delete this saved simulation record?")) return;
+    try {
+      await api.delete(`/api/simulation/history/${id}`);
+      if (detail?.id === id) setDetail(null);
+      setSelected((current) => current.filter((item) => item !== id));
+      await refresh();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function toggleCompare(id) {
+    setSelected((current) => current.includes(id)
+      ? current.filter((item) => item !== id)
+      : current.length < 2 ? [...current, id] : [current[1], id]);
+  }
+
+  const comparison = useMemo(() => selected.map((id) => runs.find((run) => run.id === id)).filter(Boolean), [selected, runs]);
+
+  return <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p className="eyebrow">SIMULATION RECORDS</p>
+        <h2 className="section-title">Run history & comparison</h2>
+        <p className="muted mt-1">Review saved optimizer outputs and compare up to two runs.</p>
+      </div>
+      <button className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Refreshing…" : "↻ Refresh history"}</button>
+    </div>
+    {error && <Notice type="error">{error}</Notice>}
+    <div className="grid gap-4 sm:grid-cols-3">
+      <MetricCard label="Saved runs" value={runs.length} unit="records" detail="Persisted in PostgreSQL" />
+      <MetricCard label="Selected for comparison" value={selected.length} unit="/ 2" detail="Choose records below" />
+      <MetricCard label="Latest solver status" value={runs[0]?.status || "—"} detail={runs[0] ? new Date(runs[0].created_at).toLocaleString() : "No saved runs"} tone="cyan" />
+    </div>
+
+    <section className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5">
+        <div><h3 className="font-semibold text-white">Saved simulations</h3><p className="muted mt-1">Select two records to compare their reported metrics.</p></div>
+        <span className="text-xs text-slate-400">{runs.length} shown · newest first</span>
+      </div>
+      {runs.length === 0 ? <div className="empty-state m-5">No saved simulations yet. Run an optimization from the Simulation page to create the first record.</div> :
+        <div className="divide-y divide-white/5">
+          {runs.map((run) => <div key={run.id} className="flex flex-wrap items-center gap-3 p-4 md:px-5">
+            <input aria-label={`Compare run ${run.id}`} type="checkbox" checked={selected.includes(run.id)} onChange={() => toggleCompare(run.id)} className="h-4 w-4 accent-cyan-400" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-white">Run #{run.id} <span className="ml-2 text-xs font-medium text-slate-400">{run.status}</span></p>
+              <p className="muted mt-1">{new Date(run.created_at).toLocaleString()} · {run.ev_count} EVs · {number(run.site_limit_kw, 1)} kW ceiling · {run.slot_minutes}-minute slots</p>
+            </div>
+            <div className="text-right text-xs text-slate-400"><p>Peak reduction</p><p className="mt-1 text-sm font-semibold text-cyan-200">{number(run.metrics?.peak_reduction_kw)} kW</p></div>
+            <button className="secondary-button !px-3 !py-2 text-xs" onClick={() => openRun(run.id)}>View</button>
+            <button className="secondary-button !px-3 !py-2 text-xs" onClick={() => removeRun(run.id)} aria-label={`Delete run ${run.id}`}>Delete</button>
+          </div>)}
+        </div>}
+    </section>
+
+    {comparison.length === 2 && <section className="panel p-5 md:p-6 space-y-4">
+      <div><p className="eyebrow">SIDE-BY-SIDE</p><h3 className="text-lg font-semibold text-white">Run comparison</h3><p className="muted mt-1">Metric differences are descriptive; runs may use different scenario inputs.</p></div>
+      <div className="overflow-x-auto">
+        <table className="data-table w-full text-sm">
+          <thead><tr><th>Metric</th>{comparison.map((run) => <th key={run.id}>Run #{run.id}</th>)}</tr></thead>
+          <tbody>{metricRows.map(([label, key, unit]) => <tr key={key}><td>{label}</td>{comparison.map((run) => <td key={run.id}>{number(run.metrics?.[key])} {unit}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </section>}
+
+    {detail && <section className="panel p-5 md:p-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Coordinated peak" value={number(detail.metrics?.coordinated_peak_kw)} unit="kW" tone="green" />
+        <MetricCard label="Peak reduction" value={number(detail.metrics?.peak_reduction_kw)} unit="kW" tone="cyan" />
+        <MetricCard label="Energy delivered" value={number(detail.metrics?.total_energy_delivered_kwh)} unit="kWh" />
+        <MetricCard label="Energy unmet" value={number(detail.metrics?.total_energy_unmet_kwh)} unit="kWh" tone="amber" />
+      </div>
+      {detail.result?.building_load_kw && <LoadChart labels={detail.result.building_load_kw.map((_, index) => String(index))} series={[
+        { label: "Unmanaged", data: detail.result.uncontrolled_total_load_kw, color: "#fb7185" },
+        { label: "Coordinated", data: detail.result.coordinated_total_load_kw, color: "#34d399" },
+        { label: "Site ceiling", data: detail.result.building_load_kw.map(() => detail.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+      ]} />}
+      <p className="text-xs text-slate-500">Stored result snapshot. It represents a software simulation, not measured charger telemetry or physical energy delivery.</p>
+    </section>}
+  </div>;
+}
