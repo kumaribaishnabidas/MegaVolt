@@ -11,6 +11,7 @@ import ScenarioLab from "./pages/ScenarioLab";
 import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
 import OperationsCenter from "./pages/OperationsCenter";
+import AIAssistant from "./components/AIAssistant";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
@@ -85,6 +86,8 @@ function DashboardApp({ user, onLogout }) {
           {active === "telemetry" && <Telemetry />}
           {active === "operations" && <OperationsCenter />}
         </div>
+
+        <AIAssistant />
 
         <footer className="mt-12 border-t border-white/10 py-6">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
