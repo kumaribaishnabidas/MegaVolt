@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import json
 import os
 import sentry_sdk
 import httpx
@@ -87,7 +88,7 @@ async def enforce_api_roles(request: Request, call_next):
         identity = verify_token(token) if scheme.lower() == "bearer" and token else None
         if identity is None:
             return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
-        minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} or path == "/api/assistant/chat" else "operator"
+        minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} or path in {"/api/assistant/chat"} or path.startswith("/api/assistant/simulation/") else "operator"
         if not has_role(identity, minimum_role):
             return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
         request.state.identity = identity
@@ -439,6 +440,73 @@ def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: 
         "boot_id": row.boot_id,
         "sequence": row.sequence,
     } for row in records]
+
+
+@app.post("/api/assistant/simulation/{run_id}/analysis")
+async def assistant_simulation_analysis(run_id: int, db: Session = Depends(get_db)):
+    if not AI_API_KEY:
+        raise HTTPException(503, "AI assistant is not configured. Set AI_API_KEY on the backend and restart the service.")
+    run = db.get(SimulationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Simulation run not found.")
+    # Send only the saved result metrics and aggregate load curves; do not send EV names or request payloads.
+    result = run.result_json or {}
+    analysis_input = {
+        "run_id": run.id,
+        "created_at": run.created_at.isoformat(),
+        "status": run.solver_status,
+        "data_provenance": run.data_provenance,
+        "site_limit_kw": run.site_limit_kw,
+        "slot_minutes": run.slot_minutes,
+        "ev_count": run.ev_count,
+        "metrics": run.metrics_json,
+        "building_load_kw": result.get("building_load_kw", []),
+        "uncontrolled_total_load_kw": result.get("uncontrolled_total_load_kw", []),
+        "coordinated_total_load_kw": result.get("coordinated_total_load_kw", []),
+        "ev_energy_delivered_kwh": result.get("ev_energy_delivered_kwh", {}),
+        "ev_energy_unmet_kwh": result.get("ev_energy_unmet_kwh", {}),
+    }
+    system_prompt = (
+        "You are MegaVolt's simulation analyst. Explain only the supplied saved simulation result. "
+        "Structure your response with: Executive interpretation; What the metrics show; Capacity and unmet-energy "
+        "trade-offs; Data-quality and modelling caveats; Practical next experiments. "
+        "Use exact units and distinguish kW from kWh. Never invent a value or claim causation not established by "
+        "the simulation. A peak reduction is not proof of global minimax optimization: production optimization "
+        "first minimizes priority-weighted unmet energy, then minimizes load-sensitive slot cost. "
+        "If coordinated overload remains, explicitly report it rather than imply the site limit was met. "
+        "If provenance is synthetic_demo or user_supplied_unverified, state that the result is not measured site evidence. "
+        "The configured site ceiling is a software scheduling input, not a verified transformer rating. "
+        "Do not claim electrical protection, hardware validation, or physical charger control. "
+        "Give suggestions as experiments to test, not guaranteed improvements."
+    )
+    user_prompt = "Analyze this saved MegaVolt simulation snapshot as JSON:\n" + json.dumps(analysis_input, allow_nan=False, separators=(",", ":"))
+    try:
+        async with httpx.AsyncClient(timeout=AI_REQUEST_TIMEOUT_SECONDS) as client:
+            response = await client.post(
+                AI_BASE_URL,
+                headers={"Authorization": f"Bearer {AI_API_KEY}", "Content-Type": "application/json"},
+                json={"model": AI_MODEL, "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ], "temperature": 0.2, "max_tokens": 1200},
+            )
+        response.raise_for_status()
+        answer = response.json()["choices"][0]["message"]["content"]
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("The AI provider returned an empty response.")
+        return {"run_id": run.id, "analysis": answer.strip(), "model": AI_MODEL}
+    except httpx.TimeoutException as exc:
+        logger.warning("MegaVolt simulation analysis request timed out for run %s.", run_id)
+        raise HTTPException(504, "Simulation analysis timed out. Please try again.") from exc
+    except httpx.HTTPStatusError as exc:
+        logger.warning("AI provider returned HTTP %s for simulation analysis.", exc.response.status_code)
+        raise HTTPException(502, "The AI provider could not analyze this simulation. Check provider quota and configuration.") from exc
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        logger.exception("AI provider returned an invalid simulation analysis response.")
+        raise HTTPException(502, "The AI provider returned an invalid analysis response.") from exc
+    except httpx.RequestError as exc:
+        logger.warning("AI provider is unreachable during simulation analysis.")
+        raise HTTPException(502, "The AI provider is currently unreachable.") from exc
 
 
 @app.get("/api/operations/health")
