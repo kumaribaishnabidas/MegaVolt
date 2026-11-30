@@ -1,6 +1,10 @@
 import pytest
+from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
-from app.database import Base, engine
+from sqlalchemy import text
+import main as main_module
+from app.database import Base, engine, SessionLocal
+from app.models import SimulationRun
 from main import app
 
 @pytest.fixture()
@@ -285,3 +289,39 @@ def test_simulation_history_not_found_and_delete(client):
 def test_simulation_history_limit_validation(client):
     assert client.get("/api/simulation/history?limit=0").status_code == 422
     assert client.get("/api/simulation/history?limit=101").status_code == 422
+
+
+
+def test_schema_migration_versions_are_recorded(client):
+    with engine.connect() as connection:
+        versions = set(connection.execute(
+            text("SELECT version FROM schema_migrations")
+        ).scalars().all())
+    assert {1, 2, 3}.issubset(versions)
+
+
+def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
+    monkeypatch.setattr(main_module, "HISTORY_MAX_RECORDS", 1)
+    scenario = client.get("/api/demo/scenario").json()
+    first = client.post("/api/simulation/run", json=scenario).json()
+    second = client.post("/api/simulation/run", json=scenario).json()
+
+    records = client.get("/api/simulation/history?limit=100").json()
+    assert [row["id"] for row in records] == [second["history_id"]]
+    assert client.get(f"/api/simulation/history/{first['history_id']}").status_code == 404
+
+
+def test_history_age_retention_removes_expired_runs(client, monkeypatch):
+    monkeypatch.setattr(main_module, "HISTORY_RETENTION_DAYS", 1)
+    scenario = client.get("/api/demo/scenario").json()
+    first = client.post("/api/simulation/run", json=scenario).json()
+
+    with SessionLocal() as db:
+        old_record = db.get(SimulationRun, first["history_id"])
+        old_record.created_at = datetime.now(timezone.utc) - timedelta(days=10)
+        db.commit()
+
+    second = client.post("/api/simulation/run", json=scenario).json()
+    records = client.get("/api/simulation/history?limit=100").json()
+    assert [row["id"] for row in records] == [second["history_id"]]
+    assert client.get(f"/api/simulation/history/{first['history_id']}").status_code == 404
