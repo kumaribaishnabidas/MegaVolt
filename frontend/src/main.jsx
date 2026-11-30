@@ -8,7 +8,7 @@ const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
 
 const umamiScriptUrl = import.meta.env.VITE_UMAMI_SCRIPT_URL;
 const umamiWebsiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID;
-const doNotTrack = navigator.doNotTrack === "1" || window.doNotTrack === "1";
+const doNotTrack = navigator.doNotTrack === "1" || navigator.doNotTrack === "yes" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
 
 if (umamiScriptUrl && umamiWebsiteId && !doNotTrack) {
   try {
