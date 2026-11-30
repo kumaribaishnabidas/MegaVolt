@@ -1,21 +1,72 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-let authToken = null;
+const REMEMBERED_SESSION_KEY = "megavolt.remembered-session";
 
-export function setAuthToken(token) {
+function loadRememberedSession() {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(REMEMBERED_SESSION_KEY) || "null");
+    if (!stored?.token || !stored?.user || !Number.isFinite(stored.expiresAt) || stored.expiresAt <= Date.now()) {
+      window.localStorage.removeItem(REMEMBERED_SESSION_KEY);
+      return null;
+    }
+    return stored;
+  } catch {
+    try {
+      window.localStorage.removeItem(REMEMBERED_SESSION_KEY);
+    } catch {
+      // Browser storage may be disabled.
+    }
+    return null;
+  }
+}
+
+let rememberedSession = loadRememberedSession();
+let authToken = rememberedSession?.token || null;
+
+export function getRememberedSession() {
+  return rememberedSession ? { user: rememberedSession.user } : null;
+}
+
+export function setAuthToken(token, { remember = false, user = null, expiresIn = 8 * 60 * 60 } = {}) {
   authToken = token || null;
+  rememberedSession = null;
+  if (typeof window === "undefined") return;
+  try {
+    if (token && remember && user) {
+      rememberedSession = {
+        token,
+        user: { username: user.username, role: user.role },
+        expiresAt: Date.now() + expiresIn * 1000,
+      };
+      window.localStorage.setItem(REMEMBERED_SESSION_KEY, JSON.stringify(rememberedSession));
+    } else {
+      window.localStorage.removeItem(REMEMBERED_SESSION_KEY);
+    }
+  } catch {
+    // Sign-in still works when browser storage is unavailable; it just won't persist.
+    rememberedSession = null;
+  }
 }
 
 async function request(path, options = {}) {
   let response;
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60_000);
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers,
+      signal: options.signal || controller.signal,
     });
-  } catch {
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("The MegaVolt API did not respond in time. Try again.");
+    }
     throw new Error("Unable to reach the MegaVolt API. Check that the backend is running and try again.");
+  } finally {
+    clearTimeout(timeout);
   }
 
   const payload = response.status === 204 ? null : await response.json().catch(() => null);

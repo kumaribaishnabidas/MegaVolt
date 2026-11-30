@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, setAuthToken } from "./services/api";
+import { api, getRememberedSession, setAuthToken } from "./services/api";
 import Login from "./components/Login";
 import PublicLanding from "./components/PublicLanding";
 import BrandLogo from "./components/BrandLogo";
@@ -109,7 +109,7 @@ function DashboardApp({ user, onLogout }) {
       <header className="app-header">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <BrandLogo className="h-12 w-auto sm:h-14" />
+            <BrandLogo className="h-16 w-auto sm:h-20" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="hidden text-right sm:block">
@@ -231,39 +231,59 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [configError, setConfigError] = useState("");
   const [entryView, setEntryView] = useState("landing");
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    api.get("/api/auth/config").then((config) => {
+    const rememberedSession = getRememberedSession();
+    setChecking(true);
+    setConfigError("");
+    api.get("/api/auth/config").then(async (config) => {
       if (!active) return;
       setAuthRequired(Boolean(config.enabled));
-      setChecking(false);
+      if (!config.enabled) {
+        setAuthToken(null);
+        return;
+      }
+      if (!rememberedSession) return;
+      try {
+        const session = await api.get("/api/auth/me");
+        if (!active) return;
+        if (session.user) {
+          setUser(session.user);
+          setEntryView("app");
+        } else {
+          setAuthToken(null);
+        }
+      } catch {
+        if (active) setAuthToken(null);
+      }
     }).catch((error) => {
       if (!active) return;
       setConfigError(error.message);
-      setChecking(false);
+    }).finally(() => {
+      if (active) setChecking(false);
     });
     return () => { active = false; };
-  }, []);
+  }, [connectionAttempt]);
 
-  async function signIn(username, password) {
+  async function signIn(username, password, rememberMe) {
     const result = await api.post("/api/auth/login", { username, password });
     if (!result?.access_token || !result.user) {
       throw new Error("Authentication is not enabled or the server did not issue a session.");
     }
-    setAuthToken(result.access_token);
+    setAuthToken(result.access_token, {
+      remember: rememberMe,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
     setUser(result.user);
   }
 
-  function signOut() {
-    setAuthToken(null);
-    setUser(null);
-  }
-
   if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
-  if (configError) return <main className="flex min-h-screen items-center justify-center px-6 text-center text-sm text-rose-200">{configError}</main>;
+  if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
   if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} onBack={() => setEntryView("landing")} />;
   if (!authRequired && entryView === "login") return <Login onLogin={signIn} onBack={() => setEntryView("landing")} />;
-  if (!user && entryView === "landing") return <PublicLanding onLogin={() => setEntryView("login")} onExplore={() => setEntryView(authRequired ? "login" : "app")} />;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => setEntryView("login")} onExplore={() => setEntryView(authRequired ? "login" : "app")} /><AIAssistant requiresAuth={authRequired} onSignIn={() => setEntryView("login")} /></>;
   return <DashboardApp user={authRequired ? user : null} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
 }
