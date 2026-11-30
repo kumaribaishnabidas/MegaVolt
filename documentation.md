@@ -1018,3 +1018,36 @@ These are deterministic, small regression scenarios. They validate the documente
 The peak-reduction metric remains an outcome calculated after scheduling. A future peak-minimization experiment should compare the current two-stage model against a separately formulated minimax objective using identical input scenarios and should report solver status, runtime, delivered/unmet energy and peak metrics for both methods.
 
 **Verification:** backend, frontend and Docker integration workflows for the test commit must all complete successfully before these regression additions are marked CI-verified.
+
+
+
+## 33. Isolated minimax peak-demand benchmark — 2026-11-30
+
+A separate benchmark-only implementation has been added at `backend/app/minimax_benchmark.py`. It is intentionally not wired into the production API or frontend and does not change the default scheduling behaviour.
+
+### 33.1 Benchmark formulation
+
+The benchmark uses the same integer-watt charging variables, watt-minute energy accounting, EV arrival/departure windows, charger-power limits, site-capacity headroom and priority-weighted unmet-energy first stage as the production optimizer. Its second stage fixes the best first-stage weighted unmet-energy value and minimizes an explicit peak-demand variable:
+
+`minimize P_peak`
+
+subject to, for every slot (t):
+
+`P_peak >= P_building(t) + Σ P_EV,i(t)`
+
+This makes the second-stage objective a true minimax objective over the modelled site-load slots. It is distinct from the production optimizer's load-sensitive linear slot cost.
+
+### 33.2 Comparison protocol
+
+The benchmark test runs both objective variants with the same EV requests, building-load profile, site limit and slot duration. It checks that the minimax variant preserves the same delivered/unmet energy result for the tested scenario, respects the site limit and respects each EV's availability and charger rating.
+
+The benchmark is isolated and currently intended for controlled experiments, not end-user scheduling. It has an independent eight-second limit per solver stage; therefore a FEASIBLE result must not be presented as a proof of optimality. Compare both solver statuses and runtimes when building a larger benchmark suite.
+
+### 33.3 Interpretation and limitations
+
+- The production optimizer remains the default. No API contract or UI behaviour has changed.
+- A single unit test is a regression check, not evidence that minimax always improves peak demand.
+- Future evaluation should use a documented scenario set covering different building-load shapes, EV fleet sizes, site limits, priorities and availability windows.
+- Report peak demand, energy delivered/unmet, solver status and runtime for both models on identical inputs.
+- Neither objective models transformer thermal loading, voltage, phase imbalance, feeder power flow or protection behaviour.
+- Synthetic benchmark results must remain labelled synthetic and must not be represented as measured Bhubaneswar site performance.
