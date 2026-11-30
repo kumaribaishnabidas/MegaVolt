@@ -88,3 +88,13 @@ class TelemetryMessage(BaseModel):
         )):
             raise ValueError("At least one telemetry measurement or charger state is required.")
         return self
+
+
+class AssistantMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: Annotated[str, StringConstraints(min_length=1, max_length=4000, strip_whitespace=True)]
+
+
+class AssistantChatRequest(BaseModel):
+    message: Annotated[str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)]
+    history: list[AssistantMessage] = Field(default_factory=list, max_length=12)
