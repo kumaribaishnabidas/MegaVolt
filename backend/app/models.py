@@ -41,6 +41,14 @@ class SimulationRun(Base):
 
 class TelemetryReading(Base):
     __tablename__ = "telemetry_readings"
+    __table_args__ = (
+        Index(
+            "uq_telemetry_device_boot_sequence",
+            "device_id", "boot_id", "sequence",
+            unique=True,
+            postgresql_where=text("boot_id IS NOT NULL AND sequence IS NOT NULL"),
+        ),
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     device_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     device_type: Mapped[str] = mapped_column(String(20), nullable=False)
