@@ -76,17 +76,21 @@ app.add_middleware(CORSMiddleware,allow_origins=CORS_ALLOWED_ORIGINS,allow_crede
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
     public_paths = {"/api/auth/config", "/api/auth/login"}
-    if request.method == "OPTIONS" or not auth_enabled() or not path.startswith("/api/") or path in public_paths:
+    if request.method == "OPTIONS" or not path.startswith("/api/"):
         return await call_next(request)
-    authorization = request.headers.get("authorization", "")
-    scheme, _, token = authorization.partition(" ")
-    identity = verify_token(token) if scheme.lower() == "bearer" and token else None
-    if identity is None:
-        return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
-    minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} else "operator"
-    if not has_role(identity, minimum_role):
-        return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
-    request.state.identity = identity
+
+    identity = None
+    if auth_enabled() and path not in public_paths:
+        authorization = request.headers.get("authorization", "")
+        scheme, _, token = authorization.partition(" ")
+        identity = verify_token(token) if scheme.lower() == "bearer" and token else None
+        if identity is None:
+            return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
+        minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} else "operator"
+        if not has_role(identity, minimum_role):
+            return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
+        request.state.identity = identity
+
     response = await call_next(request)
     if response.status_code < 400 and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         audit_path = path in {
@@ -94,7 +98,7 @@ async def enforce_api_roles(request: Request, call_next):
             "/api/simulation/run", "/api/schedule/optimize",
         } or path.startswith("/api/evs/") or path.startswith("/api/simulation/history/")
         if audit_path:
-            actor = identity.get("username", "unknown")
+            actor = identity.get("username", "unknown") if identity else "authentication-disabled"
             def persist_audit():
                 try:
                     with SessionLocal() as audit_db:
