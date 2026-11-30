@@ -1302,7 +1302,7 @@ A new **Scenario lab** frontend page performs a controlled sensitivity sweep ove
 
 - Choose the bundled synthetic demonstration inputs or the registered EV requests and saved building-load profile.
 - Set a centre site ceiling, a positive kW increment and an experiment size of 3, 5 or 7 points.
-- The page creates an ordered, symmetric sequence around the centre value, clamping the lowest candidate to a positive 0.1 kW minimum.
+- The page creates an ordered, symmetric sequence around the centre value, rejecting the sweep if any candidate would be non-positive.
 - For every candidate, the page calls the existing `POST /api/simulation/run` endpoint with the same EV requests, building profile and slot resolution. Only `site_limit_kw` changes.
 - Runs are executed sequentially to avoid a burst of simultaneous CP-SAT solver jobs. Each successful run is automatically persisted by the existing history mechanism.
 - Partial results remain visible if a later run fails. Each row includes solver status and history ID so the record can be reopened in the History page.
