@@ -15,13 +15,16 @@
 - Added documentation index checker and CI workflow.
 
 ## Three reference-diagram feature tracks
-**Planned, not implemented:** simulated PV/storage scenario models; remote-monitoring dashboard/device simulation; conceptual network topology and synthetic meter aggregation. The documents intentionally distinguish simulated software features from physical hardware.
+- **Track 1 — Partial implementation:** profile-balance scenario endpoint accepts synthetic/user-provided-unverified building, EV, PV and signed storage profiles and returns advisory metrics. It does not model battery SOC or electrical dynamics and does not modify the optimizer.
+- **Track 2 — Planned:** remote monitoring software model expansion beyond the existing optional receive-only telemetry framework.
+- **Track 3 — Planned:** conceptual network topology and synthetic meter aggregation.
+- Physical hardware control is not implemented or claimed.
 
 ## Verification state
-No local tests were executed during this documentation expansion. The latest branch commit has no reported workflow runs at the time of status update. Earlier CI results do not automatically apply to the current head.
+No local tests were executed during the current feature work. CI results on the new commit must be confirmed before describing it as validated.
 
 ## Next actions
 - Reconcile API inventory against generated OpenAPI.
 - Run the documentation checker through CI.
-- Implement feature tracks in separate reviewed milestones, with tests and data-provenance labels.
+- Implement tracks 2 and 3 in reviewed milestones, with tests and provenance labels.
 - Do not introduce physical control or remote actuation into this prototype.
