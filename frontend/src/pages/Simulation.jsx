@@ -10,6 +10,7 @@ export default function Simulation({ onResult }) {
   const [siteScenarioMessage, setSiteScenarioMessage] = useState("");
   const [source, setSource] = useState("demo");
   const [limit, setLimit] = useState(100);
+  const [savedSlotMinutes, setSavedSlotMinutes] = useState(60);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -23,6 +24,7 @@ export default function Simulation({ onResult }) {
         ]);
         setDemoScenario(demo);
         setLimit(config.site_limit_kw ?? demo.site_limit_kw);
+        setSavedSlotMinutes(config.slot_minutes ?? 60);
       } catch (err) {
         setError(err.message);
         return;
@@ -47,6 +49,7 @@ export default function Simulation({ onResult }) {
     try {
       const saved = await api.get("/api/simulation/registered-scenario");
       setSiteScenario(saved);
+      setSavedSlotMinutes(saved.slot_minutes ?? 60);
       setSiteScenarioMessage("");
       setSource("site");
       setResult(null);
@@ -68,7 +71,7 @@ export default function Simulation({ onResult }) {
     try {
       await api.put("/api/site-config", {
         site_limit_kw: siteLimit,
-        slot_minutes: scenario.slot_minutes ?? 60,
+        slot_minutes: source === "site" ? (scenario.slot_minutes ?? 60) : savedSlotMinutes,
       });
       const output = await api.post("/api/simulation/run", {
         ...scenario,
