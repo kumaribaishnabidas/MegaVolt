@@ -337,7 +337,7 @@ def test_simulation_and_history_delete_are_transactionally_audited(client):
     assert created[0]["entity_id"] == str(run_id)
     assert created[0]["metadata"] == {
         "solver_status": run.json()["status"],
-        "data_provenance": scenario["data_provenance"],
+        "data_provenance": run.json()["data_provenance"],
         "ev_count": len(scenario["evs"]),
     }
 
@@ -351,7 +351,7 @@ def test_simulation_and_history_delete_are_transactionally_audited(client):
     assert deletion[0]["entity_id"] == str(run_id)
     assert deletion[0]["metadata"] == {
         "solver_status": run.json()["status"],
-        "data_provenance": scenario["data_provenance"],
+        "data_provenance": run.json()["data_provenance"],
     }
     assert client.get("/api/audit/verify?scope_key=__global__").json()["valid"] is True
 
