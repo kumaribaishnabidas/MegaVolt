@@ -252,7 +252,47 @@ def verify_scope(
                 entry=rows[0] if rows else None,
                 message="The requested range has no predecessor record.",
             )
+        # A partial range must not blindly trust its predecessor's stored hash:
+        # validate that predecessor's own payload and genesis/link relationship.
+        try:
+            predecessor_hash = calculate_entry_hash(predecessor)
+        except AuditLedgerError as exc:
+            return _invalid_result(
+                scope_key=scope_key,
+                checked_records=0,
+                failure_type="invalid_predecessor_payload",
+                entry=predecessor,
+                message=str(exc),
+            )
+        if predecessor_hash != predecessor.current_hash:
+            return _invalid_result(
+                scope_key=scope_key,
+                checked_records=0,
+                failure_type="predecessor_hash_mismatch",
+                entry=predecessor,
+                message="The predecessor record's stored hash does not match its payload.",
+            )
+        if predecessor.sequence_number == 1 and predecessor.previous_hash != GENESIS_HASH:
+            return _invalid_result(
+                scope_key=scope_key,
+                checked_records=0,
+                failure_type="predecessor_genesis_mismatch",
+                entry=predecessor,
+                message="The predecessor genesis linkage is invalid.",
+            )
         expected_previous_hash = predecessor.current_hash
+
+    if not rows and expected_sequence == 1:
+        # An empty ledger is internally consistent, but an explicitly requested
+        # range containing sequence 1 is not; this is handled by the gap check below.
+        if to_sequence is not None and to_sequence >= 1:
+            return _invalid_result(
+                scope_key=scope_key,
+                checked_records=0,
+                failure_type="sequence_gap",
+                entry=None,
+                message="The requested range contains no records.",
+            )
 
     for index, entry in enumerate(rows):
         if entry.sequence_number != expected_sequence:
