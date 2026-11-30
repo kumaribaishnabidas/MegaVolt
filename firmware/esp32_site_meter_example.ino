@@ -26,6 +26,7 @@ WiFiClient networkClient;
 PubSubClient mqttClient(networkClient);
 unsigned long lastPublishMs = 0;
 unsigned long sequenceNumber = 0;
+char BOOT_ID[32];
 
 float readCalibratedPowerKw() {
   // TODO: integrate a documented, isolated and calibrated meter interface.
@@ -55,6 +56,12 @@ void setup() {
   connectWiFi();
   mqttClient.setServer(MQTT_HOST, MQTT_PORT);
   mqttClient.setBufferSize(256);
+  // Keep the sequence counter scoped to a unique device boot session.
+  const uint64_t chipId = ESP.getEfuseMac();
+  const uint32_t bootNonce = esp_random();
+  snprintf(BOOT_ID, sizeof(BOOT_ID), "%08lx-%08lx-%08lx",
+           (unsigned long)(chipId >> 32), (unsigned long)chipId,
+           (unsigned long)bootNonce);
 }
 
 void loop() {
@@ -75,6 +82,7 @@ void loop() {
   StaticJsonDocument<192> document;
   document["device_id"] = DEVICE_ID;
   document["device_type"] = "site_meter";
+  document["boot_id"] = BOOT_ID;
   document["power_kw"] = powerKw;
   document["sequence"] = sequenceNumber++;
 
