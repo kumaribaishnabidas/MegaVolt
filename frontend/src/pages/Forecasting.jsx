@@ -31,12 +31,6 @@ export default function Forecasting() {
     ...(backtest?.actual_kw || []).map((_, i) => `Holdout ${i + 1}`),
     ...(data?.forecast_kw || []).map((_, i) => `Future +${i + 1}`),
   ];
-  const chartSeries = data ? [
-    { label: "Actual holdout", data: [...backtest.actual_kw, ...Array(data.forecast_horizon_slots).fill(null)], color: "#38bdf8" },
-    { label: "Trend estimate / forecast", data: [...(backtest ? Array(backtest.holdout_slots).fill(null) : []), ...data.forecast_kw], color: "#a78bfa" },
-    { label: "Persistence baseline (holdout)", data: [...(backtest?.actual_kw.map(() => data.training_summary.observed_peak_kw * 0 + (backtest.actual_kw.length ? backtest.actual_kw[0] * 0 + 0 : 0)) || []), ...data.persistence_baseline_forecast_kw], color: "#f59e0b" },
-  ] : [];
-
   return <div className="space-y-6">
     <div>
       <p className="eyebrow">PREDICTIVE ENERGY MANAGEMENT</p>
