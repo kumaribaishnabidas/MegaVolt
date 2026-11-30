@@ -10,5 +10,8 @@ This branch hardens bounded ledger verification by checking the selected range's
 - Ledger event emission is not yet established as atomic with every operational mutation.
 - Scope-key authorization and multi-tenant isolation are not yet implemented as a general model.
 
+## Mutation-event coverage (incremental)
+The API middleware now attempts to append a hash-chain event after successful responses for its existing mutation-route allowlist (EVs, site config, load profile, simulation run/optimize and simulation history paths). Metadata records method, path and status only; request payloads are excluded. This is post-response, separate-session, best-effort logging—not atomic with the business transaction. Failures are logged and do not change the API response. The middleware's legacy operational event is committed alongside the chain event in that logging session.
+
 ## Next integration work
-Instrument each relevant mutation transaction with an audit append, test rollback atomicity, add admin-only UI access, and introduce independently retained checkpoints before making stronger integrity claims.
+Move event appends into domain transactions for rollback atomicity, broaden coverage after route inventory, add admin-only UI access, and introduce independently retained checkpoints before making stronger integrity claims.
