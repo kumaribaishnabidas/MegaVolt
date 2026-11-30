@@ -116,7 +116,7 @@ def telemetry_devices(db: Session = Depends(get_db)):
 @app.get("/api/telemetry/readings")
 def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: Session = Depends(get_db)):
     records = db.query(TelemetryReading).order_by(
-        TelemetryReading.measured_at.desc(), TelemetryReading.id.desc()
+        TelemetryReading.received_at.desc(), TelemetryReading.id.desc()
     ).limit(limit).all()
     return [{
         "id": row.id,
