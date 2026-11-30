@@ -62,6 +62,7 @@ def test_load_profile_rejects_non_finite_values(client):
         headers={"Content-Type": "application/json"},
     )
     assert response.status_code == 422
+    assert "input" not in response.json()["detail"][0]
 
 def test_site_configuration_rejects_non_positive_values(client):
     for value in (0, -1):
