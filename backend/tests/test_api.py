@@ -537,3 +537,33 @@ def test_ai_simulation_analysis_returns_not_found_for_missing_run(client, monkey
     response = client.post("/api/assistant/simulation/999999/analysis", json={})
     assert response.status_code == 404
     assert response.json()["detail"] == "Simulation run not found."
+
+
+def test_load_forecast_requires_at_least_twelve_ordered_slots(client):
+    saved = client.post("/api/load-profile", json={"building_load_kw": [10, 12, 11, 13]})
+    assert saved.status_code == 200
+    response = client.get("/api/analytics/load-forecast?horizon=4")
+    assert response.status_code == 422
+    assert "At least 12" in response.json()["detail"]
+
+
+def test_load_forecast_uses_chronological_holdout_and_returns_baseline(client):
+    values = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
+    saved = client.post("/api/load-profile", json={"building_load_kw": values})
+    assert saved.status_code == 200
+    response = client.get("/api/analytics/load-forecast?horizon=3")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["method"] == "linear_trend"
+    assert payload["backtest"]["chronology"] == "train_on_earlier_slots_test_on_final_20_percent"
+    assert payload["training_slots"] == 12
+    assert payload["holdout_slots"] == 4
+    assert len(payload["forecast_kw"]) == 3
+    assert len(payload["persistence_baseline_forecast_kw"]) == 3
+    assert "rmse_kw" in payload["backtest"]["linear_trend"]
+    assert "rmse_kw" in payload["backtest"]["persistence_baseline"]
+
+
+def test_load_forecast_rejects_invalid_horizon(client):
+    response = client.get("/api/analytics/load-forecast?horizon=25")
+    assert response.status_code == 422
