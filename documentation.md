@@ -1899,3 +1899,32 @@ The result is a planned software allocation, not confirmation of physical chargi
 ### 51.4 Verification boundary
 
 Regression tests have been added for fully served and entirely unserved EV allocation summaries, including slot-window boundaries and zero-allocation reporting. Source-level checks can verify the optimizer, test, frontend and documentation changes; the test suite and frontend build must still be executed in a configured environment before deployment.
+
+
+## 52. Multi-EV charging coordination diagnostics — 2026-11-30
+
+### 52.1 Slot-level contention indicators
+
+The optimizer response includes `coordination_analysis`. For each slot, MegaVolt compares the sum of charger nameplate power for EVs inside their availability windows with calculated site headroom (`site_limit_kw - building_load_kw`, floored at zero). Slots where simultaneous rated power exceeds headroom are listed with slot index, building load, headroom, concurrent rated power, excess and overlapping EV IDs.
+
+This is a potential contention indicator. It does not mean all listed EVs would charge at rated power simultaneously, and it does not prove any particular EV caused unmet energy: requests can move across other available slots.
+
+### 52.2 Per-EV unmet-energy diagnostic
+
+For each EV, the analysis compares the charger-rating/availability-window energy maximum, the maximum energy that could fit individually into site headroom across its window, actual unmet energy and overlapping EV requests. It classifies unmet energy as charger/window insufficiency, insufficient individual site headroom, or shared-capacity/priority trade-off. These are explanatory heuristics, not formal infeasibility certificates or proof of causal attribution.
+
+### 52.3 User interface and report
+
+The Simulation page presents potential bottleneck slots, calculated headroom, concurrent rated charger power, excess rated power, overlapping request IDs and per-EV unmet-energy explanations. The printable simulation report includes per-EV diagnostic summaries.
+
+### 52.4 Optimizer methodology preserved
+
+No optimization variable, feasibility constraint, objective coefficient, solver limit or optimization stage was changed. The production method remains:
+1. Minimize priority-weighted unmet energy.
+2. Fix the Stage 1 result and minimize load-sensitive slot cost.
+
+Diagnostics do not add a fairness guarantee or directly minimize global maximum demand.
+
+### 52.5 Safety and verification boundaries
+
+The analysis uses the configured software site ceiling and request-level charger ratings. It is not a transformer, feeder, phase, voltage or protection study; it does not issue charger commands or verify physical energy delivery. Regression tests cover overlapping demand, charger-window insufficiency and site-headroom insufficiency. Source inspection is not a substitute for executing the backend test suite and frontend build.
