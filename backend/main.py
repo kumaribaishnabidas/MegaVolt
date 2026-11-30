@@ -199,6 +199,11 @@ def auth_me(request: Request):
     return {"enabled": True, "user": request.state.identity}
 
 
+@app.get("/api/notifications/status")
+def notifications_status():
+    return notification_status()
+
+
 @app.get("/api/telemetry/status")
 def telemetry_status():
     return dict(mqtt_state)
@@ -412,6 +417,14 @@ def simulate(payload:SimulationRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(record)
         return {**result, "history_id": record.id, "history_created_at": record.created_at.isoformat()}
-    except (ValueError,RuntimeError) as exc:
+    except RuntimeError as exc:
+        db.rollback()
+        send_alert(
+            "MegaVolt simulation could not produce a schedule",
+            "The optimizer could not produce a feasible charging schedule for a submitted simulation. "
+            "Review the scenario constraints and backend logs. No charger command was sent.",
+        )
+        raise HTTPException(422,str(exc)) from exc
+    except ValueError as exc:
         db.rollback()
         raise HTTPException(422,str(exc)) from exc
