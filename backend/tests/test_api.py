@@ -19,6 +19,44 @@ def client():
         yield test_client
     Base.metadata.drop_all(bind=engine)
 
+
+def test_authentication_enforces_viewer_and_operator_permissions(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("MEGAVOLT_ADMIN_USERNAME", "admin-test")
+    monkeypatch.setenv("MEGAVOLT_ADMIN_PASSWORD", "admin-password-test")
+    monkeypatch.setenv("MEGAVOLT_VIEWER_USERNAME", "viewer-test")
+    monkeypatch.setenv("MEGAVOLT_VIEWER_PASSWORD", "viewer-password-test")
+
+    assert client.get("/api/evs").status_code == 401
+    invalid = client.post("/api/auth/login", json={
+        "username": "admin-test", "password": "wrong-password",
+    })
+    assert invalid.status_code == 401
+
+    viewer_login = client.post("/api/auth/login", json={
+        "username": "viewer-test", "password": "viewer-password-test",
+    })
+    assert viewer_login.status_code == 200
+    viewer_token = viewer_login.json()["access_token"]
+    viewer_headers = {"Authorization": f"Bearer {viewer_token}"}
+    assert client.get("/api/evs", headers=viewer_headers).status_code == 200
+    denied = client.post("/api/evs", headers=viewer_headers, json={
+        "name": "VIEWER-CANNOT-CREATE", "battery_capacity_kwh": 40,
+        "max_power_kw": 7.2,
+    })
+    assert denied.status_code == 403
+
+    admin_login = client.post("/api/auth/login", json={
+        "username": "admin-test", "password": "admin-password-test",
+    })
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+    created = client.post("/api/evs", headers=admin_headers, json={
+        "name": "ADMIN-CAN-CREATE", "battery_capacity_kwh": 40,
+        "max_power_kw": 7.2,
+    })
+    assert created.status_code == 201
+
 def test_health_and_database_readiness(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health/ready").json()["database"] == "connected"
