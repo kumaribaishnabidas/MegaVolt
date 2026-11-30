@@ -62,3 +62,18 @@ class TelemetryReading(Base):
     boot_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     sequence: Mapped[int | None] = mapped_column(Integer, nullable=True)
     payload_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class OperationalEvent(Base):
+    """Persistent audit trail for operational alerts and notification delivery."""
+    __tablename__ = "operational_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="recorded", index=True)
+    source: Mapped[str] = mapped_column(String(40), nullable=False, default="system")
+    subject: Mapped[str] = mapped_column(String(180), nullable=False)
+    message: Mapped[str] = mapped_column(String(2000), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
