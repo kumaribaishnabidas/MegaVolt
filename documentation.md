@@ -514,3 +514,11 @@ For future work, read this file first. Treat it as the authoritative project rec
 - Corrected non-finite-value API tests to send raw JSON tokens (`NaN`, `Infinity`, `-Infinity`) so FastAPI/Pydantic receives and rejects them at the request boundary.
 - Replaced deprecated Pydantic `Field(strip_whitespace=True)` extras with `StringConstraints(strip_whitespace=True)` for EV names and request IDs.
 - A fresh CI run is triggered by these commits; record the actual result before closing backend verification.
+
+
+## 18. Safe validation error serialization — 2026-11-30
+
+- The latest backend CI run reached 23 passing tests but exposed a production API defect: when Pydantic rejects NaN or Infinity, its validation error includes the non-finite input value. Starlette's strict JSON response encoder cannot serialize that value, so the expected 422 response became a 500.
+- Added a FastAPI `RequestValidationError` handler that returns only each validation error's location, message, and type. It deliberately omits the raw input and other unsafe context.
+- Strengthened API regression tests to assert that non-finite payloads return a valid 422 JSON response without echoing the invalid input.
+- The correction is committed; a fresh CI run must pass before backend verification can be closed.
