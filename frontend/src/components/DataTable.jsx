@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import LoadingSkeleton from "./LoadingSkeleton";
 
 function alignClass(align) {
   if (align === "right") return "!text-right";
@@ -59,11 +60,7 @@ export default function DataTable({
   }
 
   if (loading) {
-    return (
-      <div className="empty-state" role="status" aria-live="polite">
-        Loading records…
-      </div>
-    );
+    return <LoadingSkeleton variant="table" rows={5} />;
   }
 
   if (error) {

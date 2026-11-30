@@ -1977,11 +1977,52 @@ The initial Blueprint uses Render's free service plans to avoid silently creatin
 AI provider credentials, MQTT broker credentials, Resend email credentials, and Sentry DSNs are intentionally not required for the initial deployment. Add them only when the team has configured the corresponding external services. Never put secrets in Git or frontend `VITE_*` variables.
 
 
-## 55. Operator UX hardening milestone — 2026-12-01
+## 55. SaaS interaction quality — loading, validation and recovery — 2026-12-01
+
+### 55.1 Shared loading skeletons
+
+A reusable React loading-skeleton component now provides table-row and list-row placeholders for EV Management and Simulation History. The placeholders communicate the approximate structure of incoming content while the initial API request is pending. They are accessible as a status region and respect the user's reduced-motion preference.
+
+### 55.2 EV request validation
+
+The EV registration/edit form performs explicit cross-field validation before sending a write request:
+- Departure slot must be greater than arrival slot; departure remains exclusive.
+- Requested energy and battery capacity must be positive.
+- Requested energy cannot exceed the entered battery capacity.
+
+The browser's native required/min/max input constraints remain in place. The backend remains authoritative for API and domain validation.
+
+### 55.3 Recoverable list errors
+
+EV Management and Simulation History expose a retry action when list retrieval fails. The user can retry without navigating away or losing the current page context. Existing destructive-action confirmation dialogs for EV removal and saved-run deletion are retained.
+
+### 55.4 Deliberate UX omissions
+
+Search in EV Management currently filters the already-loaded in-memory EV collection. Debouncing it would add avoidable interaction latency and does not reduce network traffic, so it is not introduced until search becomes server-backed. Optimistic updates are also not used for destructive or persisted operations; the interface waits for API confirmation before presenting success.
+
+### 55.5 Verification boundary
+
+The changes are limited to frontend loading feedback, form validation and retry affordances. They do not change API contracts, database records, simulation behavior or optimizer logic. Frontend build and automated tests must pass before this milestone is considered verified.
+
+
+## 56. Docker Compose configuration correction — 2026-12-01
+
+The root Compose file contained literal escaped newline characters inside the API environment mapping, causing `docker compose config --quiet` to fail before image builds could start. The affected environment entries have been restored as separate YAML mapping lines. No environment variable names, defaults, service topology, ports, or runtime behavior were intentionally changed. The Docker integration workflow must pass on the corrected commit before this configuration is treated as verified.
+
+
+## 57. Keyboard-driven navigation — command palette — 2026-12-01
+
+MegaVolt now provides a command palette for navigating between the existing application sections. Users can open it with `Ctrl+K` (Windows/Linux) or `⌘K` (macOS), search page names and hints, move through results with the arrow keys, open the selected page with Enter, and close with Escape. A visible header control provides the same entry point for pointer and touch users.
+
+The palette reuses the existing navigation registry and page-selection state; it does not create duplicate routes or change authorization rules. The currently selected page is identified in the result list. This is navigation assistance only and does not expose new backend capabilities.
+
+## 58. Operator UX hardening milestone — 2026-12-01
 
 This milestone improves authentication usability, tabular presentation, simulation-history discovery, safe bulk actions, responsive navigation, and removes verified dead frontend code. It does not change the production optimizer, persistence schema, API contracts, authentication hashing, authorization boundaries, or deployment topology.
 
-### 55.1 Login password visibility and authentication UX
+It was integrated with the parallel loading, validation, Compose and command-palette work in sections 55–57. Shared table loading now delegates to the reusable `LoadingSkeleton`, and the desktop navigation, mobile menu and command palette share one page-selection function so choosing a page closes both transient surfaces.
+
+### 58.1 Login password visibility and authentication UX
 
 - Added `frontend/src/components/PasswordField.jsx`, a reusable password input with an independent Show/Hide control.
 - The control is a real `type="button"` with `aria-label` and `aria-pressed`. It changes only the input `type` between `password` and `text`, never changes the entered value, and never submits the form.
@@ -1991,7 +2032,7 @@ This milestone improves authentication usability, tabular presentation, simulati
 - **Registration:** this repository contains no registration/sign-up page and no backend registration endpoint. Authentication is an environment-configured operator login in `backend/app/security.py`. No registration capability, confirm-password field, or account-creation API was invented. `PasswordField` is reusable if a registration form is added later with matching backend support.
 - No password hashing, token signing, token lifetime, role mapping, or authorization rule was changed.
 
-### 55.2 Reusable data table
+### 58.2 Reusable data table
 
 Added `frontend/src/components/DataTable.jsx` and applied it to:
 - the EV Management registered-vehicle list;
@@ -2001,14 +2042,14 @@ Added `frontend/src/components/DataTable.jsx` and applied it to:
 The component provides:
 - a semantic desktop `<table>` with `scope="col"` headings;
 - a card-style mobile presentation with the primary column promoted;
-- loading, empty and error states, with retry for load errors;
+- loading, empty and error states, with retry for load errors; initial loading renders the shared `LoadingSkeleton` (`variant="table"`) instead of duplicate placeholder markup;
 - row rendering and row actions supplied through column definitions;
 - optional selection with select-all, indeterminate state, selected count and clear selection;
 - accessible checkbox labels and consistent spacing/typography through shared `.data-table` styles.
 
 The Benchmark grouped summary remains a dedicated wide research matrix because its 17 columns are intended for side-by-side comparison; converting it to the card pattern would hide that comparative structure. The two-run comparison and reschedule tables keep their purpose-specific layouts.
 
-### 55.3 Simulation History filters and sorting
+### 58.3 Simulation History filters and sorting
 
 The existing `GET /api/simulation/history?limit=100` contract is unchanged. Filtering and sorting are performed client-side on the returned latest 100 records:
 - search by run identifier (`1`, `Run #1`, `#1`), solver status, simulation type, provenance or solver name;
@@ -2019,7 +2060,7 @@ The existing `GET /api/simulation/history?limit=100` contract is unchanged. Filt
 
 The selected-run comparison, saved-run detail charts, AI analysis, reschedule proposal, and single-record delete confirmation remain. Missing metrics sort last rather than being fabricated. Filters apply only to the loaded window; server-side pagination/filtering is deferred.
 
-### 55.4 Safe bulk selection and deletion
+### 58.4 Safe bulk selection and deletion
 
 EV Management and Simulation History now support:
 - per-row selection and select-all over the currently displayed rows;
@@ -2032,7 +2073,7 @@ EV Management and Simulation History now support:
 
 No bulk endpoint, new authorization path, or bypass of existing role checks was added. Bulk deletion is not atomic; a partial failure is reported rather than hidden.
 
-### 55.5 Mobile navigation
+### 58.5 Mobile navigation
 
 The existing desktop navigation data is reused for a mobile disclosure below the `lg` breakpoint:
 - `aria-expanded` and `aria-controls` on the trigger, with the active page shown in the trigger;
@@ -2041,9 +2082,9 @@ The existing desktop navigation data is reused for a mobile disclosure below the
 - long labels truncate, and each mobile item uses a touch-friendly target;
 - the same navigation entries and MegaVolt branding are used on every page; no second navigation model was introduced.
 
-The desktop grid now uses `repeat(auto-fit,minmax(126px,1fr))` so all ten entries remain usable at narrower desktop widths.
+The desktop grid now uses `repeat(auto-fit,minmax(126px,1fr))` so all ten entries remain usable at narrower desktop widths. The same `selectPage` handler is used by the desktop navigation, the mobile menu and the command palette (section 57); choosing a page closes the menu and palette, and mobile selection returns focus to the menu trigger.
 
-### 55.6 Dead-code and duplicate-logic audit
+### 58.6 Dead-code and duplicate-logic audit
 
 The audit searched all frontend source and tests for component, utility and CSS references, and checked that every imported dependency is used.
 
@@ -2054,13 +2095,13 @@ Removed:
 
 No unreferenced frontend component, utility module, test file or dependency was found. No backend endpoint, optimizer code, model or API contract was removed because none could be demonstrated unused without deleting documented functionality. Formatting helpers used by only one or two pages were left local rather than forced into a premature abstraction.
 
-Also repaired `docker-compose.yml`, where the AI and Sentry entries were separated by literal `\n` text instead of YAML newlines. The file now parses as valid YAML with separate `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, and `SENTRY_DSN` keys.
+The `docker-compose.yml` escaped-newline repair made during this milestone is identical to the change documented in section 56 and merged from `origin/main`; the file parses as valid YAML with separate `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, and `SENTRY_DSN` keys.
 
-### 55.7 Verification
+### 58.7 Verification
 
 Frontend (local, Node 24.19.0; npm invoked as `npm.cmd` because the PowerShell npm shim is blocked by execution policy):
 - `npm test`: 18 tests passed, 0 failed. This includes 5 new `simulationHistory` tests covering search, type/status filters, date/performance sorting, missing metrics, and unique filter values.
-- `npm run build`: passed with Vite 6.4.6; final bundle `index-*.js` ≈450 kB (≈141 kB gzip) and CSS ≈28.5 kB (≈6.9 kB gzip).
+- `npm run build`: passed with Vite 6.4.6 after the `origin/main` merge; final bundle `index-*.js` ≈454.8 kB (≈142 kB gzip) and CSS ≈30.6 kB (≈7.3 kB gzip).
 
 Backend (local, Python 3.14.2):
 - `pytest tests/test_security.py tests/test_optimizer.py -q`: 28 passed.
@@ -2075,11 +2116,11 @@ Docker:
 
 No test is reported as passed unless it was actually executed. DB-dependent backend tests and Docker runtime checks are explicitly marked as environment-blocked locally and delegated to CI.
 
-### 55.8 Build reproducibility
+### 58.8 Build reproducibility
 
 `frontend/package-lock.json` is now tracked so dependency resolution is repeatable across local builds and CI. The frontend workflow still uses `npm install`; switching to `npm ci` can be considered after the lockfile has been validated on the CI runner.
 
-### 55.9 Limitations and deferred work
+### 58.9 Limitations and deferred work
 
 - No registration/sign-up flow exists; password visibility and confirm-password support cannot be added without a backend registration contract and product decision.
 - History filtering and sorting are client-side over the latest 100 records; server-side search, pagination and date-range filtering are deferred.

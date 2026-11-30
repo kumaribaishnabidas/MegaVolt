@@ -32,6 +32,7 @@ export default function SimulationHistory() {
   const [bulkSelected, setBulkSelected] = useState([]);
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -46,18 +47,18 @@ export default function SimulationHistory() {
 
   const refresh = useCallback(async () => {
     setBusy(true);
-    setError("");
+    setLoadError("");
     try {
       const records = await api.get("/api/simulation/history?limit=100");
       setRuns(records);
       setSelected((current) => current.filter((id) => records.some((run) => String(run.id) === String(id))).slice(0, 2));
       setBulkSelected((current) => current.filter((id) => records.some((run) => String(run.id) === String(id))));
       setDetail((current) => current && !records.some((run) => String(run.id) === String(current.id)) ? null : current);
-      setLoadError("");
     } catch (err) {
       setLoadError(err.message);
     } finally {
       setBusy(false);
+      setInitialLoading(false);
     }
   }, []);
 
@@ -278,7 +279,7 @@ export default function SimulationHistory() {
         rows={filteredRuns}
         rowKey="id"
         caption="Saved simulation runs"
-        loading={busy}
+        loading={initialLoading}
         error={loadError}
         onRetry={refresh}
         selectable

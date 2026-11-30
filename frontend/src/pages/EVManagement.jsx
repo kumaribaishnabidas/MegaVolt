@@ -53,7 +53,22 @@ export default function EVManagement() {
   }
 
   async function submit(event) {
-    event.preventDefault(); setBusy(true); setMessage(""); setError("");
+    event.preventDefault();
+    const arrival = Number(form.arrival_slot);
+    const departure = Number(form.departure_slot);
+    const battery = Number(form.battery_capacity_kwh);
+    const requested = Number(form.required_energy_kwh);
+    if (!Number.isFinite(arrival) || !Number.isFinite(departure) || arrival < 0 || departure <= arrival) {
+      setError("Departure must be later than arrival. The departure slot is exclusive.");
+      setMessage("");
+      return;
+    }
+    if (!Number.isFinite(battery) || !Number.isFinite(requested) || battery <= 0 || requested <= 0 || requested > battery) {
+      setError("Requested energy must be positive and cannot exceed the EV battery capacity.");
+      setMessage("");
+      return;
+    }
+    setBusy(true); setMessage(""); setError("");
     try {
       const payload = {
         name: form.name.trim(),
