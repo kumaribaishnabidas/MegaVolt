@@ -54,7 +54,7 @@ def test_telemetry_message_rejects_empty_measurements_and_invalid_values():
 
 
 
-def test_telemetry_duplicate_sequence_is_idempotent_within_boot_session():
+def test_telemetry_duplicate_sequence_is_idempotent_within_boot_session(client):
     payload = {
         "device_id": "site-meter-dedupe",
         "device_type": "site_meter",
@@ -75,7 +75,7 @@ def test_telemetry_duplicate_sequence_is_idempotent_within_boot_session():
         assert len(rows) == 1
 
 
-def test_telemetry_sequence_can_restart_with_a_new_boot_id():
+def test_telemetry_sequence_can_restart_with_a_new_boot_id(client):
     base = {
         "device_id": "site-meter-reboot",
         "device_type": "site_meter",
@@ -94,7 +94,7 @@ def test_telemetry_sequence_can_restart_with_a_new_boot_id():
         assert len(rows) == 2
 
 
-def test_telemetry_payload_is_persisted_with_receive_timestamp():
+def test_telemetry_payload_is_persisted_with_receive_timestamp(client):
     with SessionLocal() as db:
         row = persist_telemetry_message(db, {
             "device_id": "site-meter-test",

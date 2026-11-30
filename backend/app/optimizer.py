@@ -171,6 +171,10 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
             "priority": ev.priority,
         }
 
+    coordinated_ev_kw = [
+        sum(schedule_kw[ev.id][slot] for ev in evs) for slot in range(horizon)
+    ]
+
     # Explanatory diagnostics only; no optimizer variables or objectives change.
     bottleneck_slots = []
     for slot, building_kw in enumerate(building_load_kw):
@@ -224,9 +228,6 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         "interpretation_note": "Bottlenecks compare simultaneous charger nameplate power with calculated site headroom. They indicate potential contention, not proof of causation. Per-EV reason codes are diagnostic heuristics, not formal infeasibility certificates.",
     }
 
-    coordinated_ev_kw = [
-        sum(schedule_kw[ev.id][slot] for ev in evs) for slot in range(horizon)
-    ]
     coordinated_load_kw = [
         building_load_kw[slot] + coordinated_ev_kw[slot] for slot in range(horizon)
     ]
