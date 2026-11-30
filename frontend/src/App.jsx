@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, setAuthToken } from "./services/api";
 import Login from "./components/Login";
+import PublicLanding from "./components/PublicLanding";
 import BrandLogo from "./components/BrandLogo";
 import Dashboard from "./pages/Dashboard";
 import EVManagement from "./pages/EVManagement";
@@ -226,6 +227,7 @@ export default function App() {
   const [authRequired, setAuthRequired] = useState(false);
   const [user, setUser] = useState(null);
   const [configError, setConfigError] = useState("");
+  const [entryView, setEntryView] = useState("landing");
 
   useEffect(() => {
     let active = true;
@@ -257,6 +259,8 @@ export default function App() {
 
   if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
   if (configError) return <main className="flex min-h-screen items-center justify-center px-6 text-center text-sm text-rose-200">{configError}</main>;
-  if (authRequired && !user) return <Login onLogin={signIn} />;
-  return <DashboardApp user={authRequired ? user : null} onLogout={signOut} />;
+  if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} onBack={() => setEntryView("landing")} />;
+  if (!authRequired && entryView === "login") return <Login onLogin={signIn} onBack={() => setEntryView("landing")} />;
+  if (!user && entryView === "landing") return <PublicLanding onLogin={() => setEntryView("login")} onExplore={() => setEntryView(authRequired ? "login" : "app")} />;
+  return <DashboardApp user={authRequired ? user : null} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
 }
