@@ -12,6 +12,7 @@ export default function OperationsCenter() {
   const [events, setEvents] = useState([]);
   const [devices, setDevices] = useState([]);
   const [auditEvents, setAuditEvents] = useState([]);
+  const [systemHealth, setSystemHealth] = useState(null);
   const [auditError, setAuditError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -20,14 +21,16 @@ export default function OperationsCenter() {
     setBusy(true);
     setError("");
     try {
-      const [status, history, health] = await Promise.all([
+      const [status, history, health, components] = await Promise.all([
         api.get("/api/notifications/status"),
         api.get("/api/notifications/history?limit=100"),
         api.get("/api/telemetry/devices"),
+        api.get("/api/operations/health"),
       ]);
       setNotifications(status);
       setEvents(history);
       setDevices(health);
+      setSystemHealth(components);
       try {
         setAuditEvents(await api.get("/api/audit/events?limit=100"));
         setAuditError("");
@@ -67,6 +70,25 @@ export default function OperationsCenter() {
         <MetricCard label="Delivery attempts" value={events.length} unit="events" detail={`${delivered} delivered · ${failed} failed`} />
       </div>
 
+
+      <section className="panel space-y-4 p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-semibold text-white">System component health</h3>
+            <p className="muted mt-1">Application health checked at {timestamp(systemHealth?.checked_at)}.</p>
+          </div>
+          <span className={systemHealth?.overall === "operational" ? "rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-200" : "rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200"}>{systemHealth?.overall || "Checking"}</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Object.entries(systemHealth?.components || {}).map(([name, status]) => (
+            <div key={name} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/30 px-3 py-3">
+              <span className="text-sm capitalize text-slate-300">{name.replaceAll("_", " ")}</span>
+              <span className={["healthy", "connected", "configured"].includes(status) ? "text-xs font-semibold text-emerald-300" : status === "disabled" || status === "not_configured" ? "text-xs font-semibold text-slate-400" : "text-xs font-semibold text-amber-300"}>{status.replaceAll("_", " ")}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-xs leading-5 text-slate-500">Optional integrations marked not configured are not failures. MQTT marked disconnected is a warning only when MQTT has been enabled. This is application-level monitoring, not infrastructure or electrical safety monitoring.</p>
+      </section>
       <section className="panel space-y-4 p-5 md:p-6">
         <div>
           <h3 className="font-semibold text-white">Notification service</h3>
