@@ -103,3 +103,27 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
   filter: drop-shadow(0 5px 16px rgba(14, 165, 233, .16));
 }
 .megavolt-logo-compact { max-width: 150px; }
+
+
+/* Floating MegaVolt AI assistant */
+.ai-assistant-root { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.ai-assistant-launcher { display:flex; align-items:center; gap:9px; border:1px solid rgba(103,232,249,.35); border-radius:999px; background:linear-gradient(130deg,#0e7490,#0c4a6e); color:#ecfeff; padding:12px 18px; font-size:13px; font-weight:800; box-shadow:0 12px 38px rgba(8,145,178,.28); }
+.ai-assistant-launcher span:first-child { font-size:18px; }
+.ai-assistant-panel { display:flex; width:min(410px,calc(100vw - 28px)); height:min(620px,calc(100dvh - 110px)); flex-direction:column; overflow:hidden; border:1px solid rgba(103,232,249,.22); border-radius:20px; background:#081626; box-shadow:0 25px 90px rgba(0,0,0,.55); }
+.ai-assistant-header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(148,163,184,.15); background:linear-gradient(120deg,rgba(8,145,178,.2),rgba(15,23,42,.4)); padding:16px 18px; }
+.ai-assistant-close { width:32px; height:32px; border-radius:9px; color:#cbd5e1; font-size:23px; line-height:1; }
+.ai-assistant-close:hover { background:rgba(255,255,255,.08); color:white; }
+.ai-assistant-messages { display:flex; flex:1; flex-direction:column; gap:13px; overflow-y:auto; padding:16px; }
+.ai-message-row { display:flex; justify-content:flex-start; }
+.ai-message-row-user { justify-content:flex-end; }
+.ai-message { max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:14px; padding:11px 13px; font-size:13px; line-height:1.6; }
+.ai-message-assistant { border:1px solid rgba(148,163,184,.14); background:#102238; color:#dbeafe; }
+.ai-message-user { border:1px solid rgba(34,211,238,.18); background:rgba(8,145,178,.2); color:#ecfeff; }
+.ai-prompt { display:block; width:100%; border:1px solid rgba(103,232,249,.15); border-radius:10px; background:rgba(8,47,73,.28); padding:9px 11px; color:#bae6fd; text-align:left; font-size:12px; line-height:1.45; }
+.ai-prompt:hover { border-color:rgba(103,232,249,.4); background:rgba(8,47,73,.55); }
+.ai-assistant-composer { display:flex; align-items:flex-end; gap:8px; border-top:1px solid rgba(148,163,184,.15); padding:12px; }
+.ai-assistant-composer textarea { min-width:0; flex:1; resize:none; border:1px solid #334155; border-radius:11px; background:#0b1c2e; padding:10px 11px; color:#f8fafc; font-size:13px; outline:none; }
+.ai-assistant-composer textarea:focus { border-color:#22d3ee; }
+.ai-assistant-composer button { border-radius:10px; background:#22d3ee; padding:10px 13px; color:#082032; font-size:12px; font-weight:800; }
+.ai-assistant-composer button:disabled { cursor:not-allowed; opacity:.4; }
+@media (max-width:480px) { .ai-assistant-root { right:12px; bottom:12px; } .ai-assistant-panel { height:min(70dvh,600px); } }
