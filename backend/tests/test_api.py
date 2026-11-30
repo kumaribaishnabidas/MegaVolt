@@ -42,8 +42,12 @@ def test_demo_scenario_can_be_optimized(client):
     scenario=client.get("/api/demo/scenario").json()
     response=client.post("/api/simulation/run",json=scenario)
     assert response.status_code == 200
-    assert response.json()["solver"] == "Google OR-Tools CP-SAT"
-    assert response.json()["metrics"]["coordinated_peak_kw"] <= scenario["site_limit_kw"] + 1e-6
+    result = response.json()
+    assert result["solver"] == "Google OR-Tools CP-SAT"
+    assert result["status"] in {"OPTIMAL", "FEASIBLE"}
+    assert result["metrics"]["coordinated_peak_kw"] <= scenario["site_limit_kw"] + 1e-6
+    assert result["metrics"]["total_energy_requested_kwh"] == pytest.approx(128)
+    assert result["metrics"]["total_energy_delivered_kwh"] + result["metrics"]["total_energy_unmet_kwh"] == pytest.approx(128)
 
 def test_simulation_rejects_unsupported_slot_duration(client):
     response = client.post("/api/simulation/run", json={
