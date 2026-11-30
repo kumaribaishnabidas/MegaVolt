@@ -78,6 +78,7 @@ export default function ScenarioLab() {
         const result = await api.post("/api/simulation/run", {
           ...scenario,
           site_limit_kw: limit,
+          data_provenance: source === "demo" ? "synthetic_demo" : "user_supplied_unverified",
         });
         next.push({ limit, result });
         setResults([...next]);
