@@ -53,6 +53,7 @@ class TelemetryReading(Base):
     device_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     device_type: Mapped[str] = mapped_column(String(20), nullable=False)
     measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
     power_kw: Mapped[float | None] = mapped_column(Float, nullable=True)
     energy_kwh: Mapped[float | None] = mapped_column(Float, nullable=True)
     voltage_v: Mapped[float | None] = mapped_column(Float, nullable=True)
