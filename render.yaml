@@ -8,8 +8,9 @@ services:
     runtime: docker
     region: singapore
     plan: free
-    dockerContext: ./backend
-    dockerfilePath: ./backend/Dockerfile
+    rootDir: backend
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health/ready
     autoDeployTrigger: commit
     envVars:
@@ -43,7 +44,6 @@ services:
   - type: web
     name: megavolt-web
     runtime: static
-    region: singapore
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
     rootDir: frontend
