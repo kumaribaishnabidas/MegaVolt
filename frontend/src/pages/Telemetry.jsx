@@ -74,9 +74,9 @@ export default function Telemetry() {
         {readings.length === 0 ? <div className="empty-state">No telemetry readings have been stored. This is expected while MQTT is disabled or no valid device messages have arrived.</div> : (
           <div className="overflow-x-auto">
             <table className="data-table w-full text-sm">
-              <thead><tr><th>Received / measured</th><th>Device</th><th>Type</th><th>Power (kW)</th><th>Energy (kWh)</th><th>Voltage (V)</th><th>Current (A)</th><th>Charger state</th><th>Boot session</th><th>Sequence</th></tr></thead>
+              <thead><tr><th>Measured at</th><th>Received at</th><th>Device</th><th>Type</th><th>Power (kW)</th><th>Energy (kWh)</th><th>Voltage (V)</th><th>Current (A)</th><th>Charger state</th><th>Boot session</th><th>Sequence</th></tr></thead>
               <tbody>{readings.map((reading) => <tr key={reading.id}>
-                <td>{new Date(reading.measured_at).toLocaleString()}</td><td>{reading.device_id}</td><td>{reading.device_type}</td>
+                <td>{new Date(reading.measured_at).toLocaleString()}</td><td>{new Date(reading.received_at).toLocaleString()}</td><td>{reading.device_id}</td><td>{reading.device_type}</td>
                 <td>{number(reading.power_kw)}</td><td>{number(reading.energy_kwh)}</td><td>{number(reading.voltage_v)}</td><td>{number(reading.current_a)}</td><td>{reading.charger_state || "—"}</td><td className="font-mono text-xs">{reading.boot_id || "—"}</td><td>{reading.sequence ?? "—"}</td>
               </tr>)}</tbody>
             </table>
