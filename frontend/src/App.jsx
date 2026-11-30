@@ -17,17 +17,17 @@ import Forecasting from "./pages/Forecasting";
 import AnomalyCenter from "./pages/AnomalyCenter";
 
 const navigation = [
-  { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
-  { id: "evs", label: "EV fleet", icon: "▣", hint: "Vehicles & requests" },
-  { id: "load", label: "Load profile", icon: "⌁", hint: "Building demand" },
-  { id: "forecast", label: "Forecasting", icon: "↗", hint: "Predictive demand" },
-  { id: "simulation", label: "Simulation", icon: "⏵", hint: "Run optimizer" },
-  { id: "history", label: "History", icon: "◷", hint: "Saved runs" },
-  { id: "scenario-lab", label: "Scenario lab", icon: "⌘", hint: "Sensitivity study" },
-  { id: "benchmark", label: "Benchmark", icon: "▤", hint: "Research analysis" },
-  { id: "telemetry", label: "Telemetry", icon: "⌁", hint: "MQTT readings" },
-  { id: "anomalies", label: "Anomaly review", icon: "⚑", hint: "Explainable telemetry checks" },
-  { id: "operations", label: "Operations", icon: "◉", hint: "System monitoring" },
+  { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing" },
+  { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge" },
+  { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day" },
+  { id: "forecast", label: "Load forecast", icon: "↗", hint: "What demand may look like" },
+  { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule" },
+  { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans" },
+  { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things" },
+  { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods" },
+  { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data" },
+  { id: "anomalies", label: "Anomaly review", icon: "⚑", hint: "Readings that may need a look" },
+  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health" },
 ];
 
 function DashboardApp({ user, onLogout }) {
@@ -110,15 +110,16 @@ function DashboardApp({ user, onLogout }) {
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <BrandLogo className="h-16 w-auto sm:h-20" />
+            <span className="brand-wordmark">MegaVolt</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-slate-200">EV Charging Load Coordination</p>
-              <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering</p>
+              <p className="text-sm font-semibold text-slate-200">EV charging, planned around the whole site</p>
+              <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering project</p>
             </div>
             <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <><span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span><button type="button" onClick={onLogout} className="ml-1 text-slate-400 hover:text-white">Sign out</button></>}</div>
             <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" aria-label="Open command palette">⌘K <span className="hidden sm:inline">Quick navigation</span></button>
-            <span className="environment-pill"><span className="status-dot" /> SOFTWARE PROTOTYPE</span>
+            <span className="environment-pill"><span className="status-dot" /> Project prototype</span>
           </div>
         </div>
       </header>
@@ -211,12 +212,12 @@ function DashboardApp({ user, onLogout }) {
           {active === "operations" && <OperationsCenter />}
         </div>
 
-        <AIAssistant />
+        <AIAssistant memoryKey={user?.username || "demo"} />
 
         <footer className="mt-12 border-t border-white/10 py-6">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-            <span>MegaVolt · React.js · FastAPI · PostgreSQL · Google OR-Tools</span>
-            <span>Scheduling support only · No physical charger control</span>
+            <span>Made to explore EV charging and building demand.</span>
+            <span>Schedules are for planning; they don’t operate chargers.</span>
           </div>
         </footer>
       </div>
@@ -228,6 +229,7 @@ function DashboardApp({ user, onLogout }) {
 export default function App() {
   const [checking, setChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
+  const [googleAuth, setGoogleAuth] = useState({ enabled: false, clientId: null });
   const [user, setUser] = useState(null);
   const [configError, setConfigError] = useState("");
   const [entryView, setEntryView] = useState("landing");
@@ -241,6 +243,7 @@ export default function App() {
     api.get("/api/auth/config").then(async (config) => {
       if (!active) return;
       setAuthRequired(Boolean(config.enabled));
+      setGoogleAuth({ enabled: Boolean(config.google_enabled), clientId: config.google_client_id || null });
       if (!config.enabled) {
         setAuthToken(null);
         return;
@@ -280,10 +283,23 @@ export default function App() {
     setUser(result.user);
   }
 
+  async function signInWithGoogle(credential, rememberMe) {
+    const result = await api.post("/api/auth/google", { credential });
+    if (!result?.access_token || !result.user) {
+      throw new Error("Google sign-in couldn’t finish. Please try again.");
+    }
+    setAuthToken(result.access_token, {
+      remember: rememberMe,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
+    setUser(result.user);
+  }
+
   if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
   if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
-  if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} onBack={() => setEntryView("landing")} />;
-  if (!authRequired && entryView === "login") return <Login onLogin={signIn} onBack={() => setEntryView("landing")} />;
+  if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
+  if (!authRequired && entryView === "login") return <Login onLogin={signIn} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
   if (!user && entryView === "landing") return <><PublicLanding onLogin={() => setEntryView("login")} onExplore={() => setEntryView(authRequired ? "login" : "app")} /><AIAssistant requiresAuth={authRequired} onSignIn={() => setEntryView("login")} /></>;
   return <DashboardApp user={authRequired ? user : null} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
 }

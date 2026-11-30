@@ -2,20 +2,43 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 
 const starterPrompts = [
-  "Explain how MegaVolt optimizes EV charging.",
-  "What does the latest simulation tell us?",
-  "Explain telemetry freshness and device health.",
+  "How did this charging plan come together?",
+  "What should I notice in the latest run?",
+  "What do these device readings mean?",
 ];
 
-export default function AIAssistant({ requiresAuth = false, onSignIn }) {
+function loadConversation(key) {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(key) || "[]");
+    if (!Array.isArray(stored)) return [];
+    return stored.filter((item) =>
+      item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
+    ).slice(-12);
+  } catch {
+    return [];
+  }
+}
+
+export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey = "public" }) {
+  const conversationKey = `megavolt.assistant.chat.${encodeURIComponent(memoryKey)}`;
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState(false);
-  const [statusMessage, setStatusMessage] = useState("Checking AI assistant configuration…");
-  const [messages, setMessages] = useState([]);
+  const [statusMessage, setStatusMessage] = useState("Checking whether the assistant is ready...");
+  const [messages, setMessages] = useState(() => loadConversation(conversationKey));
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      if (messages.length) window.sessionStorage.setItem(conversationKey, JSON.stringify(messages.slice(-12)));
+      else window.sessionStorage.removeItem(conversationKey);
+    } catch {
+      // Chat still works if browser storage is unavailable.
+    }
+  }, [conversationKey, messages]);
 
   useEffect(() => {
     if (requiresAuth) return undefined;
@@ -62,15 +85,16 @@ export default function AIAssistant({ requiresAuth = false, onSignIn }) {
           <header className="ai-assistant-header">
             <div>
               <p className="text-sm font-bold text-white">MegaVolt Assistant</p>
-              <p className="mt-1 text-xs text-cyan-100/70">Project-aware technical support</p>
+              <p className="mt-1 text-xs text-cyan-100/70">A hand with plans and results</p>
             </div>
+            {messages.length > 0 && <button type="button" className="ai-assistant-clear" onClick={() => setMessages([])}>Clear chat</button>}
             <button type="button" className="ai-assistant-close" onClick={() => setOpen(false)} aria-label="Close assistant">×</button>
           </header>
           <div className="ai-assistant-messages" ref={scrollRef} aria-live="polite">
             {messages.length === 0 && (
               <div className="space-y-3">
                 <div className="ai-message ai-message-assistant">
-                  I can explain MegaVolt's architecture, charging optimizer, simulation results, telemetry and operations. I can answer questions using a read-only snapshot of the current project data.
+                  Ask me how a charging plan was built or what a chart means. I can explain saved project results, but I can’t change a schedule or operate equipment.
                 </div>
                 {requiresAuth ? <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm leading-6 text-cyan-50"><p>Sign in to use project-aware AI support.</p><button type="button" className="ai-prompt mt-3" onClick={onSignIn}>Sign in to chat</button></div> : available ? <div className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Try asking</p>
@@ -83,14 +107,14 @@ export default function AIAssistant({ requiresAuth = false, onSignIn }) {
                 <div className={item.role === "user" ? "ai-message ai-message-user" : "ai-message ai-message-assistant"}>{item.content}</div>
               </div>
             ))}
-            {busy && <div className="ai-message ai-message-assistant">Thinking…</div>}
+            {busy && <div className="ai-message ai-message-assistant">I’m checking the saved results...</div>}
             {error && <div className="rounded-lg border border-rose-300/20 bg-rose-300/5 p-3 text-xs text-rose-200">{error}</div>}
           </div>
           <form className="ai-assistant-composer" onSubmit={submit}>
             <textarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder={available ? "Ask about MegaVolt…" : "AI assistant is not configured"}
+              placeholder={available ? "Ask a question about the project..." : "The assistant isn’t available right now"}
               rows={2}
               maxLength={2000}
               disabled={!available || busy}
@@ -98,11 +122,11 @@ export default function AIAssistant({ requiresAuth = false, onSignIn }) {
             />
             <button type="submit" disabled={!available || busy || !draft.trim()} aria-label="Send message">Send</button>
           </form>
-          <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">AI can make mistakes. Responses are advisory; no schedules or hardware controls are changed. Do not enter passwords or confidential personal data.</p>
+          <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">Your recent chat stays in this tab until you close it. Clear it any time. AI can make mistakes; it won’t change schedules or operate equipment. Don’t enter passwords or private details.</p>
         </section>
       )}
       <button type="button" className="ai-assistant-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? "Close MegaVolt AI assistant" : "Open MegaVolt AI assistant"}>
-        <span aria-hidden="true">✦</span><span>{open ? "Close" : "Ask AI"}</span>
+        <span aria-hidden="true">✦</span><span>{open ? "Close" : "Ask MegaVolt"}</span>
       </button>
     </div>
   );

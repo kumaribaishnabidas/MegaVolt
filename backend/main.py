@@ -21,7 +21,7 @@ from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
-from app.security import auth_enabled, authenticate, has_role, issue_token, verify_token
+from app.security import auth_enabled, authenticate, authenticate_google_credential, google_auth_enabled, has_role, issue_token, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
@@ -81,7 +81,7 @@ app.include_router(audit_router)
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
-    public_paths = {"/api/auth/config", "/api/auth/login"}
+    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/google"}
     if request.method == "OPTIONS" or not path.startswith("/api/"):
         return await call_next(request)
 
@@ -308,13 +308,20 @@ async def assistant_chat(payload: AssistantChatRequest, db: Session = Depends(ge
 
 @app.get("/api/auth/config")
 def auth_config():
-    return {"enabled": auth_enabled(), "token_ttl_seconds": 8 * 60 * 60}
+    return {
+        "enabled": auth_enabled(),
+        "google_enabled": auth_enabled() and google_auth_enabled(),
+        "google_client_id": os.getenv("MEGAVOLT_GOOGLE_CLIENT_ID", "").strip() if auth_enabled() and google_auth_enabled() else None,
+        "token_ttl_seconds": 8 * 60 * 60,
+    }
 
 
 @app.post("/api/auth/login")
 def auth_login(payload: dict = Body(...)):
     if not auth_enabled():
         return {"enabled": False}
+    if google_auth_enabled():
+        raise HTTPException(403, "This site uses Google sign-in. Choose Continue with Google.")
     username = payload.get("username")
     password = payload.get("password")
     if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
@@ -328,6 +335,27 @@ def auth_login(payload: dict = Body(...)):
         token = issue_token(identity)
     except RuntimeError as exc:
         raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
+    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+
+
+@app.post("/api/auth/google")
+def auth_google(payload: dict = Body(...)):
+    if not auth_enabled():
+        return {"enabled": False}
+    if not google_auth_enabled():
+        raise HTTPException(503, "Google sign-in is not configured yet. Contact the project administrator.")
+    try:
+        identity = authenticate_google_credential(payload.get("credential"))
+        token = issue_token(identity)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, "Google sign-in is not configured correctly on the server.") from exc
+    except Exception as exc:
+        logger.warning("Google sign-in verification could not complete.")
+        raise HTTPException(502, "Google sign-in is temporarily unavailable. Please try again.") from exc
     return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
 
 

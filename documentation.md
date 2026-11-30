@@ -1552,10 +1552,11 @@ MegaVolt now includes an optional, environment-configured sign-in boundary for i
 ### 43.1 Authentication model
 
 - `MEGAVOLT_AUTH_ENABLED` controls the feature. It defaults to `false` to preserve the existing local demonstration workflow. Authentication is bypassed while it is false; this mode must not be treated as production access control.
-- When enabled, credentials are configured through environment variables for one bootstrap administrator, one operator and one viewer. Configure only the accounts needed by the deployment.
+- When enabled, the deployment can use its configured project accounts or Google accounts approved for the admin, operator or viewer role. Configure only the accounts needed by the deployment.
 - The backend issues an HMAC-SHA256 signed bearer token with an eight-hour expiry. `MEGAVOLT_AUTH_SECRET` must contain at least 32 characters and must be a deployment secret.
-- Passwords are compared against deployment-provided credentials; no password is stored in PostgreSQL. This initial implementation is intended for a small, controlled deployment and does not provide self-service registration, account recovery, multi-factor authentication, persistent user management or Google OAuth.
-- Tokens are held in frontend application memory and are not written to localStorage/sessionStorage. A browser refresh therefore requires signing in again. Sign out clears the browser's in-memory token; because tokens are stateless, a copied token remains valid until its expiry.
+- Passwords are compared against deployment-provided credentials; no password is stored in PostgreSQL. Self-service registration and account recovery are not enabled.
+- Optional Google Identity Services sign-in verifies the ID token on the backend against `MEGAVOLT_GOOGLE_CLIENT_ID`, requires a verified email, then assigns a role only when that email appears in a server-side allowlist. When Google sign-in is configured, password sign-in is disabled.
+- Session tokens stay in frontend memory by default. If the user chooses Remember me, the browser stores the signed session token and role for up to eight hours; it never stores the Google or project password. Sign out clears the remembered session. Because tokens are stateless, a copied token remains valid until expiry.
 
 ### 43.2 Roles and permissions
 
@@ -1569,8 +1570,9 @@ The FastAPI middleware enforces the minimum role for every `/api/` route: GET/HE
 
 ### 43.3 API endpoints
 
-- `GET /api/auth/config` — reports whether authentication is enabled and the token lifetime.
+- `GET /api/auth/config` — reports whether authentication is enabled, whether Google sign-in is ready, the public Google client ID, and the token lifetime.
 - `POST /api/auth/login` — accepts `username` and `password`; returns a bearer token and assigned role.
+- `POST /api/auth/google` — accepts a Google Identity Services credential; the backend verifies its signature, audience, and approved email before issuing a bearer token.
 - `GET /api/auth/me` — returns the authenticated identity and role.
 - All other `/api/` endpoints are protected when authentication is enabled.
 
@@ -1581,6 +1583,7 @@ The frontend displays a sign-in screen, role indicator and sign-out control. Vie
 For Docker Compose, copy the root `.env.example` to `.env`, replace the example values, and keep `.env` untracked. Compose reads the project-root `.env` automatically. Set at least the following before enabling authentication:
 - `MEGAVOLT_AUTH_ENABLED=true`
 - `MEGAVOLT_AUTH_SECRET` — generate a cryptographically random secret of at least 32 characters.
+- Optional Google sign-in requires `MEGAVOLT_GOOGLE_CLIENT_ID` plus one or more comma-separated account lists: `MEGAVOLT_GOOGLE_ADMIN_EMAILS`, `MEGAVOLT_GOOGLE_OPERATOR_EMAILS`, and `MEGAVOLT_GOOGLE_VIEWER_EMAILS`. Configure the deployed site's exact HTTPS origin as an authorized JavaScript origin in Google Cloud. Keep role lists private and add only approved accounts.
 - `MEGAVOLT_ADMIN_USERNAME` and `MEGAVOLT_ADMIN_PASSWORD`
 - Optional `MEGAVOLT_OPERATOR_USERNAME` / `MEGAVOLT_OPERATOR_PASSWORD`
 - Optional `MEGAVOLT_VIEWER_USERNAME` / `MEGAVOLT_VIEWER_PASSWORD`

@@ -13,10 +13,53 @@ import time
 ROLES = {"viewer", "operator", "admin"}
 ROLE_LEVEL = {"viewer": 0, "operator": 1, "admin": 2}
 TOKEN_TTL_SECONDS = 8 * 60 * 60
+GOOGLE_ROLE_ENV = {
+    "admin": "MEGAVOLT_GOOGLE_ADMIN_EMAILS",
+    "operator": "MEGAVOLT_GOOGLE_OPERATOR_EMAILS",
+    "viewer": "MEGAVOLT_GOOGLE_VIEWER_EMAILS",
+}
 
 
 def auth_enabled() -> bool:
     return os.getenv("MEGAVOLT_AUTH_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def google_auth_enabled() -> bool:
+    has_client_id = bool(os.getenv("MEGAVOLT_GOOGLE_CLIENT_ID", "").strip())
+    has_allowed_account = any(
+        email.strip()
+        for setting in GOOGLE_ROLE_ENV.values()
+        for email in os.getenv(setting, "").split(",")
+    )
+    return has_client_id and has_allowed_account
+
+
+def authenticate_google_credential(credential: str) -> dict:
+    client_id = os.getenv("MEGAVOLT_GOOGLE_CLIENT_ID", "").strip()
+    if not client_id or not any(os.getenv(setting, "").strip() for setting in GOOGLE_ROLE_ENV.values()):
+        raise RuntimeError("Google sign-in is not configured on this server.")
+    if not isinstance(credential, str) or not credential or len(credential) > 10000:
+        raise ValueError("Google did not return a valid sign-in credential.")
+
+    from google.auth.transport.requests import Request as GoogleRequest
+    from google.oauth2 import id_token
+
+    claims = id_token.verify_oauth2_token(credential, GoogleRequest(), client_id)
+    email_claim = claims.get("email")
+    email = email_claim.strip().lower() if isinstance(email_claim, str) else ""
+    if not email or claims.get("email_verified") is not True:
+        raise ValueError("Use a Google account with a verified email address.")
+
+    for role, setting in GOOGLE_ROLE_ENV.items():
+        allowed = {
+            item.strip().lower()
+            for item in os.getenv(setting, "").split(",")
+            if item.strip()
+        }
+        if email in allowed:
+            return {"username": email, "role": role}
+
+    raise PermissionError("This Google account hasn’t been approved for MegaVolt yet. Ask the project administrator for access.")
 
 
 def _b64encode(value: bytes) -> str:

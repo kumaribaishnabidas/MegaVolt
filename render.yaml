@@ -26,6 +26,14 @@ services:
         value: megavolt-admin
       - key: MEGAVOLT_ADMIN_PASSWORD
         sync: false
+      - key: MEGAVOLT_GOOGLE_CLIENT_ID
+        sync: false
+      - key: MEGAVOLT_GOOGLE_ADMIN_EMAILS
+        sync: false
+      - key: MEGAVOLT_GOOGLE_OPERATOR_EMAILS
+        sync: false
+      - key: MEGAVOLT_GOOGLE_VIEWER_EMAILS
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
         value: https://megavolt-web.onrender.com,https://megavolt-chhatralekha.vercel.app
       - key: SENTRY_ENVIRONMENT
