@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import csv
 import random
+import statistics
 import sys
+from collections import defaultdict
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -152,6 +154,60 @@ def run_benchmarks(
                     )
                     row_count += 1
 
+    # Group repeated trials without discarding the raw scenario-level CSV.
+    grouped = defaultdict(list)
+    with output_path.open(newline="", encoding="utf-8") as csv_file:
+        for row in csv.DictReader(csv_file):
+            grouped[(int(row["fleet_size"]), float(row["site_limit_kw"]))].append(row)
+
+    summary_path = output_path.with_name(output_path.stem + "-summary.csv")
+    summary_columns = [
+        "data_class", "fleet_size", "site_limit_kw", "trial_count",
+        "production_optimal_trials", "minimax_optimal_trials",
+        "mean_production_peak_kw", "production_peak_stddev_kw",
+        "mean_minimax_peak_kw", "minimax_peak_stddev_kw",
+        "mean_minimax_minus_production_peak_kw",
+        "mean_production_energy_delivered_kwh", "mean_minimax_energy_delivered_kwh",
+        "mean_production_energy_unmet_kwh", "mean_minimax_energy_unmet_kwh",
+        "mean_production_runtime_seconds", "production_runtime_stddev_seconds",
+        "mean_minimax_runtime_seconds", "minimax_runtime_stddev_seconds",
+    ]
+    with summary_path.open("w", newline="", encoding="utf-8") as summary_file:
+        writer = csv.DictWriter(summary_file, fieldnames=summary_columns)
+        writer.writeheader()
+        for (fleet_size, site_limit_kw), trials in sorted(grouped.items()):
+            def values(field):
+                return [float(item[field]) for item in trials]
+
+            def mean(field):
+                return statistics.mean(values(field))
+
+            def stddev(field):
+                samples = values(field)
+                return statistics.stdev(samples) if len(samples) > 1 else 0.0
+
+            writer.writerow({
+                "data_class": "deterministic_synthetic",
+                "fleet_size": fleet_size,
+                "site_limit_kw": site_limit_kw,
+                "trial_count": len(trials),
+                "production_optimal_trials": sum(item["production_status"] == "OPTIMAL" for item in trials),
+                "minimax_optimal_trials": sum(item["minimax_status"] == "OPTIMAL" for item in trials),
+                "mean_production_peak_kw": round(mean("production_peak_kw"), 4),
+                "production_peak_stddev_kw": round(stddev("production_peak_kw"), 4),
+                "mean_minimax_peak_kw": round(mean("minimax_peak_kw"), 4),
+                "minimax_peak_stddev_kw": round(stddev("minimax_peak_kw"), 4),
+                "mean_minimax_minus_production_peak_kw": round(mean("minimax_minus_production_peak_kw"), 4),
+                "mean_production_energy_delivered_kwh": round(mean("production_energy_delivered_kwh"), 4),
+                "mean_minimax_energy_delivered_kwh": round(mean("minimax_energy_delivered_kwh"), 4),
+                "mean_production_energy_unmet_kwh": round(mean("production_energy_unmet_kwh"), 4),
+                "mean_minimax_energy_unmet_kwh": round(mean("minimax_energy_unmet_kwh"), 4),
+                "mean_production_runtime_seconds": round(mean("production_runtime_seconds"), 6),
+                "production_runtime_stddev_seconds": round(stddev("production_runtime_seconds"), 6),
+                "mean_minimax_runtime_seconds": round(mean("minimax_runtime_seconds"), 6),
+                "minimax_runtime_stddev_seconds": round(stddev("minimax_runtime_seconds"), 6),
+            })
+
     return row_count
 
 
@@ -191,7 +247,9 @@ def main():
         args.repeats,
         args.output,
     )
+    summary_path = args.output.with_name(args.output.stem + "-summary.csv")
     print(f"Wrote {rows} synthetic benchmark trials to {args.output}")
+    print(f"Wrote grouped summary to {summary_path}")
     print("Review solver statuses before interpreting objective or runtime comparisons.")
     print("These results are not measured site data or evidence of field performance.")
 
