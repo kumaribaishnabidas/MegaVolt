@@ -29,6 +29,7 @@ This is an endpoint inventory derived from route decorators in the inspected `ba
 - `GET /api/analytics/load-profile`
 - `GET /api/analytics/load-forecast`
 - `POST /api/assistant/simulation/{run_id}/analysis`
+- `POST /api/energy/scenario` — software-only profile-balance calculation with PV and signed storage profile inputs.
 
 ## Telemetry and operations
 - `GET /api/telemetry/status`
@@ -48,4 +49,5 @@ This is an endpoint inventory derived from route decorators in the inspected `ba
 - Use the generated OpenAPI schema as the authoritative contract for fields.
 - Authentication and role requirements are configuration dependent and must be tested.
 - Telemetry ingestion is receive-only.
+- The energy scenario API is profile accounting only; it does not simulate electrical dynamics or control equipment.
 - Do not use this inventory to infer charger-control endpoints; none are listed.
