@@ -121,3 +121,52 @@ def test_minimax_benchmark_preserves_energy_objective_and_site_capacity():
             if slot < request.arrival_slot or slot >= request.departure_slot
         )
         assert all(power <= request.max_power_kw + 1e-9 for power in schedule)
+
+
+
+@pytest.mark.parametrize(
+    "site_limit,building,requests",
+    [
+        (
+            6,
+            [1, 4, 1],
+            [ev(identifier="EV-FLAT", arrival=0, departure=3, energy=4, power=2)],
+        ),
+        (
+            5,
+            [2, 3, 1, 2],
+            [
+                ev(identifier="EV-M1", arrival=0, departure=4, energy=3, power=2),
+                ev(identifier="EV-M2", arrival=1, departure=4, energy=2, power=1),
+            ],
+        ),
+        (
+            3,
+            [1, 2, 1],
+            [
+                ev(identifier="EV-N1", arrival=0, departure=2, energy=2, power=2),
+                ev(identifier="EV-N2", arrival=1, departure=3, energy=1, power=1),
+            ],
+        ),
+    ],
+    ids=["evening-load-peak", "mixed-fleet", "restricted-windows"],
+)
+def test_minimax_scenarios_do_not_worsen_peak_for_same_energy_outcome(
+    site_limit, building, requests
+):
+    current = optimize_schedule(site_limit, 60, building, requests)
+    minimax = optimize_schedule_minimax_benchmark(
+        site_limit, 60, building, requests
+    )
+
+    assert minimax["status"] == "OPTIMAL"
+    assert minimax["total_energy_delivered_kwh"] == pytest.approx(
+        current["metrics"]["total_energy_delivered_kwh"]
+    )
+    assert minimax["total_energy_unmet_kwh"] == pytest.approx(
+        current["metrics"]["total_energy_unmet_kwh"]
+    )
+    assert minimax["coordinated_peak_kw"] <= (
+        current["metrics"]["coordinated_peak_kw"] + 1e-9
+    )
+    assert max(minimax["coordinated_total_load_kw"]) <= site_limit + 1e-6
