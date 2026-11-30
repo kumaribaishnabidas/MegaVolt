@@ -553,7 +553,7 @@ For future work, read this file first. Treat it as the authoritative project rec
 - EV names are checked for duplicates before insertion.
 - Added `GET /api/simulation/registered-scenario`, which assembles the saved EV requests, saved building load profile, and persisted site capacity into a scheduler-compatible request.
 - The registered-scenario endpoint reports clear conflicts when EV records or a load profile are missing, duplicate EV names exist, or EV availability does not fit the saved profile horizon.
-- Saved profile values are currently interpreted as hourly slots; the endpoint reports `slot_minutes = 60`.
+- Saved profile values use the configured site slot duration (15, 20, 30, or 60 minutes), defaulting to 60 minutes.
 
 ### Frontend changes committed
 - EV Management now collects arrival slot, exclusive departure slot, requested energy, and scheduling priority in addition to battery capacity and charger rating.
@@ -588,14 +588,32 @@ The backend acceptance suite now covers EV request persistence, custom scenario 
 
 ### Current user workflow
 1. Open EV Management and register each EV with battery capacity, charger rating, arrival slot, departure slot, requested energy, and priority.
-2. Open Load Profile and save the building demand values. The current implementation interprets each value as one hourly slot.
+2. Open Load Profile, select the time-slot duration (15, 20, 30, or 60 minutes), and save the building demand values.
 3. Open Simulation and select **Use my saved site data**.
 4. Set the site import limit and run OR-Tools.
 5. Review unmanaged/coordinated demand, peak reduction, energy delivered/unmet, and per-EV charging schedules.
 
 ### Remaining product improvements
-- Add an explicit time-slot duration setting to saved load profiles instead of assuming hourly values.
 - Add edit/update support for registered EV records.
 - Add persistence for simulation runs and historical comparisons.
 - Perform manual browser acceptance testing on desktop and mobile.
 - Add optional MQTT/ESP32 telemetry only after the user-managed software workflow is stable.
+
+
+## 24. Configurable time-slot resolution — 2026-11-30
+
+### Backend
+- Added `SiteConfig.slot_minutes` to persist the time resolution associated with the saved building profile.
+- Added an additive PostgreSQL migration for existing installations, defaulting the new field to 60 minutes.
+- Extended site-config GET/PUT responses and validation to support only 15, 20, 30, or 60 minutes.
+- Registered-scenario generation now uses the persisted time resolution instead of assuming hourly data.
+
+### Frontend
+- Load Profile now lets the operator select 15-, 20-, 30-, or 60-minute slots and save that resolution with the site import limit.
+- Simulation uses the saved slot duration for custom site scenarios and persists the selected scenario resolution when saving site settings.
+- EV Management guidance now explains that arrival/departure indices follow the selected profile resolution rather than assuming hours.
+
+### Tests
+- Added API assertions for default 60-minute resolution, custom 15-minute resolution, and rejection of unsupported slot durations.
+- Updated the custom registered-scenario optimization test to use a feasible 2 kWh request over three 15-minute slots.
+- The new commit's backend, frontend, and Docker workflows must pass before this feature is marked verified.
