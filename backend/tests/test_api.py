@@ -180,3 +180,53 @@ def test_site_configuration_rejects_unsupported_slot_duration(client):
         json={"site_limit_kw": 100, "slot_minutes": 10},
     )
     assert response.status_code == 422
+
+
+def test_ev_update_persists_all_charging_fields(client):
+    created = client.post("/api/evs", json={
+        "name": "APT-EDIT-01", "battery_capacity_kwh": 60,
+        "max_power_kw": 7.2, "arrival_slot": 1, "departure_slot": 8,
+        "required_energy_kwh": 12, "priority": 1,
+    })
+    ev_id = created.json()["id"]
+    updated = client.put(f"/api/evs/{ev_id}", json={
+        "name": "APT-EDIT-01", "battery_capacity_kwh": 75,
+        "max_power_kw": 11, "arrival_slot": 2, "departure_slot": 10,
+        "required_energy_kwh": 20, "priority": 2.5,
+    })
+    assert updated.status_code == 200
+    assert updated.json()["battery_capacity_kwh"] == 75
+    assert updated.json()["max_power_kw"] == 11
+    assert updated.json()["arrival_slot"] == 2
+    assert updated.json()["departure_slot"] == 10
+    assert updated.json()["required_energy_kwh"] == 20
+    assert updated.json()["priority"] == 2.5
+    assert client.get("/api/evs").json()[0]["required_energy_kwh"] == 20
+
+
+def test_ev_update_rejects_duplicate_name_and_missing_id(client):
+    first = client.post("/api/evs", json={
+        "name": "APT-EDIT-A", "battery_capacity_kwh": 40, "max_power_kw": 7.2,
+    }).json()
+    client.post("/api/evs", json={
+        "name": "APT-EDIT-B", "battery_capacity_kwh": 40, "max_power_kw": 7.2,
+    })
+    payload = {
+        "name": "APT-EDIT-B", "battery_capacity_kwh": 40,
+        "max_power_kw": 7.2, "arrival_slot": 0,
+        "departure_slot": 4, "required_energy_kwh": 5, "priority": 1,
+    }
+    assert client.put(f"/api/evs/{first['id']}", json=payload).status_code == 409
+    assert client.put("/api/evs/99999", json=payload).status_code == 404
+
+
+def test_ev_update_rejects_invalid_charging_request(client):
+    created = client.post("/api/evs", json={
+        "name": "APT-EDIT-INVALID", "battery_capacity_kwh": 40, "max_power_kw": 7.2,
+    }).json()
+    invalid = {
+        "name": "APT-EDIT-INVALID", "battery_capacity_kwh": 20,
+        "max_power_kw": 7.2, "arrival_slot": 5,
+        "departure_slot": 4, "required_energy_kwh": 25, "priority": 1,
+    }
+    assert client.put(f"/api/evs/{created['id']}", json=invalid).status_code == 422
