@@ -114,7 +114,7 @@ def get_registered_scenario(db:Session=Depends(get_db)):
             }
             for ev in evs
         ],
-        "data_note": "User-managed EV charging requests and saved building-load profile; each saved slot is interpreted as one hour.",
+        "data_note": f"User-managed EV charging requests and saved building-load profile; each slot represents {config.slot_minutes if config else 60} minutes.",
     }
 
 @app.post("/api/schedule/optimize")
