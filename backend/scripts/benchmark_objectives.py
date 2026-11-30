@@ -26,18 +26,28 @@ from app.minimax_benchmark import optimize_schedule_minimax_benchmark
 from app.optimizer import optimize_schedule
 
 
-BUILDING_SHAPE_KW = (2.8, 3.4, 4.6, 5.2, 4.7, 3.8, 3.0, 2.6)
+BUILDING_PROFILES_KW = {
+    "evening_peak": (2.8, 3.4, 4.6, 5.2, 4.7, 3.8, 3.0, 2.6),
+    "morning_peak": (4.8, 4.2, 3.3, 2.8, 2.7, 3.0, 3.5, 3.8),
+    "flat": (3.5, 3.6, 3.4, 3.5, 3.6, 3.5, 3.4, 3.5),
+}
+DEFAULT_PROFILES = ("evening_peak",)
 DEFAULT_FLEET_SIZES = (2, 5, 10)
 DEFAULT_SITE_LIMITS_KW = (6.0, 8.0, 10.0)
 SLOT_MINUTES = 30
 
 
-def build_scenario(fleet_size: int, site_limit_kw: float, seed: int):
-    """Create a deterministic, feasible-input synthetic scenario."""
+def build_scenario(
+    fleet_size: int, site_limit_kw: float, seed: int,
+    profile: str = "evening_peak",
+):
+    """Create a deterministic synthetic scenario with a named load shape."""
+    if profile not in BUILDING_PROFILES_KW:
+        raise ValueError(f"Unknown building profile: {profile}")
     rng = random.Random(seed)
     building_load_kw = [
         round(value * rng.uniform(0.92, 1.08), 2)
-        for value in BUILDING_SHAPE_KW
+        for value in BUILDING_PROFILES_KW[profile]
     ]
     evs = []
     horizon = len(building_load_kw)
@@ -66,11 +76,12 @@ def run_benchmarks(
     site_limits_kw: tuple[float, ...],
     repeats: int,
     output_path: Path,
+    profiles: tuple[str, ...] = DEFAULT_PROFILES,
 ) -> int:
     """Run paired objective comparisons and write one CSV row per trial."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     columns = [
-        "data_class", "trial", "seed", "fleet_size", "site_limit_kw",
+        "data_class", "scenario_profile", "trial", "seed", "fleet_size", "site_limit_kw",
         "slot_minutes", "horizon_slots", "production_status",
         "production_runtime_seconds", "production_peak_kw",
         "production_peak_reduction_kw", "production_energy_delivered_kwh",
@@ -87,82 +98,86 @@ def run_benchmarks(
         writer = csv.DictWriter(csv_file, fieldnames=columns)
         writer.writeheader()
 
-        for fleet_size in fleet_sizes:
-            for site_limit_kw in site_limits_kw:
-                for trial in range(1, repeats + 1):
-                    seed = 20261130 + fleet_size * 1000 + round(site_limit_kw * 10) * 10 + trial
-                    building, evs = build_scenario(fleet_size, site_limit_kw, seed)
+        for profile_index, profile in enumerate(profiles):
+            if profile not in BUILDING_PROFILES_KW:
+                raise ValueError(f"Unknown building profile: {profile}")
+            for fleet_size in fleet_sizes:
+                for site_limit_kw in site_limits_kw:
+                    for trial in range(1, repeats + 1):
+                        seed = (20261130 + profile_index * 100000 + fleet_size * 1000
+                                + round(site_limit_kw * 10) * 10 + trial)
+                        building, evs = build_scenario(fleet_size, site_limit_kw, seed, profile)
 
-                    production_started = time.perf_counter()
-                    production = optimize_schedule(
-                        site_limit_kw, SLOT_MINUTES, building, evs
-                    )
-                    production_runtime = time.perf_counter() - production_started
+                        production_started = time.perf_counter()
+                        production = optimize_schedule(
+                            site_limit_kw, SLOT_MINUTES, building, evs
+                        )
+                        production_runtime = time.perf_counter() - production_started
 
-                    minimax = optimize_schedule_minimax_benchmark(
-                        site_limit_kw, SLOT_MINUTES, building, evs
-                    )
+                        minimax = optimize_schedule_minimax_benchmark(
+                            site_limit_kw, SLOT_MINUTES, building, evs
+                        )
 
-                    production_metrics = production["metrics"]
-                    baseline_peak = max(production["uncontrolled_total_load_kw"])
-                    production_peak = production_metrics["coordinated_peak_kw"]
-                    minimax_peak = minimax["coordinated_peak_kw"]
+                        production_metrics = production["metrics"]
+                        baseline_peak = max(production["uncontrolled_total_load_kw"])
+                        production_peak = production_metrics["coordinated_peak_kw"]
+                        minimax_peak = minimax["coordinated_peak_kw"]
 
-                    writer.writerow(
-                        {
-                            "data_class": "deterministic_synthetic",
-                            "trial": trial,
-                            "seed": seed,
-                            "fleet_size": fleet_size,
-                            "site_limit_kw": site_limit_kw,
-                            "slot_minutes": SLOT_MINUTES,
-                            "horizon_slots": len(building),
-                            "production_status": production["status"],
-                            "production_runtime_seconds": round(production_runtime, 6),
-                            "production_peak_kw": round(production_peak, 4),
-                            "production_peak_reduction_kw": round(baseline_peak - production_peak, 4),
-                            "production_energy_delivered_kwh": round(
-                                production_metrics["total_energy_delivered_kwh"], 4
-                            ),
-                            "production_energy_unmet_kwh": round(
-                                production_metrics["total_energy_unmet_kwh"], 4
-                            ),
-                            "minimax_status": minimax["status"],
-                            "minimax_stage_one_status": minimax["stage_one_status"],
-                            "minimax_stage_two_status": minimax["stage_two_status"],
-                            "minimax_runtime_seconds": round(
-                                minimax["total_solver_runtime_seconds"], 6
-                            ),
-                            "minimax_stage_one_runtime_seconds": round(
-                                minimax["stage_one_runtime_seconds"], 6
-                            ),
-                            "minimax_stage_two_runtime_seconds": round(
-                                minimax["stage_two_runtime_seconds"], 6
-                            ),
-                            "minimax_peak_kw": round(minimax_peak, 4),
-                            "minimax_peak_reduction_kw": round(baseline_peak - minimax_peak, 4),
-                            "minimax_energy_delivered_kwh": round(
-                                minimax["total_energy_delivered_kwh"], 4
-                            ),
-                            "minimax_energy_unmet_kwh": round(
-                                minimax["total_energy_unmet_kwh"], 4
-                            ),
-                            "minimax_minus_production_peak_kw": round(
-                                minimax_peak - production_peak, 4
-                            ),
-                        }
-                    )
-                    row_count += 1
+                        writer.writerow(
+                            {
+                                "data_class": "deterministic_synthetic",
+                                "trial": trial,
+                                "seed": seed,
+                                "fleet_size": fleet_size,
+                                "site_limit_kw": site_limit_kw,
+                                "slot_minutes": SLOT_MINUTES,
+                                "horizon_slots": len(building),
+                                "production_status": production["status"],
+                                "production_runtime_seconds": round(production_runtime, 6),
+                                "production_peak_kw": round(production_peak, 4),
+                                "production_peak_reduction_kw": round(baseline_peak - production_peak, 4),
+                                "production_energy_delivered_kwh": round(
+                                    production_metrics["total_energy_delivered_kwh"], 4
+                                ),
+                                "production_energy_unmet_kwh": round(
+                                    production_metrics["total_energy_unmet_kwh"], 4
+                                ),
+                                "minimax_status": minimax["status"],
+                                "minimax_stage_one_status": minimax["stage_one_status"],
+                                "minimax_stage_two_status": minimax["stage_two_status"],
+                                "minimax_runtime_seconds": round(
+                                    minimax["total_solver_runtime_seconds"], 6
+                                ),
+                                "minimax_stage_one_runtime_seconds": round(
+                                    minimax["stage_one_runtime_seconds"], 6
+                                ),
+                                "minimax_stage_two_runtime_seconds": round(
+                                    minimax["stage_two_runtime_seconds"], 6
+                                ),
+                                "minimax_peak_kw": round(minimax_peak, 4),
+                                "minimax_peak_reduction_kw": round(baseline_peak - minimax_peak, 4),
+                                "minimax_energy_delivered_kwh": round(
+                                    minimax["total_energy_delivered_kwh"], 4
+                                ),
+                                "minimax_energy_unmet_kwh": round(
+                                    minimax["total_energy_unmet_kwh"], 4
+                                ),
+                                "minimax_minus_production_peak_kw": round(
+                                    minimax_peak - production_peak, 4
+                                ),
+                            }
+                        )
+                        row_count += 1
 
     # Group repeated trials without discarding the raw scenario-level CSV.
     grouped = defaultdict(list)
     with output_path.open(newline="", encoding="utf-8") as csv_file:
         for row in csv.DictReader(csv_file):
-            grouped[(int(row["fleet_size"]), float(row["site_limit_kw"]))].append(row)
+            grouped[(row["scenario_profile"], int(row["fleet_size"]), float(row["site_limit_kw"]))].append(row)
 
     summary_path = output_path.with_name(output_path.stem + "-summary.csv")
     summary_columns = [
-        "data_class", "fleet_size", "site_limit_kw", "trial_count",
+        "data_class", "scenario_profile", "fleet_size", "site_limit_kw", "trial_count",
         "production_optimal_trials", "minimax_optimal_trials",
         "mean_production_peak_kw", "production_peak_stddev_kw",
         "mean_minimax_peak_kw", "minimax_peak_stddev_kw",
@@ -175,7 +190,7 @@ def run_benchmarks(
     with summary_path.open("w", newline="", encoding="utf-8") as summary_file:
         writer = csv.DictWriter(summary_file, fieldnames=summary_columns)
         writer.writeheader()
-        for (fleet_size, site_limit_kw), trials in sorted(grouped.items()):
+        for (profile, fleet_size, site_limit_kw), trials in sorted(grouped.items()):
             def values(field):
                 return [float(item[field]) for item in trials]
 
@@ -188,6 +203,7 @@ def run_benchmarks(
 
             writer.writerow({
                 "data_class": "deterministic_synthetic",
+                "scenario_profile": profile,
                 "fleet_size": fleet_size,
                 "site_limit_kw": site_limit_kw,
                 "trial_count": len(trials),
@@ -215,7 +231,12 @@ def parse_args():
     parser = argparse.ArgumentParser(
         description="Compare production and minimax EV charging objectives on synthetic scenarios."
     )
-    parser.add_argument("--repeats", type=int, default=2, help="Trials per fleet/capacity pair.")
+    parser.add_argument("--repeats", type=int, default=2, help="Trials per profile/fleet/capacity combination.")
+    parser.add_argument(
+        "--profiles", choices=tuple(BUILDING_PROFILES_KW), nargs="+",
+        default=list(DEFAULT_PROFILES),
+        help="Synthetic building-load shapes to compare (default: evening_peak).",
+    )
     parser.add_argument(
         "--fleet-sizes", type=int, nargs="+", default=list(DEFAULT_FLEET_SIZES),
         help="EV fleet sizes to test (default: 2 5 10).",
@@ -246,6 +267,7 @@ def main():
         tuple(args.site_limits),
         args.repeats,
         args.output,
+        tuple(args.profiles),
     )
     summary_path = args.output.with_name(args.output.stem + "-summary.csv")
     print(f"Wrote {rows} synthetic benchmark trials to {args.output}")
