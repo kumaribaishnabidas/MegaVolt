@@ -11,6 +11,8 @@ export default function OperationsCenter() {
   const [notifications, setNotifications] = useState(null);
   const [events, setEvents] = useState([]);
   const [devices, setDevices] = useState([]);
+  const [auditEvents, setAuditEvents] = useState([]);
+  const [auditError, setAuditError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,6 +28,13 @@ export default function OperationsCenter() {
       setNotifications(status);
       setEvents(history);
       setDevices(health);
+      try {
+        setAuditEvents(await api.get("/api/audit/events?limit=100"));
+        setAuditError("");
+      } catch (auditErr) {
+        setAuditEvents([]);
+        setAuditError(auditErr.message);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -103,7 +112,22 @@ export default function OperationsCenter() {
           </table></div>
         )}
       </section>
-      <Notice>Current event history covers stale-telemetry notification attempts. It is not yet a complete audit log of every user action or simulation. Email delivery status reflects the provider request response; it does not prove that a recipient read the message.</Notice>
+
+      <section className="panel overflow-hidden">
+        <div className="border-b border-white/10 p-5">
+          <h3 className="font-semibold text-white">Administrative audit trail</h3>
+          <p className="muted mt-1">Successful EV, site configuration, load-profile and simulation API mutations. Request payloads are not retained.</p>
+        </div>
+        {auditError ? <div className="p-5"><Notice>{auditError.includes("Administrator role required") ? "Audit events are restricted to administrators when authentication is enabled." : auditError}</Notice></div> : auditEvents.length === 0 ? <div className="empty-state">No audited administrative actions have been recorded yet.</div> : (
+          <div className="overflow-x-auto"><table className="data-table w-full text-sm">
+            <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Result</th></tr></thead>
+            <tbody>{auditEvents.map((event) => <tr key={event.id}>
+              <td>{timestamp(event.created_at)}</td><td>{event.actor}</td><td>{event.subject}</td><td>{event.status}</td>
+            </tr>)}</tbody>
+          </table></div>
+        )}
+      </section>
+      <Notice>Notification history covers stale-telemetry attempts. The audit trail records successful API mutations only; it does not yet record read-only access, failed requests or every user-interface event.  Email delivery status reflects the provider request response; it does not prove that a recipient read the message.</Notice>
     </div>
   );
 }
