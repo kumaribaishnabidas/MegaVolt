@@ -98,3 +98,7 @@ class AssistantMessage(BaseModel):
 class AssistantChatRequest(BaseModel):
     message: Annotated[str, StringConstraints(min_length=1, max_length=2000, strip_whitespace=True)]
     history: list[AssistantMessage] = Field(default_factory=list, max_length=12)
+
+
+class RescheduleRequest(BaseModel):
+    ev_ids_to_reschedule: list[Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]] = Field(min_length=1, max_length=500)
