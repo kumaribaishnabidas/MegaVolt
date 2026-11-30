@@ -541,7 +541,7 @@ For future work, read this file first. Treat it as the authoritative project rec
 
 - Added a regression test asserting that every EV's charging schedule is zero outside its arrival/departure window and never exceeds its charger rating.
 - Strengthened the demo API test to verify a valid CP-SAT solver status, the 100 kW coordinated site limit, the 128 kWh requested-energy total, and exact delivered-plus-unmet energy accounting.
-- GitHub Actions verified the expanded suite: 34 backend tests passed, the frontend production build passed, and the Docker Compose integration smoke test passed.
+- GitHub Actions verified the expanded suite: 35 backend tests passed, the frontend production build passed, and the Docker Compose integration smoke test passed.
 
 
 ## 22. User-managed EV charging scenario — 2026-11-30
@@ -616,4 +616,10 @@ The backend acceptance suite now covers EV request persistence, custom scenario 
 ### Tests
 - Added API assertions for default 60-minute resolution, custom 15-minute resolution, and rejection of unsupported slot durations.
 - Updated the custom registered-scenario optimization test to use a feasible 2 kWh request over three 15-minute slots.
-- The new commit's backend, frontend, and Docker workflows must pass before this feature is marked verified.
+- GitHub Actions verified this feature: 35 backend tests passed, the frontend production build passed, and Docker Compose image build/startup/API proxy smoke tests passed.
+
+
+### Time-slot resolution verification evidence
+- Backend/PostgreSQL: [run 46381036156](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381036156) — 35 passed, 1 warning.
+- Frontend production build: [run 46381036305](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381036305) — passed.
+- Docker Compose integration: [run 46381036246](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46381036246) — image build, stack startup, database readiness, API health proxy, and demo endpoint proxy passed.
