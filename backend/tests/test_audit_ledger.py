@@ -195,6 +195,19 @@ def test_bounded_verification_reports_empty_requested_range(audit_database):
     assert result["failure_type"] == "sequence_gap"
 
 
+def test_bounded_verification_detects_missing_trailing_sequence(audit_database):
+    with SessionLocal() as db:
+        append_audit_event(db, event_type="one")
+        append_audit_event(db, event_type="two")
+        db.commit()
+        # Remove the final row, then ask to verify a range that expects it.
+        db.query(AuditLedgerEntry).filter(AuditLedgerEntry.sequence_number == 2).delete()
+        db.commit()
+        result = verify_scope(db, from_sequence=1, to_sequence=2)
+    assert result["valid"] is False
+    assert result["failure_type"] == "sequence_gap"
+
+
 def test_ev_mutation_is_recorded_in_domain_transaction(audit_database):
     with TestClient(app) as client:
         created = client.post(
