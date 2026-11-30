@@ -64,3 +64,25 @@ class SimulationRequest(BaseModel):
         if any(not 0 <= value < float("inf") for value in values):
             raise ValueError("Building loads must be finite and non-negative.")
         return values
+
+
+
+class TelemetryMessage(BaseModel):
+    device_id: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
+    device_type: Literal["site_meter", "charger"]
+    measured_at: datetime | None = None
+    power_kw: float | None = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+    energy_kwh: float | None = Field(default=None, ge=0, le=100000000, allow_inf_nan=False)
+    voltage_v: float | None = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+    current_a: float | None = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
+    charger_state: Literal["idle", "connected", "charging", "complete", "fault", "unknown"] | None = None
+    sequence: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def require_measurement(self):
+        if all(value is None for value in (
+            self.power_kw, self.energy_kwh, self.voltage_v,
+            self.current_a, self.charger_state,
+        )):
+            raise ValueError("At least one telemetry measurement or charger state is required.")
+        return self
