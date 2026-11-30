@@ -107,6 +107,36 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     ]
     return JSONResponse(status_code=422, content={"detail": safe_errors})
 
+@app.get("/api/auth/config")
+def auth_config():
+    return {"enabled": auth_enabled(), "token_ttl_seconds": 8 * 60 * 60}
+
+
+@app.post("/api/auth/login")
+def auth_login(payload: dict = Body(...)):
+    if not auth_enabled():
+        return {"enabled": False}
+    username = payload.get("username")
+    password = payload.get("password")
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
+        raise HTTPException(422, "Username and password are required.")
+    identity = authenticate(username, password)
+    if identity is None:
+        raise HTTPException(401, "Invalid username or password.")
+    try:
+        token = issue_token(identity)
+    except RuntimeError as exc:
+        raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
+    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    if not auth_enabled():
+        return {"enabled": False, "user": None}
+    return {"enabled": True, "user": request.state.identity}
+
+
 @app.get("/api/telemetry/status")
 def telemetry_status():
     return dict(mqtt_state)
