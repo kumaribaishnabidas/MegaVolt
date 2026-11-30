@@ -4,7 +4,7 @@ const metricDefinitions = [
   ["Unmanaged peak", "uncontrolled_peak_kw", "kW"],
   ["Coordinated peak", "coordinated_peak_kw", "kW"],
   ["Peak reduction", "peak_reduction_kw", "kW"],
-  ["Peak reduction", "peak_reduction_percent", "%"],
+  ["Peak reduction percent", "peak_reduction_percent", "%"],
   ["Energy requested", "total_energy_requested_kwh", "kWh"],
   ["Energy delivered", "total_energy_delivered_kwh", "kWh"],
   ["Energy unmet", "total_energy_unmet_kwh", "kWh"],
