@@ -345,7 +345,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3, 4, 5, 6}.issubset(versions)
+    assert {1, 2, 3, 4, 5, 6, 7}.issubset(versions)
 
 
 def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
@@ -393,7 +393,7 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("telemetry_readings", "boot_id"),
         ("telemetry_readings", "received_at"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6}
+    assert versions == {1, 2, 3, 4, 5, 6, 7}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes
@@ -438,3 +438,25 @@ def test_simulation_provenance_is_returned_and_persisted(client):
     assert history[0]["data_provenance"] == "synthetic_demo"
     detail = client.get(f"/api/simulation/history/{run['history_id']}").json()
     assert detail["data_provenance"] == "synthetic_demo"
+
+
+def test_notification_history_persists_operational_events(client):
+    from app.models import OperationalEvent
+    with SessionLocal() as db:
+        db.add(OperationalEvent(
+            event_type="telemetry_stale",
+            severity="warning",
+            status="delivery_failed",
+            source="telemetry_monitor",
+            subject="MegaVolt telemetry stale: TEST-METER",
+            message="No recent server-received telemetry.",
+        ))
+        db.commit()
+
+    response = client.get("/api/notifications/history?limit=10")
+    assert response.status_code == 200
+    events = response.json()
+    assert len(events) == 1
+    assert events[0]["event_type"] == "telemetry_stale"
+    assert events[0]["status"] == "delivery_failed"
+    assert events[0]["subject"].endswith("TEST-METER")
