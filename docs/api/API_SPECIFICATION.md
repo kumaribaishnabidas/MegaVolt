@@ -46,4 +46,4 @@ This inventory is based on route decorators in the inspected `backend/main.py`; 
 - `POST /api/assistant/chat`
 - `GET /api/audit/events`
 
-All new scenario-model endpoints are software-only, request-driven, and non-actuating. Authentication/role requirements depend on project configuration and should be validated against OpenAPI and tests.
+The frontend Energy Models workspace calls these endpoints with editable synthetic sample inputs. All scenario-model endpoints are software-only, request-driven, and non-actuating. Authentication/role requirements depend on project configuration and should be validated against OpenAPI and tests.
