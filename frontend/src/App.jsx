@@ -12,11 +12,13 @@ import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
 import OperationsCenter from "./pages/OperationsCenter";
 import AIAssistant from "./components/AIAssistant";
+import Forecasting from "./pages/Forecasting";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
   { id: "evs", label: "EV fleet", icon: "▣", hint: "Vehicles & requests" },
   { id: "load", label: "Load profile", icon: "⌁", hint: "Building demand" },
+  { id: "forecast", label: "Forecasting", icon: "↗", hint: "Predictive demand" },
   { id: "simulation", label: "Simulation", icon: "⏵", hint: "Run optimizer" },
   { id: "history", label: "History", icon: "◷", hint: "Saved runs" },
   { id: "scenario-lab", label: "Scenario lab", icon: "⌘", hint: "Sensitivity study" },
@@ -79,6 +81,7 @@ function DashboardApp({ user, onLogout }) {
           {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
           {active === "evs" && <EVManagement />}
           {active === "load" && <LoadProfile />}
+          {active === "forecast" && <Forecasting />}
           {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
           {active === "history" && <SimulationHistory />}
           {active === "scenario-lab" && <ScenarioLab />}
