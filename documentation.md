@@ -42,7 +42,7 @@ Use only this stack for all implementation decisions:
 | Backend | Python + FastAPI | REST API, validation, business logic |
 | Database | PostgreSQL | Persistent project data |
 | Optimization | Google OR-Tools CP-SAT | EV charging allocation |
-| IoT | MQTT + ESP32 (optional) | Future telemetry and device interface |
+| IoT | MQTT + ESP32 (optional) | Receive-only telemetry ingestion and reference device publisher |
 | Data science | Pandas + NumPy | Load data processing and analysis |
 | Visualization | Chart.js | Load and optimization charts |
 | Deployment | Docker + Docker Compose | Reproducible local deployment |
@@ -284,7 +284,11 @@ These summaries are descriptive statistics, not forecasts. No ML forecasting acc
 2. **EV Management:** Create, edit and remove EV requests; search by vehicle name; filter by priority; view fleet energy totals and priority distribution.
 3. **Load Profile:** View and update building demand slots; configure slot duration and site scheduling ceiling; inspect Pandas/NumPy summary statistics and load curve.
 4. **Simulation:** Select synthetic demo or saved site data, refresh registered data, run the OR-Tools optimizer, compare unmanaged/coordinated curves and inspect solver status.
-5. **Results:** Display aggregate metrics and per-EV charging allocations; export slot-level building, unmanaged, coordinated and per-EV charging power as CSV.
+5. **Results and timeline:** Display aggregate metrics, per-EV charging allocations and the slot-level Gantt timeline; export slot-level results as CSV.
+6. **History:** Browse, inspect, compare and delete persisted PostgreSQL simulation runs.
+7. **Scenario lab:** Run sequential one-factor site-ceiling sensitivity sweeps and compare demand/energy outcomes.
+8. **Benchmark:** Import raw/grouped synthetic benchmark CSV files and inspect research tables/charts.
+9. **Telemetry:** Inspect optional MQTT subscriber status and recent receive-only observations.
 
 ### 6.2 Frontend engineering rules
 
@@ -465,13 +469,13 @@ Status reflects committed code, not intended future work. Update this section af
 - Docker Compose service health checks and same-origin Nginx API proxy were verified by the Docker integration workflow.
 
 ### Next development order
-1. Run backend tests against PostgreSQL and fix any remaining failures.
-2. Run the frontend production build and correct any build/runtime defects.
-3. Run `docker compose config`, build all images, and start the complete stack.
-4. Verify the dashboard, EV CRUD, site configuration, load-profile persistence, and optimizer workflow through the browser.
-5. Inspect GitHub Actions run results and record the exact statuses.
-6. Update this document with execution evidence and any remaining limitations.
-7. Consider optional MQTT/ESP32 integration only after the software core is stable.
+1. Verify the backend pytest suite against PostgreSQL after the latest fixture/migration changes.
+2. Verify the frontend Node regression suite and Vite production build.
+3. Run the Docker integration workflow and confirm simulation history, provenance and telemetry API checks.
+4. Validate additive migrations against a copy of an existing PostgreSQL database before any deployed upgrade.
+5. Test MQTT broker connectivity, credentials and TLS in an explicitly configured environment; keep MQTT disabled otherwise.
+6. Compile and bench-test the ESP32 reference sketch with a calibrated, isolated meter interface before claiming hardware validation.
+7. Review benchmark CSV outputs and document the exact experiment configuration, trial counts and solver statuses.
 
 ## 13. Project handover rule
 
