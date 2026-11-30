@@ -15,7 +15,8 @@ import OperationsCenter from "./pages/OperationsCenter";
 import AIAssistant from "./components/AIAssistant";
 import Forecasting from "./pages/Forecasting";
 import AnomalyCenter from "./pages/AnomalyCenter";
-import AuditLedger from "./pages/AuditLedger";\nimport EnergyModels from "./pages/EnergyModels";
+import AuditLedger from "./pages/AuditLedger";
+import EnergyModels from "./pages/EnergyModels";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
@@ -29,7 +30,8 @@ const navigation = [
   { id: "telemetry", label: "Telemetry", icon: "⌁", hint: "MQTT readings" },
   { id: "anomalies", label: "Anomaly review", icon: "⚑", hint: "Explainable telemetry checks" },
   { id: "operations", label: "Operations", icon: "◉", hint: "System monitoring" },
-  { id: "audit", label: "Audit ledger", icon: "⌁", hint: "Integrity verification" },\n  { id: "energy-models", label: "Energy models", icon: "⌖", hint: "Profile balance and topology" },
+  { id: "audit", label: "Audit ledger", icon: "⌁", hint: "Integrity verification" },
+  { id: "energy-models", label: "Energy models", icon: "⌖", hint: "Profile balance and topology" },
 ];
 
 function DashboardApp({ user, onLogout }) {
@@ -211,7 +213,8 @@ function DashboardApp({ user, onLogout }) {
           {active === "telemetry" && <Telemetry />}
           {active === "anomalies" && <AnomalyCenter />}
           {active === "operations" && <OperationsCenter />}
-          {active === "audit" && <AuditLedger />}\n          {active === "energy-models" && <EnergyModels />}
+          {active === "audit" && <AuditLedger />}
+          {active === "energy-models" && <EnergyModels />}
         </div>
 
         <AIAssistant />
