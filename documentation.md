@@ -1268,3 +1268,10 @@ The Simulation results page now includes a slot-level EV charging timeline gener
 **Interpretation:** the timeline visualizes the planned software allocation returned by OR-Tools. It is not a charger command, a live telemetry trace, or evidence that energy was physically delivered. The production objective remains lexicographic: minimize priority-weighted unmet energy first, then minimize load-sensitive slot cost. It does not directly minimize global maximum demand.
 
 **Verification status:** the component and Simulation-page integration have been committed to `main`. A frontend build and the repository's current GitHub Actions run must be checked before this milestone is described as build- or CI-verified.
+
+
+### 35.1 Timeline regression coverage and frontend CI
+
+The timeline's slot formatting and row derivation are isolated in `frontend/src/utils/chargingTimeline.js` and covered by Node's built-in test runner in `frontend/tests/chargingTimeline.test.js`. Regression cases cover all supported slot resolutions, power-label formatting, active charging interval detection, per-EV delivered/unmet energy, unscheduled EV rows and missing result data.
+
+The frontend package now exposes `npm test`, and `.github/workflows/frontend-build.yml` runs the regression suite before `npm run build`. The repository's push-triggered workflow result must be inspected before calling these tests or the build passed in CI.
