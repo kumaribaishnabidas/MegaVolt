@@ -2003,3 +2003,8 @@ Search in EV Management currently filters the already-loaded in-memory EV collec
 ### 55.5 Verification boundary
 
 The changes are limited to frontend loading feedback, form validation and retry affordances. They do not change API contracts, database records, simulation behavior or optimizer logic. Frontend build and automated tests must pass before this milestone is considered verified.
+
+
+## 56. Docker Compose configuration correction — 2026-12-01
+
+The root Compose file contained literal escaped newline characters inside the API environment mapping, causing `docker compose config --quiet` to fail before image builds could start. The affected environment entries have been restored as separate YAML mapping lines. No environment variable names, defaults, service topology, ports, or runtime behavior were intentionally changed. The Docker integration workflow must pass on the corrected commit before this configuration is treated as verified.
