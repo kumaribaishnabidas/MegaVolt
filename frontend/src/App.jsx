@@ -14,6 +14,7 @@ import Telemetry from "./pages/Telemetry";
 import OperationsCenter from "./pages/OperationsCenter";
 import AIAssistant from "./components/AIAssistant";
 import Forecasting from "./pages/Forecasting";
+import AnomalyCenter from "./pages/AnomalyCenter";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
@@ -25,6 +26,7 @@ const navigation = [
   { id: "scenario-lab", label: "Scenario lab", icon: "⌘", hint: "Sensitivity study" },
   { id: "benchmark", label: "Benchmark", icon: "▤", hint: "Research analysis" },
   { id: "telemetry", label: "Telemetry", icon: "⌁", hint: "MQTT readings" },
+  { id: "anomalies", label: "Anomaly review", icon: "⚑", hint: "Explainable telemetry checks" },
   { id: "operations", label: "Operations", icon: "◉", hint: "System monitoring" },
 ];
 
@@ -205,6 +207,7 @@ function DashboardApp({ user, onLogout }) {
           {active === "scenario-lab" && <ScenarioLab />}
           {active === "benchmark" && <BenchmarkAnalysis />}
           {active === "telemetry" && <Telemetry />}
+          {active === "anomalies" && <AnomalyCenter />}
           {active === "operations" && <OperationsCenter />}
         </div>
 
