@@ -858,3 +858,149 @@ The book's stated coverage includes transport / energy-system modelling, simulat
 6. Press Information Bureau, Ministry of Heavy Industries. *Installation of EV Charging Stations* (9 December 2025), summarizing the 2024 guidelines and PM E-DRIVE charging-infrastructure support: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2200851&lang=1&reg=6
 
 **Use note:** This documentation is a technical project summary, not legal advice. Before any real installation or commercial operation, verify the latest consolidated central regulations, Odisha-specific regulatory orders, DISCOM requirements, applicable BIS standards, building/fire approvals and professional electrical design requirements.
+
+
+## 31. Literature review, research gap and research methodology — 2026-11-30
+
+This section converts the academic foundation in Section 30 into a clear research structure for the report. It distinguishes the project's own implementation from concepts found in the literature.
+
+### 31.1 Literature review synthesis
+
+The primary academic source used by the team is Kishor and Fraile-Ardanuy (eds.), *ICT for Electric Vehicle Integration with the Smart Grid* (IET, 2019). The following table synthesizes the themes captured in the team's research notes; it is not a claim that every item is a verbatim finding or a particular algorithm from the book.
+
+| Literature theme | Engineering relevance | MegaVolt application |
+|---|---|---|
+| EV integration with the smart grid | EV charging introduces time-varying demand that must be considered alongside other loads | EV charging is modelled as additional demand on a building-load profile |
+| M2M communication and smart metering | Measurements and communication can support monitoring and coordinated decisions | REST API and PostgreSQL provide the current software data path; MQTT, ESP32 and live meter data remain future work |
+| Cloud-enabled charging management | A centralized service can receive charging requests and calculate schedules | FastAPI hosts the scheduling API and OR-Tools service |
+| Demand-side management and aggregation | Multiple EV requests can be considered together rather than independently | The optimizer allocates charging power across the registered EV fleet |
+| Home energy management and user requirements | Charging must respect availability and energy needs | Each EV has arrival/departure slots, requested energy, charger power and priority |
+| Mathematical optimization / MILP concepts | Decision variables and constraints provide a systematic scheduling framework | MegaVolt implements an integer CP-SAT model; it does not claim to reproduce a specific MILP from the book |
+| Power balance and SOC | Charging demand must be reconciled with available supply and battery requirements | A simplified site-capacity constraint and requested-energy accounting are used; live SOC estimation is not implemented |
+
+### 31.2 Research gap
+
+The scoped problem is that multiple apartment or campus EVs may charge concurrently while the site also serves non-EV building demand. A site operator needs a way to compare unmanaged charging with a coordinated schedule using the site's demand profile, an operational capacity ceiling and each EV's charging requirements.
+
+**Research question:** How can a software-based scheduling method coordinate multiple EV charging requests against a time-varying building load and a configurable site import limit, while respecting EV availability and requested-energy constraints, and quantify the difference from an unmanaged baseline?
+
+The project does not claim that no prior EV charging scheduler exists. Its contribution is an integrated, inspectable demonstration of this use case using the approved stack, persistent site inputs, a two-stage CP-SAT scheduling process and a user-facing comparison workflow.
+
+### 31.3 Research objectives
+
+1. Represent an apartment/campus site using a building-load profile and configurable site import limit.
+2. Represent EV sessions using charger rating, arrival/departure window, requested energy and priority.
+3. Generate unmanaged and coordinated charging profiles.
+4. Enforce site capacity and EV operating constraints wherever a feasible schedule exists.
+5. Quantify peak demand, overload duration, energy delivered and unmet energy.
+6. Deliver the workflow through React, FastAPI and PostgreSQL.
+
+Questions to evaluate experimentally include how site capacity, building-load shape, fleet size and EV availability affect feasibility, completion rate and peak demand. These are research questions, not pre-established performance claims.
+
+### 31.4 Mathematical formulation of the implemented model
+
+Let (i\in I) denote EVs and (t\in T) time slots. Let (B_t) be building demand in kW, (C) the configured site import limit in kW, (R_i) the EV charger rating in kW, (a_i) the inclusive arrival slot, (d_i) the exclusive departure slot, (E_i^{req}) requested energy in kWh, and \(\Delta\) slot duration in minutes. Let (x_{i,t}\) be the non-negative integer charging-power decision in watts.
+
+**Site capacity**
+
+\[
+B_t+\sum_{i\in I}\frac{x_{i,t}}{1000}\le C
+\qquad \forall t\in T
+\]
+
+**Charger rating and availability**
+
+\[
+0\le x_{i,t}\le 1000R_i
+\qquad \forall i,\ t\in[a_i,d_i)
+\]
+
+\[
+x_{i,t}=0
+\qquad \forall i,\ t\notin[a_i,d_i)
+\]
+
+**Energy accounting**
+
+\[
+E_i^{del}=\frac{\Delta}{60,000}\sum_{t\in T}x_{i,t},
+\quad
+0\le E_i^{del}\le E_i^{req},
+\quad
+E_i^{unmet}=E_i^{req}-E_i^{del}
+\]
+
+The factor 60,000 converts watt-minutes to kWh. The implementation uses integer watts and watt-minutes for CP-SAT arithmetic.
+
+**Implemented two-stage objective**
+
+Stage 1 minimizes priority-weighted unmet energy:
+
+\[
+\min\sum_{i\in I}w_iE_i^{unmet}
+\]
+
+Stage 2 fixes the best unmet-energy objective value found by Stage 1 and minimizes a slot cost favouring charging in lower-building-load slots. Overall solver status is OPTIMAL only when both stages prove optimality; otherwise a feasible incumbent is reported as FEASIBLE where applicable.
+
+**Important boundary:** Stage 2 is a load-sensitive slot-cost objective, not direct minimization of the maximum combined site demand. Peak demand and peak reduction are evaluation metrics, not a guaranteed minimax objective. If building demand alone exceeds the configured limit, EV scheduling cannot remove that building-only overload; the condition remains visible. The configured site limit is not a verified transformer rating, sanctioned load or DISCOM-approved capacity.
+
+### 31.5 Research methodology
+
+The project uses a quantitative, simulation-based engineering methodology:
+
+1. Select a building-load profile, site limit and slot duration. Clearly label demo inputs as synthetic.
+2. Define EV charging requests with rated power, arrival slot, exclusive departure slot, requested energy and priority.
+3. Validate numeric inputs, supported slot duration, unique EV identifiers and availability windows.
+4. Construct the unmanaged baseline: each EV charges at rated power after arrival until its requested energy is delivered or it departs. This baseline does not coordinate against the site limit.
+5. Run the two-stage OR-Tools CP-SAT optimizer.
+6. Compare unmanaged and coordinated load curves using identical input data.
+7. Calculate peak demand, peak reduction, overload slots/duration, delivered energy, unmet energy and completion rate.
+8. Repeat controlled experiments by varying one input dimension at a time, such as site capacity or EV availability.
+9. Record the scenario inputs, solver status, outputs and software version alongside every reported result.
+
+### 31.6 Evaluation metrics
+
+| Metric | Interpretation |
+|---|---|
+| Unmanaged peak (kW) | Maximum building plus baseline EV demand |
+| Coordinated peak (kW) | Maximum building plus scheduled EV demand |
+| Peak reduction (kW / %) | Difference between the two outputs for the same scenario; not proof of global peak optimality |
+| Overload slots / duration | Number of slots and minutes above the configured site limit |
+| Delivered energy (kWh) | Total EV energy served |
+| Unmet energy (kWh) | Requested energy not delivered |
+| Completion rate (%) | Delivered energy divided by requested energy, when the denominator is positive |
+| Solver status | Whether optimality was proven or only a feasible incumbent was found |
+
+The unmanaged and coordinated runs must use identical building demand, site limit, EV requests and slot duration. Report input conditions and solver status with the metrics. One synthetic scenario cannot establish performance for all real sites.
+
+### 31.7 Assumptions and limitations
+
+- Bundled data is synthetic, not measured Bhubaneswar or Odisha utility data.
+- The model uses one aggregate site limit; it does not model feeder topology, power flow, voltage drop, phase imbalance or transformer thermal dynamics.
+- No live smart-meter telemetry or charger actuation is implemented.
+- EV requested energy is an input; SOC estimation, charging efficiency curves, tapering, temperature and battery degradation are not modelled.
+- The slot cost is not a compliant tariff engine and does not establish minimum electricity bills.
+- A FEASIBLE solver result is not an optimality proof.
+- The unmanaged baseline is a deliberately simple rated-power policy, not a universal model of real user behaviour.
+- Field conclusions require representative timestamped measurements, verified site capacity, real EV sessions and professional electrical review.
+
+### 31.8 Validation required before stronger claims
+
+1. Collect anonymized, timestamped building and EV charging data across representative weekdays, weekends and seasons.
+2. Verify sanctioned load and site electrical constraints using authorized records and a competent electrical engineer.
+3. Calibrate slot duration and charger assumptions against actual meters and EVSE.
+4. Compare against transparent benchmark policies using identical input data.
+5. Test multiple capacities and fleet sizes, including infeasible and building-only overload cases.
+6. Report solver status, runtime and sensitivity to priority weights.
+7. If forecasting is later added, use chronological train/validation/test splits and report MAE/RMSE only on out-of-sample data.
+8. Treat MQTT/ESP32 and charger control as a separate hardware and safety-validation phase.
+
+### 31.9 Defensible research contribution statement
+
+> MegaVolt is a software prototype for capacity-aware EV charging coordination in residential apartment and IT-park campus scenarios. It combines a building-load profile, a configurable site import limit and individual EV charging requirements in a two-stage OR-Tools CP-SAT scheduling model. The prototype compares an unmanaged charging baseline with a coordinated schedule and reports demand, overload and energy-fulfilment metrics. Its academic direction is informed by research on ICT-enabled EV integration and smart-grid demand management, while its Indian deployment context is informed by the Ministry of Power's 2024 EV charging infrastructure guidelines and the CEA's 2023 electrical-safety regulations. Results demonstrate software behaviour on synthetic scenarios, not field-validated electrical performance.
+
+### 31.10 Academic reference and citation integrity
+
+Kishor, N., & Fraile-Ardanuy, J. (Eds.). (2019). *ICT for Electric Vehicle Integration with the Smart Grid*. The Institution of Engineering and Technology. ISBN 978-1-78561-762-1. https://shop.theiet.org/ict-for-electric-vehicle-integration-with-the-smart-grid
+
+Cite this source as an edited academic book, not as a thesis or dissertation. If the team intended to use a separate thesis, add it only after its author, title, institution, year and document have been verified.
