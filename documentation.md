@@ -64,7 +64,7 @@ flowchart TB
     DS[Pandas + NumPy Analytics]
     CH[Chart.js Visualizations]
     IOT[Optional MQTT Broker]
-    ESP[Optional ESP32 / Meter / Charger]
+    ESP[Optional ESP32 / Meter telemetry publisher]
     DOCKER[Docker Compose Runtime]
 
     U --> FE
@@ -76,7 +76,7 @@ flowchart TB
     API --> FE
     FE --> CH
     ESP -. optional telemetry .-> IOT
-    IOT -. future integration .-> API
+    IOT -. receive-only telemetry .-> API
     DOCKER -. runs .-> FE
     DOCKER -. runs .-> API
     DOCKER -. runs .-> DB
