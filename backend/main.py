@@ -605,46 +605,58 @@ def readiness(db:Session=Depends(get_db)):
     db.execute(text("SELECT 1")); return {"status":"ready","database":"connected"}
 @app.get("/api/evs",response_model=list[EVRead])
 def list_evs(db:Session=Depends(get_db)): return db.query(EV).order_by(EV.id).all()
+def _audit_actor(request: Request) -> str:
+    identity = getattr(request.state, "identity", None)
+    return identity.get("username", "unknown") if identity else "authentication-disabled"
+
 @app.post("/api/evs",response_model=EVRead,status_code=201)
-def create_ev(payload:EVCreate,db:Session=Depends(get_db)):
+def create_ev(payload:EVCreate,request:Request,db:Session=Depends(get_db)):
     existing = db.query(EV).filter(EV.name == payload.name).first()
     if existing:
         raise HTTPException(409, "An EV with this name is already registered.")
-    ev=EV(**payload.model_dump()); db.add(ev); db.commit(); db.refresh(ev); return ev
+    ev=EV(**payload.model_dump()); db.add(ev); db.flush()
+    append_audit_event(db,event_type="ev.created",actor_principal=_audit_actor(request),entity_type="ev",entity_id=str(ev.id),metadata={"name":ev.name})
+    db.commit(); db.refresh(ev); return ev
 @app.put("/api/evs/{ev_id}",response_model=EVRead)
-def update_ev(ev_id:int,payload:EVCreate,db:Session=Depends(get_db)):
+def update_ev(ev_id:int,payload:EVCreate,request:Request,db:Session=Depends(get_db)):
     ev=db.get(EV,ev_id)
     if not ev:
         raise HTTPException(404,"EV not found")
     duplicate=db.query(EV).filter(EV.name==payload.name,EV.id!=ev_id).first()
     if duplicate:
         raise HTTPException(409,"An EV with this name is already registered.")
+    old_name=ev.name
     for field,value in payload.model_dump().items():
         setattr(ev,field,value)
+    append_audit_event(db,event_type="ev.updated",actor_principal=_audit_actor(request),entity_type="ev",entity_id=str(ev.id),metadata={"previous_name":old_name,"name":ev.name})
     db.commit()
     db.refresh(ev)
     return ev
 @app.delete("/api/evs/{ev_id}")
-def delete_ev(ev_id:int,db:Session=Depends(get_db)):
+def delete_ev(ev_id:int,request:Request,db:Session=Depends(get_db)):
     ev=db.get(EV,ev_id)
     if not ev: raise HTTPException(404,"EV not found")
-    db.delete(ev); db.commit(); return {"deleted":ev_id}
+    name=ev.name
+    db.delete(ev)
+    append_audit_event(db,event_type="ev.deleted",actor_principal=_audit_actor(request),entity_type="ev",entity_id=str(ev_id),metadata={"name":name})
+    db.commit(); return {"deleted":ev_id}
 @app.get("/api/site-config")
 def get_site_config(db:Session=Depends(get_db)):
     config=db.query(SiteConfig).first(); return {"site_limit_kw":config.site_limit_kw if config else 100.0,"slot_minutes":config.slot_minutes if config else 60}
 @app.put("/api/site-config")
-def update_site_config(payload:SiteConfigUpdate,db:Session=Depends(get_db)):
+def update_site_config(payload:SiteConfigUpdate,request:Request,db:Session=Depends(get_db)):
     config=db.query(SiteConfig).first()
     if config is None: config=SiteConfig(site_limit_kw=payload.site_limit_kw,slot_minutes=payload.slot_minutes); db.add(config)
     else:
         config.site_limit_kw=payload.site_limit_kw
         config.slot_minutes=payload.slot_minutes
+    append_audit_event(db,event_type="site.config_updated",actor_principal=_audit_actor(request),entity_type="site_config",entity_id="singleton",metadata={"site_limit_kw":payload.site_limit_kw,"slot_minutes":payload.slot_minutes})
     db.commit(); return {"site_limit_kw":config.site_limit_kw,"slot_minutes":config.slot_minutes}
 @app.get("/api/load-profile")
 def get_load_profile(db:Session=Depends(get_db)):
     return [{"slot":p.slot,"building_load_kw":p.building_load_kw} for p in db.query(LoadPoint).order_by(LoadPoint.slot).all()]
 @app.post("/api/load-profile")
-def save_load_profile(payload:LoadProfileInput,db:Session=Depends(get_db)):
+def save_load_profile(payload:LoadProfileInput,request:Request,db:Session=Depends(get_db)):
     try: summary=summarize_load_profile(payload.building_load_kw)
     except ValueError as exc: raise HTTPException(422,str(exc)) from exc
     incompatible_ev = db.query(EV).filter(
@@ -659,7 +671,9 @@ def save_load_profile(payload:LoadProfileInput,db:Session=Depends(get_db)):
         )
     db.query(LoadPoint).delete()
     db.add_all([LoadPoint(slot=i,building_load_kw=v) for i,v in enumerate(payload.building_load_kw)])
+    append_audit_event(db,event_type="load_profile.updated",actor_principal=_audit_actor(request),entity_type="load_profile",entity_id="singleton",metadata={"saved_slots":summary["slot_count"]})
     db.commit(); return {"saved_slots":summary["slot_count"],"summary":summary}
+
 @app.get("/api/analytics/load-profile")
 def load_profile_analytics(db:Session=Depends(get_db)):
     values=[p.building_load_kw for p in db.query(LoadPoint).order_by(LoadPoint.slot).all()]
