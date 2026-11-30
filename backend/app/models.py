@@ -58,5 +58,6 @@ class TelemetryReading(Base):
     voltage_v: Mapped[float | None] = mapped_column(Float, nullable=True)
     current_a: Mapped[float | None] = mapped_column(Float, nullable=True)
     charger_state: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    boot_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     sequence: Mapped[int | None] = mapped_column(Integer, nullable=True)
     payload_json: Mapped[dict] = mapped_column(JSON, nullable=False)
