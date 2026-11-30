@@ -177,3 +177,48 @@ def test_minimax_scenarios_do_not_worsen_peak_for_same_energy_outcome(
         current["metrics"]["coordinated_peak_kw"] + 1e-9
     )
     assert max(minimax["coordinated_total_load_kw"]) <= site_limit + 1e-6
+
+def test_optimizer_returns_per_ev_coordination_allocation_summary():
+    request = ev(
+        identifier="EV-SUMMARY",
+        arrival=1,
+        departure=4,
+        energy=3,
+        power=2,
+        priority=2,
+    )
+
+    result = optimize_schedule(4, 60, [1, 1, 1, 1], [request])
+    summary = result["ev_allocation_summary"]["EV-SUMMARY"]
+
+    assert summary["arrival_slot"] == 1
+    assert summary["departure_slot"] == 4
+    assert summary["available_slots"] == 3
+    assert summary["scheduled_slots"] == 2
+    assert summary["first_charge_slot"] == 1
+    assert summary["last_charge_slot"] == 2
+    assert summary["requested_energy_kwh"] == pytest.approx(3)
+    assert summary["delivered_energy_kwh"] == pytest.approx(3)
+    assert summary["unmet_energy_kwh"] == pytest.approx(0)
+    assert summary["energy_fulfillment_percent"] == pytest.approx(100)
+    assert summary["priority"] == pytest.approx(2)
+
+
+def test_optimizer_allocation_summary_reports_unserved_ev():
+    request = ev(
+        identifier="EV-WAIT",
+        arrival=0,
+        departure=1,
+        energy=2,
+        power=2,
+    )
+
+    result = optimize_schedule(1, 60, [1], [request])
+    summary = result["ev_allocation_summary"]["EV-WAIT"]
+
+    assert summary["scheduled_slots"] == 0
+    assert summary["first_charge_slot"] is None
+    assert summary["last_charge_slot"] is None
+    assert summary["energy_fulfillment_percent"] == pytest.approx(0)
+    assert summary["unmet_energy_kwh"] == pytest.approx(2)
+
