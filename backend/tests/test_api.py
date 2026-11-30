@@ -301,7 +301,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3, 4}.issubset(versions)
+    assert {1, 2, 3, 4, 5}.issubset(versions)
 
 
 def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
@@ -315,6 +315,8 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         connection.execute(text("ALTER TABLE simulation_runs DROP COLUMN IF EXISTS data_provenance"))
         connection.execute(text("DROP INDEX IF EXISTS ix_simulation_runs_created_at_id"))
         connection.execute(text("DROP INDEX IF EXISTS ix_telemetry_readings_device_time"))
+        connection.execute(text("DROP INDEX IF EXISTS uq_telemetry_device_boot_sequence"))
+        connection.execute(text("ALTER TABLE telemetry_readings DROP COLUMN IF EXISTS boot_id"))
         connection.execute(text("DELETE FROM schema_migrations"))
 
     # Two application replicas starting together must not race on migration rows.
@@ -343,9 +345,11 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("site_config", "slot_minutes"),
         ("simulation_runs", "data_provenance"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4}
+    assert versions == {1, 2, 3, 4, 5}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
+    assert "uq_telemetry_device_boot_sequence" in indexes
+    assert ("telemetry_readings", "boot_id") in columns
 
 
 def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
