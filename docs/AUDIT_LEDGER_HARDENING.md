@@ -15,3 +15,11 @@ The API middleware now attempts to append a hash-chain event after successful re
 
 ## Next integration work
 Move event appends into domain transactions for rollback atomicity, broaden coverage after route inventory, add admin-only UI access, and introduce independently retained checkpoints before making stronger integrity claims.
+
+
+## UI and chain-event integration increment
+- Added an Audit Ledger page with paginated entries and a full-scope verification action.
+- The page is exposed in navigation for admin users; authentication-disabled local/demo mode retains access consistent with the API's existing policy.
+- Successful mutations in the middleware's allowlist now append a hash-chain event in the same separate logging session as the legacy operational audit event.
+- This remains post-response best-effort logging; it is not atomic with the domain transaction. The route allowlist is intentionally limited and does not represent complete mutation coverage.
+- Tests and CI have not yet been independently confirmed for this increment.
