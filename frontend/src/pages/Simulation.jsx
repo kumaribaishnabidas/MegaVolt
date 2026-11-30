@@ -105,6 +105,7 @@ export default function Simulation({ onResult }) {
       const output = await api.post("/api/simulation/run", {
         ...scenario,
         site_limit_kw: siteLimit,
+        data_provenance: source === "demo" ? "synthetic_demo" : "user_supplied_unverified",
       });
       setResult(output);
       onResult(output);
