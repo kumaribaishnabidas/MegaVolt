@@ -1,4 +1,5 @@
 import { useState } from "react";
+import BrandLogo from "./BrandLogo";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -22,12 +23,8 @@ export default function Login({ onLogin }) {
   return (
     <main className="app-shell flex min-h-screen items-center justify-center px-4 py-10">
       <section className="panel w-full max-w-md p-7 sm:p-9">
-        <div className="mb-7 flex items-center gap-3">
-          <div className="brand-mark">ϟ</div>
-          <div>
-            <p className="text-[10px] font-bold tracking-[0.25em] text-cyan-300">SMART GRID / EV INFRASTRUCTURE</p>
-            <h1 className="text-2xl font-bold text-white">Mega<span className="text-cyan-300">Volt</span></h1>
-          </div>
+        <div className="mb-7 flex items-center justify-center">
+          <BrandLogo className="h-28 w-auto sm:h-32" />
         </div>
         <p className="eyebrow">SECURE OPERATOR ACCESS</p>
         <h2 className="section-title mb-2">Sign in to MegaVolt</h2>
