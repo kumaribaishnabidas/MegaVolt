@@ -27,7 +27,7 @@ services:
       - key: MEGAVOLT_ADMIN_PASSWORD
         sync: false
       - key: CORS_ALLOWED_ORIGINS
-        value: https://megavolt-chhatralekha.vercel.app
+        value: https://megavolt-web.onrender.com,https://megavolt-chhatralekha.vercel.app
       - key: SENTRY_ENVIRONMENT
         value: production
       - key: TELEMETRY_STALE_AFTER_SECONDS
