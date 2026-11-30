@@ -23,6 +23,7 @@ from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
 from app.security import auth_enabled, authenticate, has_role, issue_token, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
+from app.anomaly_detection import detect_telemetry_anomalies
 
 
 def _history_setting(name: str) -> int:
@@ -382,6 +383,34 @@ def audit_events(request: Request, limit: int = Query(default=100, ge=1, le=500)
         "message": row.message,
         "created_at": row.created_at.isoformat(),
     } for row in records]
+
+@app.get("/api/anomalies/telemetry")
+def telemetry_anomalies(limit: int = Query(default=200, ge=1, le=500), db: Session = Depends(get_db)):
+    """Return explainable, read-only anomaly findings for the latest received telemetry."""
+    readings = db.query(TelemetryReading).order_by(
+        TelemetryReading.received_at.desc(), TelemetryReading.id.desc()
+    ).limit(limit).all()
+    config = db.query(SiteConfig).first()
+    site_limit_kw = config.site_limit_kw if config else 100.0
+    snapshot = [{
+        "id": row.id,
+        "device_id": row.device_id,
+        "device_type": row.device_type,
+        "power_kw": row.power_kw,
+        "charger_state": row.charger_state,
+        "received_at": row.received_at.isoformat() if row.received_at else None,
+    } for row in readings]
+    findings = detect_telemetry_anomalies(snapshot, site_limit_kw)
+    return {
+        "findings": findings,
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "sample_size": len(snapshot),
+        "site_limit_kw": site_limit_kw,
+        "data_source": "received_telemetry_only",
+        "read_only": True,
+        "note": "Findings are screening signals, not confirmed electrical faults. No charger or protection command is issued.",
+    }
+
 
 @app.get("/api/telemetry/status")
 def telemetry_status():
