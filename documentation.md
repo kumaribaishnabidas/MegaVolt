@@ -700,3 +700,22 @@ The expanded Docker workflow successfully registered a test EV through the front
 - Add EV edit/update support only if required by the final workflow.
 - Decide whether persistent simulation history is necessary before implementing it.
 - Keep MQTT/ESP32 optional and out of the critical path until the software workflow is stable.
+
+
+## 26. EV request editing — 2026-11-30
+
+### Backend
+- Added `PUT /api/evs/{ev_id}` to update an existing EV name, battery capacity, charger power, arrival/departure slots, requested energy, and scheduling priority.
+- Reuses the EV registration Pydantic validation rules.
+- Returns 404 for an unknown EV and 409 when the requested name belongs to another EV.
+- Updates the existing PostgreSQL record rather than deleting/recreating it.
+
+### Frontend
+- EV Management now provides an Edit action for each registered vehicle.
+- Selecting Edit pre-fills the form; Save changes submits the update and refreshes the persisted fleet list.
+- Cancel edit restores the blank registration form.
+- Existing registration and deletion flows remain available.
+
+### Regression coverage
+- Added API tests for persisted field updates, duplicate-name conflicts, missing EV IDs, and invalid charging requests.
+- Backend, frontend, and Docker CI must pass on the resulting commit before this milestone is considered verified.
