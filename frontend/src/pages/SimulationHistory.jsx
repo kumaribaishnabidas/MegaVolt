@@ -23,6 +23,7 @@ export default function SimulationHistory() {
   const [busy, setBusy] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const [rescheduleIds, setRescheduleIds] = useState([]);
@@ -31,14 +32,14 @@ export default function SimulationHistory() {
 
   const refresh = useCallback(async () => {
     setBusy(true);
-    setError("");
+    setLoadError("");
     try {
       const records = await api.get("/api/simulation/history?limit=100");
       setRuns(records);
       setSelected((current) => current.filter((id) => records.some((run) => run.id === id)).slice(0, 2));
       if (detail && !records.some((run) => run.id === detail.id)) setDetail(null);
     } catch (err) {
-      setError(err.message);
+      setLoadError(err.message);
     } finally {
       setBusy(false);
       setInitialLoading(false);
@@ -102,7 +103,8 @@ export default function SimulationHistory() {
       </div>
       <button className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Refreshing…" : "↻ Refresh history"}</button>
     </div>
-    {error && <div className="space-y-2"><Notice type="error">{error}</Notice><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={refresh} disabled={busy}>{busy ? "Retrying…" : "Retry loading history"}</button></div>}
+    {loadError && <div className="space-y-2"><Notice type="error">{loadError}</Notice><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={refresh} disabled={busy}>{busy ? "Retrying…" : "Retry loading history"}</button></div>}
+    {error && <Notice type="error">{error}</Notice>}
     <div className="grid gap-4 sm:grid-cols-3">
       <MetricCard label="Saved runs" value={runs.length} unit="records" detail="Persisted in PostgreSQL" />
       <MetricCard label="Selected for comparison" value={selected.length} unit="/ 2" detail="Choose records below" />
@@ -114,7 +116,7 @@ export default function SimulationHistory() {
         <div><h3 className="font-semibold text-white">Saved simulations</h3><p className="muted mt-1">Select two records to compare their reported metrics.</p></div>
         <span className="text-xs text-slate-400">{runs.length} shown · newest first</span>
       </div>
-      {initialLoading ? <LoadingSkeleton variant="list" rows={5} /> : runs.length === 0 ? <div className="empty-state m-5">No saved simulations yet. Run an optimization from the Simulation page to create the first record.</div> :
+      {initialLoading ? <LoadingSkeleton variant="list" rows={5} /> : loadError ? <div className="empty-state m-5">Saved history is unavailable until the API connection is restored.</div> : runs.length === 0 ? <div className="empty-state m-5">No saved simulations yet. Run an optimization from the Simulation page to create the first record.</div> :
         <div className="divide-y divide-white/5">
           {runs.map((run) => <div key={run.id} className="flex flex-wrap items-center gap-3 p-4 md:px-5">
             <input aria-label={`Compare run ${run.id}`} type="checkbox" checked={selected.includes(run.id)} onChange={() => toggleCompare(run.id)} className="h-4 w-4 accent-cyan-400" />
