@@ -17,3 +17,6 @@ Physical charger/meter/controller/PLC/inverter/battery/network commissioning, co
 
 ## Status
 Tracks 1–3 have initial software-only API/helper implementations, not full UI products or validated electrical models. Continue with UI integration and comprehensive test/contract verification.
+
+
+- Refine the Energy Models workspace with frontend input validation, net-import profile visualization, metrics cards and observation freshness presentation. Await CI and regression verification.
