@@ -6,6 +6,7 @@ This index organizes supporting engineering documents. Root `documentation.md` r
 - [System architecture](architecture/SYSTEM_ARCHITECTURE.md)
 - [Data flow](architecture/DATA_FLOW.md)
 - [Architecture decisions](architecture/ARCHITECTURE_DECISIONS.md)
+- [Optimizer model](architecture/OPTIMIZER_MODEL.md)
 - [Reference diagram mapping and implementation boundaries](architecture/REFERENCE_ARCHITECTURE_MAPPING.md)
 - [Energy-resource scenarios (planned)](architecture/ENERGY_RESOURCE_SCENARIOS.md)
 - [Remote monitoring software model (planned)](architecture/REMOTE_MONITORING_MODEL.md)
