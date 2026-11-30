@@ -44,3 +44,17 @@ def test_demo_scenario_can_be_optimized(client):
     assert response.status_code == 200
     assert response.json()["solver"] == "Google OR-Tools CP-SAT"
     assert response.json()["metrics"]["coordinated_peak_kw"] <= scenario["site_limit_kw"] + 1e-6
+
+def test_simulation_rejects_unsupported_slot_duration(client):
+    response = client.post("/api/simulation/run", json={
+        "site_limit_kw": 100,
+        "slot_minutes": 10,
+        "building_load_kw": [10],
+        "evs": [],
+    })
+    assert response.status_code == 422
+
+
+def test_load_profile_rejects_non_finite_values(client):
+    response = client.post("/api/load-profile", json={"building_load_kw": [10, float("nan")]})
+    assert response.status_code == 422
