@@ -760,3 +760,5 @@ The Docker integration run completed successfully with the expanded stack checks
 ### Regression test
 - Added a backend API test that saves an existing profile, registers an EV whose departure slot requires that horizon, attempts to save a shorter profile, and verifies both the 409 response and preservation of the original profile.
 - GitHub Actions results for these latest changes are pending; do not mark this milestone verified until backend, frontend, and Docker workflows complete successfully.
+
+- Load Profile now explicitly warns that changing slot duration changes the real-time interpretation of all registered EV arrival/departure indices; operators should review EV requests after changing the resolution.
