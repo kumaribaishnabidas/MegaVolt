@@ -101,6 +101,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
     status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise RuntimeError("OR-Tools could not find a feasible charging schedule.")
+    stage_one_status = status
     best_weighted_unmet = solver.value(weighted_unmet)
 
     # Stage 2: preserve the best unmet-energy allocation and move charging
@@ -158,7 +159,13 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
 
     return {
         "solver": "Google OR-Tools CP-SAT",
-        "status": solver.status_name(status),
+        # The full lexicographic objective is proven optimal only when both
+        # optimization stages prove optimality independently.
+        "status": (
+            "OPTIMAL"
+            if stage_one_status == cp_model.OPTIMAL and status == cp_model.OPTIMAL
+            else "FEASIBLE"
+        ),
         "slot_minutes": slot_minutes,
         "site_limit_kw": site_limit_kw,
         "building_load_kw": building_load_kw,
