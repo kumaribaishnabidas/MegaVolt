@@ -104,7 +104,7 @@ async def enforce_api_roles(request: Request, call_next):
         # in their domain transactions; do not duplicate them post-response.
         audit_path = path in {
             "/api/simulation/run", "/api/schedule/optimize",
-        } or path.startswith("/api/simulation/history/")
+        }
         if audit_path:
             actor = identity.get("username", "unknown") if identity else "authentication-disabled"
             def persist_audit():
@@ -803,17 +803,25 @@ def propose_simulation_reschedule(run_id: int, payload: RescheduleRequest, db: S
 
 
 @app.delete("/api/simulation/history/{run_id}")
-def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
+def delete_simulation_history_item(run_id: int, request: Request, db: Session = Depends(get_db)):
     row = db.get(SimulationRun, run_id)
     if row is None:
         raise HTTPException(404, "Simulation run not found")
+    append_audit_event(
+        db,
+        event_type="simulation.history_deleted",
+        actor_principal=_audit_actor(request),
+        entity_type="simulation_run",
+        entity_id=str(run_id),
+        metadata={"solver_status": row.solver_status, "data_provenance": row.data_provenance},
+    )
     db.delete(row)
     db.commit()
     return {"deleted": run_id}
 
 @app.post("/api/schedule/optimize")
 @app.post("/api/simulation/run")
-def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def simulate(payload:SimulationRequest, request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     try:
         result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
         record = SimulationRun(
@@ -823,6 +831,18 @@ def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: S
         )
         db.add(record)
         db.flush()
+        append_audit_event(
+            db,
+            event_type="simulation.completed",
+            actor_principal=_audit_actor(request),
+            entity_type="simulation_run",
+            entity_id=str(record.id),
+            metadata={
+                "solver_status": record.solver_status,
+                "data_provenance": record.data_provenance,
+                "ev_count": record.ev_count,
+            },
+        )
         prune_simulation_history(db, HISTORY_RETENTION_DAYS, HISTORY_MAX_RECORDS)
         db.commit()
         db.refresh(record)
