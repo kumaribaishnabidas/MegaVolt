@@ -47,6 +47,19 @@ def create_ev(payload:EVCreate,db:Session=Depends(get_db)):
     if existing:
         raise HTTPException(409, "An EV with this name is already registered.")
     ev=EV(**payload.model_dump()); db.add(ev); db.commit(); db.refresh(ev); return ev
+@app.put("/api/evs/{ev_id}",response_model=EVRead)
+def update_ev(ev_id:int,payload:EVCreate,db:Session=Depends(get_db)):
+    ev=db.get(EV,ev_id)
+    if not ev:
+        raise HTTPException(404,"EV not found")
+    duplicate=db.query(EV).filter(EV.name==payload.name,EV.id!=ev_id).first()
+    if duplicate:
+        raise HTTPException(409,"An EV with this name is already registered.")
+    for field,value in payload.model_dump().items():
+        setattr(ev,field,value)
+    db.commit()
+    db.refresh(ev)
+    return ev
 @app.delete("/api/evs/{ev_id}")
 def delete_ev(ev_id:int,db:Session=Depends(get_db)):
     ev=db.get(EV,ev_id)
