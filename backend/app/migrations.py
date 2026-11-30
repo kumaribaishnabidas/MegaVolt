@@ -73,6 +73,13 @@ MIGRATIONS = (
             "CREATE INDEX IF NOT EXISTS ix_operational_events_status ON operational_events (status)",
             "CREATE INDEX IF NOT EXISTS ix_operational_events_created_at ON operational_events (created_at DESC)",
         ),
+    ),
+    (
+        8,
+        "operational_event_actor_identity",
+        (
+            "ALTER TABLE operational_events ADD COLUMN IF NOT EXISTS actor VARCHAR(120) NOT NULL DEFAULT 'system'",
+        ),
     )
 )
 
