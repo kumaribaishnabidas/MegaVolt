@@ -3,7 +3,7 @@ import logging
 import os
 import sentry_sdk
 from datetime import datetime, timezone
-from fastapi import Body, Depends, FastAPI, HTTPException, Request, Query
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -403,7 +403,7 @@ def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
 
 @app.post("/api/schedule/optimize")
 @app.post("/api/simulation/run")
-def simulate(payload:SimulationRequest, db: Session = Depends(get_db)):
+def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     try:
         result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
         record = SimulationRun(
@@ -419,7 +419,8 @@ def simulate(payload:SimulationRequest, db: Session = Depends(get_db)):
         return {**result, "history_id": record.id, "history_created_at": record.created_at.isoformat()}
     except RuntimeError as exc:
         db.rollback()
-        send_alert(
+        background_tasks.add_task(
+            send_alert,
             "MegaVolt simulation could not produce a schedule",
             "The optimizer could not produce a feasible charging schedule for a submitted simulation. "
             "Review the scenario constraints and backend logs. No charger command was sent.",
