@@ -15,6 +15,7 @@ import OperationsCenter from "./pages/OperationsCenter";
 import AIAssistant from "./components/AIAssistant";
 import Forecasting from "./pages/Forecasting";
 import AnomalyCenter from "./pages/AnomalyCenter";
+import AuditLedger from "./pages/AuditLedger";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
@@ -28,6 +29,7 @@ const navigation = [
   { id: "telemetry", label: "Telemetry", icon: "⌁", hint: "MQTT readings" },
   { id: "anomalies", label: "Anomaly review", icon: "⚑", hint: "Explainable telemetry checks" },
   { id: "operations", label: "Operations", icon: "◉", hint: "System monitoring" },
+  { id: "audit", label: "Audit ledger", icon: "⌁", hint: "Integrity verification" },
 ];
 
 function DashboardApp({ user, onLogout }) {
@@ -143,7 +145,7 @@ function DashboardApp({ user, onLogout }) {
         {user?.role === "viewer" && <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">Read-only access: you can inspect project data, but changes and simulation submissions are restricted.</div>}
 
         <nav aria-label="Main navigation" className="nav-shell mb-7 hidden lg:grid">
-          {navigation.map((item) => (
+          {navigation.filter((item) => item.id !== "audit" || !user || user.role === "admin").map((item) => (
             <button
               key={item.id}
               type="button"
@@ -209,6 +211,7 @@ function DashboardApp({ user, onLogout }) {
           {active === "telemetry" && <Telemetry />}
           {active === "anomalies" && <AnomalyCenter />}
           {active === "operations" && <OperationsCenter />}
+          {active === "audit" && <AuditLedger />}
         </div>
 
         <AIAssistant />
