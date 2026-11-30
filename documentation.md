@@ -1384,3 +1384,46 @@ The limits are exposed through Docker Compose and documented in `backend/.env.ex
 Backend API tests now verify migration-version tracking, maximum-record retention and age-based retention. Existing history list/detail/delete behaviour and simulation response fields remain available. Provenance defaults preserve compatibility with older clients.
 
 Retention is irreversible deletion from the application's history table; choose values according to the project's research-record retention requirements and export records before enabling aggressive cleanup. The policy does not constitute a legal retention schedule or backup strategy.
+
+
+## 40. Optional MQTT + ESP32 receive-only telemetry layer — 2026-11-30
+
+### 40.1 Backend MQTT subscriber
+
+The optional telemetry path is now implemented as a receive-only service in `backend/app/telemetry.py`. It uses the already-approved Paho MQTT dependency and is disabled by default.
+
+- Set `MQTT_ENABLED=true` to start the subscriber during FastAPI startup. It connects asynchronously and subscribes to the configured topic (default `megavolt/telemetry/#`) at QoS 1.
+- Optional broker configuration includes host, port, topic, client ID, username/password and TLS certificate validation.
+- Incoming UTF-8 JSON messages are validated with the Pydantic `TelemetryMessage` schema before persistence.
+- Valid readings are stored in PostgreSQL `telemetry_readings`, including device identity/type, receive or supplied timestamp, optional power/energy/voltage/current, optional charger state, sequence and original validated payload.
+- Invalid payloads are rejected and logged; they are not stored.
+- `GET /api/telemetry/status` reports whether MQTT is enabled/connected, the configured broker/topic and last message/error metadata.
+- `GET /api/telemetry/readings?limit=100` returns recent stored readings (limit 1–1000).
+- FastAPI shutdown disconnects the subscriber cleanly.
+
+### 40.2 Message contract
+
+Example site-meter message:
+
+```json
+{
+  "device_id": "site-meter-01",
+  "device_type": "site_meter",
+  "power_kw": 18.4,
+  "sequence": 12
+}
+```
+
+Supported device types are `site_meter` and `charger`. At least one measurement or charger state is required. Non-finite and negative numeric readings are rejected. If `measured_at` is omitted, the backend records its receive time in UTC. The subscriber does not publish commands, start/stop charging, change setpoints or interact with protection relays.
+
+### 40.3 ESP32 reference firmware
+
+`firmware/esp32_site_meter_example.ino` is a starter publisher using the ESP32 Arduino Wi-Fi core, PubSubClient and ArduinoJson. It publishes a site-meter power field and monotonically increasing sequence number to the matching topic.
+
+The sensor adapter `readCalibratedPowerKw()` intentionally returns `NAN` until a real, isolated and calibrated meter interface is supplied. Therefore the sample does not fabricate readings or publish synthetic values by default. The sketch is reference firmware, not a tested hardware integration. Broker TLS, certificate provisioning, secure device credentials, watchdog behaviour, enclosure/electrical isolation and sensor calibration must be completed before deployment on a real network.
+
+### 40.4 Database and engineering limitations
+
+Migration version 4 adds the telemetry device/time index. The telemetry database table is created from SQLAlchemy metadata and is available even when MQTT is disabled. The default Compose and `.env.example` configuration keeps MQTT disabled.
+
+Telemetry records are observational inputs only. They are not automatically fed into the production optimizer, and the current code does not establish metering accuracy, charger interoperability, real-time performance, physical control, transformer protection or electrical safety certification. No hardware validation or live telemetry test is claimed. The site import ceiling remains a software scheduling parameter, not a transformer rating or sanctioned load.
