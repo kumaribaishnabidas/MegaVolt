@@ -20,3 +20,8 @@ CI must be checked on the latest branch commit. Do not claim tests ran locally u
 - UI integration for the new model endpoints.
 - Expand regression/API tests.
 - Continue docs and CI checks.
+
+
+## Energy Models frontend validation refinement
+
+The Energy Models workspace includes profile input validation, calculated net-import profile bars, summary metric cards, and per-observation freshness status display. Frontend validation enforces equal profile lengths, non-empty finite entries and positive site-limit/staleness thresholds. These checks complement backend schema validation and do not change the optimizer.
