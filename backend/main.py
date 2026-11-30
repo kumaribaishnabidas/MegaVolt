@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 import sentry_sdk
 from datetime import datetime, timezone
@@ -7,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
-from app.database import Base,engine,get_db
+from app.database import Base,engine,get_db,SessionLocal
 from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest
 from app.optimizer import optimize_schedule
@@ -17,6 +19,7 @@ from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
 from app.security import auth_enabled, authenticate, has_role, issue_token, verify_token
+from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 
 
 def _history_setting(name: str) -> int:
@@ -44,6 +47,8 @@ def _positive_setting(name: str, default: int) -> int:
 
 
 TELEMETRY_STALE_AFTER_SECONDS = _positive_setting("TELEMETRY_STALE_AFTER_SECONDS", 120)
+NOTIFICATION_CHECK_INTERVAL_SECONDS = _positive_setting("NOTIFICATION_CHECK_INTERVAL_SECONDS", 60)
+logger = logging.getLogger(__name__)
 
 SENTRY_DSN = os.getenv("SENTRY_DSN", "").strip()
 if SENTRY_DSN:
@@ -85,17 +90,71 @@ async def enforce_api_roles(request: Request, call_next):
     return await call_next(request)
 
 mqtt_client = None
+notification_task = None
+stale_alerted_devices = set()
+
+
+def _scan_stale_telemetry_devices():
+    """Return devices whose latest server-received reading has gone stale."""
+    with SessionLocal() as db:
+        latest = db.query(
+            TelemetryReading.device_id.label("device_id"),
+            func.max(TelemetryReading.received_at).label("last_received_at"),
+        ).group_by(TelemetryReading.device_id).all()
+    now = datetime.now(timezone.utc)
+    stale = {}
+    active = set()
+    for device_id, received_at in latest:
+        if received_at.tzinfo is None:
+            received_at = received_at.replace(tzinfo=timezone.utc)
+        age_seconds = max(0, int((now - received_at).total_seconds()))
+        if age_seconds > TELEMETRY_STALE_AFTER_SECONDS:
+            active.add(device_id)
+            stale[device_id] = age_seconds
+    return stale, active
+
+
+async def _notification_monitor():
+    while True:
+        try:
+            stale, active = await asyncio.to_thread(_scan_stale_telemetry_devices)
+            stale_alerted_devices.difference_update(stale_alerted_devices - active)
+            for device_id, age_seconds in stale.items():
+                if device_id in stale_alerted_devices:
+                    continue
+                delivered = await asyncio.to_thread(
+                    send_alert,
+                    f"MegaVolt telemetry stale: {device_id}",
+                    f"No telemetry has been received from device {device_id} for {age_seconds} seconds. "
+                    f"The configured stale threshold is {TELEMETRY_STALE_AFTER_SECONDS} seconds. "
+                    "This is a software monitoring alert; it does not indicate a confirmed electrical fault.",
+                )
+                # Suppress repeated attempts until this device recovers and becomes stale again.
+                stale_alerted_devices.add(device_id)
+                if not delivered and ALERTS_ENABLED:
+                    logger.warning("Stale telemetry alert could not be delivered for device %s.", device_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("MegaVolt notification monitor iteration failed.")
+        await asyncio.sleep(NOTIFICATION_CHECK_INTERVAL_SECONDS)
 
 
 @app.on_event("startup")
-def start_optional_telemetry():
-    global mqtt_client
+def start_optional_services():
+    global mqtt_client, notification_task
     mqtt_client = start_mqtt_subscriber()
+    if ALERTS_ENABLED:
+        notification_task = asyncio.create_task(_notification_monitor())
 
 
 @app.on_event("shutdown")
-def stop_optional_telemetry():
+def stop_optional_services():
+    global notification_task
     stop_mqtt_subscriber(mqtt_client)
+    if notification_task is not None:
+        notification_task.cancel()
+        notification_task = None
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
