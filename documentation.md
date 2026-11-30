@@ -1941,7 +1941,8 @@ The API returns a candidate schedule and compares delivered energy, unmet energy
 ### 53.2 Optimization and validation
 
 The existing lexicographic objective is unchanged: (1) minimize priority-weighted unmet energy, then (2) fix the Stage 1 optimum and minimize load-sensitive slot cost. Frozen allocations are enforced as equality constraints in integer watts. The optimizer continues to enforce each EV's availability window, charger maximum power, energy balance and the software site import ceiling.
-nThe proposal endpoint rejects unknown or duplicate EV IDs and refuses saved records without the allocation metadata needed to reconstruct the original request. Reconstruction derives charger maximum power from the persisted charger-window energy maximum, availability duration and slot duration; therefore, older or incomplete history records are not silently guessed and will return a validation error.
+
+The proposal endpoint rejects unknown or duplicate EV IDs and refuses saved records without the allocation metadata needed to reconstruct the original request. Reconstruction derives charger maximum power from the persisted charger-window energy maximum, availability duration and slot duration; therefore, older or incomplete history records are not silently guessed and will return a validation error.
 
 ### 53.3 Boundaries and verification
 
