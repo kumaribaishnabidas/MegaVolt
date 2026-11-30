@@ -17,7 +17,7 @@ test("parses escaped quotes, embedded newlines and CRLF", () => {
 });
 
 test("strips a UTF-8 BOM and ignores blank lines", () => {
-  assert.deepEqual(parseCsv('\\uFEFFa,b\n1,2\n\n'), [{ a: "1", b: "2" }]);
+  assert.deepEqual(parseCsv(String.fromCharCode(0xfeff) + 'a,b\n1,2\n\n'), [{ a: "1", b: "2" }]);
 });
 
 test("rejects malformed and empty-header CSV", () => {
