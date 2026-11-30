@@ -6,6 +6,7 @@ from app.database import Base, engine, SessionLocal
 from app.models import TelemetryReading
 from app.schemas import TelemetryMessage
 from app.telemetry import persist_telemetry_message
+from app.migrations import run_schema_migrations
 from main import app
 
 
@@ -13,6 +14,7 @@ from main import app
 def client():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    run_schema_migrations(engine)
     with TestClient(app) as test_client:
         yield test_client
     Base.metadata.drop_all(bind=engine)
