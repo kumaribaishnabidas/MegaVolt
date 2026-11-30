@@ -46,6 +46,7 @@ def persist_telemetry_message(db, payload: dict) -> TelemetryReading:
         device_id=message.device_id,
         device_type=message.device_type,
         measured_at=measured_at,
+        received_at=datetime.now(timezone.utc),
         power_kw=message.power_kw,
         energy_kwh=message.energy_kwh,
         voltage_v=message.voltage_v,
