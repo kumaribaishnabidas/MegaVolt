@@ -73,8 +73,15 @@ export default function EVManagement() {
   async function remove(id) {
     if (!window.confirm("Remove this EV from the registered list?")) return;
     setError(""); setMessage("");
-    try { await api.delete(`/api/evs/${id}`); setMessage("EV removed."); await refresh(); }
-    catch (err) { setError(err.message); }
+    try {
+      await api.delete(`/api/evs/${id}`);
+      if (editingId === id) {
+        setEditingId(null);
+        setForm(emptyForm);
+      }
+      setMessage("EV removed.");
+      await refresh();
+    } catch (err) { setError(err.message); }
   }
 
   return <div className="space-y-6">
