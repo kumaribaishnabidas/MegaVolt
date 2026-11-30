@@ -27,6 +27,13 @@ MIGRATIONS = (
             "CREATE INDEX IF NOT EXISTS ix_simulation_runs_created_at_id ON simulation_runs (created_at DESC, id DESC)",
         ),
     ),
+    (
+        4,
+        "telemetry_reading_device_time_index",
+        (
+            "CREATE INDEX IF NOT EXISTS ix_telemetry_readings_device_time ON telemetry_readings (device_id, measured_at DESC)",
+        ),
+    ),
 )
 
 
