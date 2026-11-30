@@ -1618,3 +1618,38 @@ Umami is not a substitute for a privacy notice, consent assessment or legal revi
 ### 44.4 Verification boundary
 
 The frontend loader, dashboard-tab event, HTTPS URL validation, Do Not Track / Global Privacy Control opt-out, environment examples and Docker build-argument wiring are committed. No Umami website has been provisioned and no website ID has been configured, so live analytics delivery is not enabled or verified. Source-level checks are not a substitute for installing/building the frontend and verifying a real event in the configured Umami dashboard.
+
+
+## 45. Optional Resend operational email notifications — 2026-11-30
+
+MegaVolt now has an optional backend-only email notification service using Resend. The integration is disabled unless all three required environment variables are present: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `ALERT_RECIPIENT_EMAIL`. The API key is read only by FastAPI and is never passed to the React frontend.
+
+### 45.1 Alert events
+
+- **Stale telemetry:** a background monitor checks the latest server-received telemetry timestamp for each device every `NOTIFICATION_CHECK_INTERVAL_SECONDS` (default 60 seconds). When a device exceeds `TELEMETRY_STALE_AFTER_SECONDS` (default 120 seconds), one alert is sent for that stale period. A device that reports again and later becomes stale can generate a new alert.
+- **Optimizer failure:** a runtime failure to produce a feasible schedule sends an operational email. Invalid user input (ValueError) is not emailed.
+- **Notification status:** `GET /api/notifications/status` reports whether Resend is configured and enabled. It never returns the API key, sender credential or recipient configuration.
+
+Stale age is calculated from the server's `received_at` timestamp, not a device clock. This is a communications-freshness warning, not a confirmed meter fault, electrical fault, transformer overload or protection event. Devices that have never sent a reading are not discoverable by the current monitor because there is no separate device registry.
+
+### 45.2 Configuration
+
+For Docker Compose, copy the root `.env.example` to `.env` and configure:
+- `RESEND_API_KEY` — secret API key from the Resend account.
+- `RESEND_FROM_EMAIL` — sender address/domain verified in Resend.
+- `ALERT_RECIPIENT_EMAIL` — destination for operational alerts.
+- `NOTIFICATION_CHECK_INTERVAL_SECONDS` — positive polling interval; default 60.
+
+The same variables are documented in `backend/.env.example` for direct backend development. Never commit populated environment files or expose the Resend API key in frontend build arguments. Email delivery requires outbound HTTPS access to the Resend API.
+
+### 45.3 Failure isolation and delivery semantics
+
+- The notification service uses the Python standard library HTTP client and an eight-second request timeout; no additional backend package is required.
+- Email delivery failures are logged without returning an error to the optimizer or telemetry ingestion path.
+- The stale monitor suppresses repeated attempts for a device during the same stale period, including after a failed delivery; it retries only after the device recovers and becomes stale again. This avoids repeated email attempts but means a transient provider outage can cause a missed alert.
+- The stale-alert suppression set is in process memory. Restarting the API can cause a still-stale device to be alerted again. Multiple API replicas each run their own monitor and can send duplicate alerts; deploy one notification-enabled API replica until shared deduplication/leader election is implemented.
+- The current alert recipient is configured globally, not per user/site. There is no delivery queue, retry policy, email template system, user subscription management or durable notification audit log.
+
+### 45.4 Verification boundary
+
+Regression tests cover successful request construction, backend-only authorization header use, disabled configuration, provider timeout handling and credential-free status output. These tests have been added but have not been executed in this development session. A live Resend account, verified sender domain, API key and recipient have not been configured; real email delivery is therefore not yet verified.
