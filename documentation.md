@@ -530,3 +530,10 @@ For future work, read this file first. Treat it as the authoritative project rec
 - On pushes and pull requests to `main`, the workflow validates Compose configuration, builds the PostgreSQL/FastAPI/React-Nginx images, starts the complete stack, and smoke-tests the direct API readiness endpoint plus the frontend Nginx health/API reverse proxy.
 - The workflow always tears down containers and its temporary database volume.
 - This CI workflow is now configured; its first execution result is pending and must be checked before claiming Docker integration is verified.
+
+
+## 20. Expanded optimizer acceptance tests — 2026-11-30
+
+- Added a regression test asserting that every EV's charging schedule is zero outside its arrival/departure window and never exceeds its charger rating.
+- Strengthened the demo API test to verify a valid CP-SAT solver status, the 100 kW coordinated site limit, the 128 kWh requested-energy total, and exact delivered-plus-unmet energy accounting.
+- These are additional acceptance checks; the new commit's CI run is pending.
