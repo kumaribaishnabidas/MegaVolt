@@ -1347,3 +1347,40 @@ CSV parsing regression tests cover quoting, embedded newlines, CRLF, BOM handlin
 The runner's `data_class` field identifies these files as deterministic synthetic experiments. The interface does not relabel them as measured site data. Report solver statuses and unmet energy with peak metrics. The production and minimax runtime scopes differ: production is end-to-end optimizer-call wall time, while minimax is the sum of its two solver-stage measurements. Runtime differences must therefore be interpreted cautiously. A FEASIBLE result is not proof of optimality.
 
 The page analyses uploaded experiment outputs only; it does not launch the benchmark runner from the browser or create a new backend benchmark API. Retain the raw trial CSV alongside the grouped summary for traceability.
+
+
+## 39. PostgreSQL migration tracking, provenance and history retention — 2026-11-30
+
+### 39.1 Versioned schema migrations
+
+Startup schema changes are now recorded in a PostgreSQL `schema_migrations` table. The migration runner applies each version once and uses additive, idempotent DDL:
+
+1. `legacy_ev_charging_fields` — adds EV availability, requested energy and priority columns plus site slot resolution for older installations.
+2. `simulation_run_data_provenance` — adds a non-null provenance field to simulation records, defaulting existing rows to `unspecified`.
+3. `simulation_history_ordering_index` — adds a composite descending index for newest-first history retrieval.
+
+The application first creates missing tables from SQLAlchemy metadata, then applies tracked migrations. This preserves the existing PostgreSQL database and avoids destructive table recreation. Migrations are additive; take a database backup before deployment and validate the migration path against a copy of any production database.
+
+### 39.2 Explicit input provenance
+
+The simulation request now accepts an optional, backward-compatible `data_provenance` value:
+- `synthetic_demo` — bundled demonstration scenario.
+- `user_supplied_unverified` — registered EV requests and user-saved building profile that have not been independently verified as measured telemetry.
+- `unspecified` — default for older clients that omit the field.
+
+New simulation result snapshots and history list/detail responses persist and expose this value. The Simulation page and Scenario lab send the appropriate value, and History displays it. Existing rows are migrated as `unspecified`; no historical source is guessed or rewritten.
+
+### 39.3 Configurable retention
+
+Automatic history cleanup runs in the same database transaction as a newly persisted simulation:
+- `SIMULATION_HISTORY_RETENTION_DAYS` removes records older than the configured age.
+- `SIMULATION_HISTORY_MAX_RECORDS` retains only the newest configured number of records.
+- Both default to `0`, which disables that retention rule and preserves the previous unlimited-retention behaviour.
+
+The limits are exposed through Docker Compose and documented in `backend/.env.example`. When both are non-zero, age-based expiry runs first and the maximum-record limit is applied second. Cleanup occurs when a new simulation is successfully persisted; it is not a background scheduler and does not run while the application is idle.
+
+### 39.4 Regression coverage and limitations
+
+Backend API tests now verify migration-version tracking, maximum-record retention and age-based retention. Existing history list/detail/delete behaviour and simulation response fields remain available. Provenance defaults preserve compatibility with older clients.
+
+Retention is irreversible deletion from the application's history table; choose values according to the project's research-record retention requirements and export records before enabling aggressive cleanup. The policy does not constitute a legal retention schedule or backup strategy.
