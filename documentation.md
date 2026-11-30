@@ -541,7 +541,7 @@ For future work, read this file first. Treat it as the authoritative project rec
 
 - Added a regression test asserting that every EV's charging schedule is zero outside its arrival/departure window and never exceeds its charger rating.
 - Strengthened the demo API test to verify a valid CP-SAT solver status, the 100 kW coordinated site limit, the 128 kWh requested-energy total, and exact delivered-plus-unmet energy accounting.
-- These are additional acceptance checks; the new commit's CI run is pending.
+- GitHub Actions verified the expanded suite: 34 backend tests passed, the frontend production build passed, and the Docker Compose integration smoke test passed.
 
 
 ## 22. User-managed EV charging scenario — 2026-11-30
@@ -572,3 +572,30 @@ For future work, read this file first. Treat it as the authoritative project rec
 
 ### Verification
 - The backend, frontend, and Docker integration workflows were green on the preceding milestone. These new backend/frontend changes have triggered fresh CI runs; do not mark this feature verified until those runs complete successfully.
+
+
+## 23. User-managed scenario verification — 2026-11-30
+
+The user-managed EV scenario feature is now verified in GitHub Actions on commit `20fa16ea9f3dbbe568250fad48141e4f2811d171`.
+
+| Workflow | Result | Evidence |
+|---|---|---|
+| Backend/PostgreSQL tests | **34 passed, 1 warning** | [Run 46380479100](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46380479100) |
+| React production build | **Passed** | [Run 46380479108](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46380479108) |
+| Docker Compose build and smoke test | **Passed** | [Run 46380479022](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46380479022) |
+
+The backend acceptance suite now covers EV request persistence, custom scenario assembly from PostgreSQL, custom scenario optimization, missing data, duplicate names, invalid EV windows, battery-energy validation, and site-capacity enforcement. The Docker workflow confirms the new database columns and startup migration do not prevent the full service stack from starting.
+
+### Current user workflow
+1. Open EV Management and register each EV with battery capacity, charger rating, arrival slot, departure slot, requested energy, and priority.
+2. Open Load Profile and save the building demand values. The current implementation interprets each value as one hourly slot.
+3. Open Simulation and select **Use my saved site data**.
+4. Set the site import limit and run OR-Tools.
+5. Review unmanaged/coordinated demand, peak reduction, energy delivered/unmet, and per-EV charging schedules.
+
+### Remaining product improvements
+- Add an explicit time-slot duration setting to saved load profiles instead of assuming hourly values.
+- Add edit/update support for registered EV records.
+- Add persistence for simulation runs and historical comparisons.
+- Perform manual browser acceptance testing on desktop and mobile.
+- Add optional MQTT/ESP32 telemetry only after the user-managed software workflow is stable.
