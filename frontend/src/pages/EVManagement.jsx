@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import { api } from "../services/api";
+import Notice from "../components/Notice";
+
+const emptyForm = { name: "", battery_capacity_kwh: "60", max_power_kw: "7.2" };
+
+export default function EVManagement() {
+  const [evs, setEvs] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function refresh() {
+    setLoading(true);
+    try { setEvs(await api.get("/api/evs")); setError(""); }
+    catch (err) { setError(err.message); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { refresh(); }, []);
+
+  async function submit(event) {
+    event.preventDefault(); setBusy(true); setMessage(""); setError("");
+    try {
+      await api.post("/api/evs", {
+        name: form.name.trim(),
+        battery_capacity_kwh: Number(form.battery_capacity_kwh),
+        max_power_kw: Number(form.max_power_kw),
+      });
+      setForm(emptyForm); setMessage("EV registered successfully."); await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  async function remove(id) {
+    if (!window.confirm("Remove this EV from the registered list?")) return;
+    setError(""); setMessage("");
+    try { await api.delete(`/api/evs/${id}`); setMessage("EV removed."); await refresh(); }
+    catch (err) { setError(err.message); }
+  }
+
+  return <div className="space-y-6">
+    <div><p className="eyebrow">FLEET</p><h2 className="section-title">EV management</h2><p className="muted">Register vehicles and maintain their charger capability details.</p></div>
+    {error && <Notice type="error">{error}</Notice>}
+    {message && <Notice type="success">{message}</Notice>}
+    <section className="panel p-5 md:p-6">
+      <h3 className="mb-4 font-semibold">Register a vehicle</h3>
+      <form onSubmit={submit} className="grid gap-4 md:grid-cols-4">
+        <label className="field-label md:col-span-2">EV name / ID<input className="field-input" required maxLength="80" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="APT-07" /></label>
+        <label className="field-label">Battery capacity (kWh)<input className="field-input" type="number" min="0.1" step="0.1" required value={form.battery_capacity_kwh} onChange={(e) => setForm({ ...form, battery_capacity_kwh: e.target.value })} /></label>
+        <label className="field-label">Max charger power (kW)<input className="field-input" type="number" min="0.1" step="0.1" required value={form.max_power_kw} onChange={(e) => setForm({ ...form, max_power_kw: e.target.value })} /></label>
+        <div className="md:col-span-4"><button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Add EV"}</button></div>
+      </form>
+    </section>
+    <section className="panel overflow-hidden">
+      <div className="border-b border-white/10 p-5"><h3 className="font-semibold">Registered vehicles</h3><p className="muted mt-1">{evs.length} vehicle(s) stored in PostgreSQL</p></div>
+      {loading ? <div className="empty-state">Loading EV records…</div> : evs.length === 0 ? <div className="empty-state">No EVs registered. Add a vehicle using the form above.</div> :
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Battery</th><th className="px-5 py-3">Max power</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody>{evs.map((ev) => <tr key={ev.id} className="border-t border-white/[0.07]"><td className="px-5 py-4 font-medium text-white">{ev.name}</td><td className="px-5 py-4 text-slate-300">{ev.battery_capacity_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.max_power_kw} kW</td><td className="px-5 py-4 text-right"><button onClick={() => remove(ev.id)} className="text-rose-300 hover:text-rose-200">Remove</button></td></tr>)}</tbody></table></div>}
+    </section>
+  </div>;
+}
