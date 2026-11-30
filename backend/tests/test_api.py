@@ -302,6 +302,48 @@ def test_schema_migration_versions_are_recorded(client):
     assert {1, 2, 3, 4}.issubset(versions)
 
 
+def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
+    # Recreate a representative pre-migration schema, then apply the runner twice.
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE evs DROP COLUMN IF EXISTS arrival_slot"))
+        connection.execute(text("ALTER TABLE evs DROP COLUMN IF EXISTS departure_slot"))
+        connection.execute(text("ALTER TABLE evs DROP COLUMN IF EXISTS required_energy_kwh"))
+        connection.execute(text("ALTER TABLE evs DROP COLUMN IF EXISTS priority"))
+        connection.execute(text("ALTER TABLE site_config DROP COLUMN IF EXISTS slot_minutes"))
+        connection.execute(text("ALTER TABLE simulation_runs DROP COLUMN IF EXISTS data_provenance"))
+        connection.execute(text("DROP INDEX IF EXISTS ix_simulation_runs_created_at_id"))
+        connection.execute(text("DROP INDEX IF EXISTS ix_telemetry_readings_device_time"))
+        connection.execute(text("DELETE FROM schema_migrations"))
+
+    run_schema_migrations(engine)
+    run_schema_migrations(engine)
+
+    with engine.connect() as connection:
+        columns = {
+            (row.table_name, row.column_name)
+            for row in connection.execute(text(
+                "SELECT table_name, column_name FROM information_schema.columns "
+                "WHERE table_schema = current_schema()"
+            ))
+        }
+        versions = set(connection.execute(
+            text("SELECT version FROM schema_migrations")
+        ).scalars().all())
+        indexes = set(connection.execute(text(
+            "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()"
+        )).scalars().all())
+
+    assert {
+        ("evs", "arrival_slot"), ("evs", "departure_slot"),
+        ("evs", "required_energy_kwh"), ("evs", "priority"),
+        ("site_config", "slot_minutes"),
+        ("simulation_runs", "data_provenance"),
+    }.issubset(columns)
+    assert versions == {1, 2, 3, 4}
+    assert "ix_simulation_runs_created_at_id" in indexes
+    assert "ix_telemetry_readings_device_time" in indexes
+
+
 def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
     monkeypatch.setattr(main_module, "HISTORY_MAX_RECORDS", 1)
     scenario = client.get("/api/demo/scenario").json()
