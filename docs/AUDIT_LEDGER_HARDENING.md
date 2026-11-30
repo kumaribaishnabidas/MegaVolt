@@ -31,3 +31,12 @@ Move event appends into domain transactions for rollback atomicity, broaden cove
 - Middleware post-response audit coverage was removed for these routes to prevent duplicate entries.
 - A regression test exercises EV creation and deletion and verifies the resulting chain.
 - Other mutation routes (including simulation/history) still use the post-response best-effort path; transactional integration is not yet comprehensive.
+
+## Transaction-bound simulation and history integration
+
+- Successful simulation persistence appends a `simulation.completed` entry in the same transaction as the saved simulation row.
+- History deletion appends a `simulation.history_deleted` entry in the same transaction as the deletion.
+- Events use bounded metadata only: solver status, provenance and EV count for simulation completion; solver status and provenance for history deletion. Submitted scenario payloads are not stored in the ledger metadata.
+- The post-response middleware no longer emits duplicate entries for simulation persistence or history mutations.
+- A regression test covers successful simulation + deletion event linkage and verifies the ledger; another ensures a failed optimizer invocation does not append a completion event.
+- CI validation is required before this integration is considered verified. Retention pruning remains part of simulation persistence; individual automatic-pruning deletions are not separately represented as per-run deletion events.
