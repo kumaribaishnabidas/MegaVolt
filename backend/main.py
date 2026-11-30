@@ -100,10 +100,11 @@ async def enforce_api_roles(request: Request, call_next):
 
     response = await call_next(request)
     if response.status_code < 400 and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        # EV, site-config and load-profile mutations now emit ledger events
+        # in their domain transactions; do not duplicate them post-response.
         audit_path = path in {
-            "/api/evs", "/api/site-config", "/api/load-profile",
             "/api/simulation/run", "/api/schedule/optimize",
-        } or path.startswith("/api/evs/") or path.startswith("/api/simulation/history/")
+        } or path.startswith("/api/simulation/history/")
         if audit_path:
             actor = identity.get("username", "unknown") if identity else "authentication-disabled"
             def persist_audit():
