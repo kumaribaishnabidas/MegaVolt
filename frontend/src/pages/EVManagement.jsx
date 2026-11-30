@@ -17,13 +17,14 @@ export default function EVManagement() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
 
   async function refresh() {
     setLoading(true);
-    try { setEvs(await api.get("/api/evs")); setError(""); }
-    catch (err) { setError(err.message); }
+    try { setEvs(await api.get("/api/evs")); setLoadError(""); }
+    catch (err) { setLoadError(err.message); }
     finally { setLoading(false); }
   }
   useEffect(() => { refresh(); }, []);
@@ -113,7 +114,8 @@ export default function EVManagement() {
 
   return <div className="space-y-6">
     <div><p className="eyebrow">FLEET</p><h2 className="section-title">EV management</h2><p className="muted">Register vehicles and maintain their charger capability details.</p></div>
-    {error && <div className="space-y-2"><Notice type="error">{error}</Notice><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={refresh} disabled={loading}>{loading ? "Retrying…" : "Retry loading EV records"}</button></div>}
+    {loadError && <div className="space-y-2"><Notice type="error">{loadError}</Notice><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={refresh} disabled={loading}>{loading ? "Retrying…" : "Retry loading EV records"}</button></div>}
+    {error && <Notice type="error">{error}</Notice>}
     {message && <Notice type="success">{message}</Notice>}
     <div className="grid gap-4 sm:grid-cols-3">
       <MetricCard label="Registered vehicles" value={evs.length} unit="EVs" tone="cyan" />
@@ -144,7 +146,7 @@ export default function EVManagement() {
           </select>
         </div>
       </div>
-      {loading ? <LoadingSkeleton variant="table" rows={5} /> : evs.length === 0 ? <div className="empty-state">No EVs registered. Add a vehicle using the form above.</div> : filteredEvs.length === 0 ? <div className="empty-state">No vehicles match the current search or priority filter.</div> :
+      {loading ? <LoadingSkeleton variant="table" rows={5} /> : loadError ? <div className="empty-state">EV records are unavailable until the API connection is restored.</div> : evs.length === 0 ? <div className="empty-state">No EVs registered. Add a vehicle using the form above.</div> : filteredEvs.length === 0 ? <div className="empty-state">No vehicles match the current search or priority filter.</div> :
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Battery</th><th className="px-5 py-3">Max power</th><th className="px-5 py-3">Energy request</th><th className="px-5 py-3">Availability</th><th className="px-5 py-3">Priority</th><th className="px-5 py-3 text-right">Actions</th></tr></thead><tbody>{filteredEvs.map((ev) => <tr key={ev.id} className="table-row-hover border-t border-white/[0.07]"><td className="px-5 py-4 font-medium text-white">{ev.name}</td><td className="px-5 py-4 text-slate-300">{ev.battery_capacity_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.max_power_kw} kW</td><td className="px-5 py-4 text-slate-300">{ev.required_energy_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.arrival_slot}–{ev.departure_slot}</td><td className="px-5 py-4"><span className={"rounded-lg px-2 py-1 text-xs font-bold " + (Number(ev.priority) >= 2 ? "bg-amber-400/10 text-amber-200" : "bg-slate-700/60 text-slate-300")}>{Number(ev.priority).toFixed(1)}×</span></td><td className="px-5 py-4 text-right"><div className="flex justify-end gap-3"><button onClick={() => edit(ev)} className="text-cyan-300 hover:text-cyan-200">Edit</button><button onClick={() => remove(ev.id)} className="text-rose-300 hover:text-rose-200">Remove</button></div></td></tr>)}</tbody></table></div>}
     </section>
   </div>;
