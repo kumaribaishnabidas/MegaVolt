@@ -11,8 +11,8 @@ test("supports three and seven point experiments", () => {
   assert.equal(buildSiteLimitSweep(50, 2.5, 7).length, 7);
 });
 
-test("clamps low-side sweep points to a positive scheduling ceiling", () => {
-  assert.deepEqual(buildSiteLimitSweep(2, 5, 3), [0.1, 2, 7]);
+test("rejects a sweep that crosses a non-positive scheduling ceiling", () => {
+  assert.throws(() => buildSiteLimitSweep(2, 5, 3), /non-positive site ceiling/);
 });
 
 test("rejects invalid sensitivity parameters", () => {
