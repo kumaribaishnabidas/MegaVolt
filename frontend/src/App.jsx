@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, setAuthToken } from "./services/api";
 import Login from "./components/Login";
 import BrandLogo from "./components/BrandLogo";
@@ -30,12 +30,34 @@ const navigation = [
 function DashboardApp({ user, onLogout }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileNavTriggerRef = useRef(null);
 
   useEffect(() => {
     if (typeof window.umami?.track === "function") {
       window.umami.track("dashboard_tab", { tab: active });
     }
   }, [active]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+        mobileNavTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
+
+  function selectPage(id, fromMobile = false) {
+    setActive(id);
+    setMobileNavOpen(false);
+    if (fromMobile) mobileNavTriggerRef.current?.focus();
+  }
+
+  const activeNav = navigation.find((item) => item.id === active) || navigation[0];
 
   return (
     <main className="app-shell min-h-screen">
@@ -58,24 +80,60 @@ function DashboardApp({ user, onLogout }) {
       <div className="mx-auto max-w-[1600px] px-4 pb-8 pt-6 sm:px-6 lg:px-8">
         {user?.role === "viewer" && <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">Read-only access: you can inspect project data, but changes and simulation submissions are restricted.</div>}
 
-        <nav aria-label="Main navigation" className="nav-shell mb-7">
+        <nav aria-label="Main navigation" className="nav-shell mb-7 hidden lg:grid">
           {navigation.map((item) => (
             <button
               key={item.id}
               type="button"
               aria-label={item.label}
               aria-current={active === item.id ? "page" : undefined}
-              onClick={() => setActive(item.id)}
+              onClick={() => selectPage(item.id)}
               className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
               <span className="min-w-0 text-left">
-                <span className="block text-sm font-semibold">{item.label}</span>
-                <span className="mt-0.5 hidden text-[11px] font-normal opacity-65 sm:block">{item.hint}</span>
+                <span className="block truncate text-sm font-semibold">{item.label}</span>
+                <span className="mt-0.5 hidden truncate text-[11px] font-normal opacity-65 xl:block">{item.hint}</span>
               </span>
             </button>
           ))}
         </nav>
+
+        <div className="mb-7 lg:hidden">
+          <button
+            ref={mobileNavTriggerRef}
+            type="button"
+            className="mobile-nav-trigger"
+            aria-label={`Navigation menu. Current page: ${activeNav.label}`}
+            aria-expanded={mobileNavOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span aria-hidden="true">{mobileNavOpen ? "▾" : "☰"}</span>
+              <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Menu</span>
+            </span>
+            <span className="min-w-0 truncate text-sm font-semibold text-cyan-100">{activeNav.label}</span>
+            <span aria-hidden="true" className="text-xs text-slate-500">{mobileNavOpen ? "Close" : "Open"}</span>
+          </button>
+          {mobileNavOpen && (
+            <nav id="mobile-navigation" aria-label="Main navigation" className="mobile-nav-grid">
+              {navigation.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={item.label}
+                  aria-current={active === item.id ? "page" : undefined}
+                  onClick={() => selectPage(item.id, true)}
+                  className={`mobile-nav-item ${active === item.id ? "mobile-nav-item-active" : ""}`}
+                >
+                  <span className="nav-icon !h-8 !w-8 text-base" aria-hidden="true">{item.icon}</span>
+                  <span className="min-w-0 truncate text-sm font-semibold">{item.label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+        </div>
 
         <div className="page-content">
           {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
