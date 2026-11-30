@@ -1570,7 +1570,7 @@ The frontend displays a sign-in screen, role indicator and sign-out control. Vie
 
 ### 43.4 Deployment configuration and security requirements
 
-Set the following in the deployment environment (for Docker Compose, the project-root `.env` file is read automatically):
+For Docker Compose, copy the root `.env.example` to `.env`, replace the example values, and keep `.env` untracked. Compose reads the project-root `.env` automatically. Set at least the following before enabling authentication:
 - `MEGAVOLT_AUTH_ENABLED=true`
 - `MEGAVOLT_AUTH_SECRET` — generate a cryptographically random secret of at least 32 characters.
 - `MEGAVOLT_ADMIN_USERNAME` and `MEGAVOLT_ADMIN_PASSWORD`
