@@ -325,6 +325,49 @@ def test_simulation_runs_are_persisted_and_retrievable(client):
     assert detail.json()["result"]["status"] == run_data["status"]
 
 
+def test_simulation_and_history_delete_are_transactionally_audited(client):
+    scenario = client.get("/api/demo/scenario").json()
+    run = client.post("/api/simulation/run", json=scenario)
+    assert run.status_code == 200
+    run_id = run.json()["history_id"]
+
+    ledger = client.get("/api/audit/ledger?scope_key=__global__&limit=20").json()["items"]
+    created = [event for event in ledger if event["event_type"] == "simulation.completed"]
+    assert len(created) == 1
+    assert created[0]["entity_id"] == str(run_id)
+    assert created[0]["metadata"] == {
+        "solver_status": run.json()["status"],
+        "data_provenance": scenario["data_provenance"],
+        "ev_count": len(scenario["evs"]),
+    }
+
+    deleted = client.delete(f"/api/simulation/history/{run_id}")
+    assert deleted.status_code == 200
+    assert client.get(f"/api/simulation/history/{run_id}").status_code == 404
+
+    ledger = client.get("/api/audit/ledger?scope_key=__global__&limit=20").json()["items"]
+    deletion = [event for event in ledger if event["event_type"] == "simulation.history_deleted"]
+    assert len(deletion) == 1
+    assert deletion[0]["entity_id"] == str(run_id)
+    assert deletion[0]["metadata"] == {
+        "solver_status": run.json()["status"],
+        "data_provenance": scenario["data_provenance"],
+    }
+    assert client.get("/api/audit/verify?scope_key=__global__").json()["valid"] is True
+
+
+def test_failed_simulation_does_not_append_transactional_ledger_event(client, monkeypatch):
+    def fail_optimizer(*args, **kwargs):
+        raise ValueError("test-only failure")
+
+    monkeypatch.setattr(main_module, "optimize_schedule", fail_optimizer)
+    scenario = client.get("/api/demo/scenario").json()
+    response = client.post("/api/simulation/run", json=scenario)
+    assert response.status_code == 422
+    ledger = client.get("/api/audit/ledger?scope_key=__global__&limit=20").json()["items"]
+    assert not [event for event in ledger if event["event_type"] == "simulation.completed"]
+
+
 def test_simulation_history_not_found_and_delete(client):
     assert client.get("/api/simulation/history/999").status_code == 404
     scenario = client.get("/api/demo/scenario").json()
