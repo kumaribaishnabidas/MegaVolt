@@ -1004,3 +1004,17 @@ The unmanaged and coordinated runs must use identical building demand, site limi
 Kishor, N., & Fraile-Ardanuy, J. (Eds.). (2019). *ICT for Electric Vehicle Integration with the Smart Grid*. The Institution of Engineering and Technology. ISBN 978-1-78561-762-1. https://shop.theiet.org/ict-for-electric-vehicle-integration-with-the-smart-grid
 
 Cite this source as an edited academic book, not as a thesis or dissertation. If the team intended to use a separate thesis, add it only after its author, title, institution, year and document have been verified.
+
+
+## 32. Optimizer objective regression tests — 2026-11-30
+
+Two focused regression tests have been added to make the implemented two-stage objective observable and protect it from accidental changes:
+
+1. **Priority allocation under scarcity:** two EVs each request 1 kWh in the same one-hour slot, while the site can supply only 1 kW of EV charging. The higher-priority request has priority 2 and the lower-priority request priority 1. The test verifies that the weighted-unmet-energy first stage serves the higher-priority request first and reports the lower-priority request's unmet energy.
+2. **Load-sensitive slot selection:** one EV requests 2 kWh across two available one-hour slots. Both slots can meet the request, but the building load differs (1 kW versus 2 kW). The test verifies that the second-stage slot cost selects the lower-building-load slot when the unmet-energy objective is tied.
+
+These are deterministic, small regression scenarios. They validate the documented priority and load-sensitive allocation behaviour; they do **not** establish that the optimizer globally minimizes the maximum site peak, nor do they constitute a broad performance benchmark across real sites.
+
+The peak-reduction metric remains an outcome calculated after scheduling. A future peak-minimization experiment should compare the current two-stage model against a separately formulated minimax objective using identical input scenarios and should report solver status, runtime, delivered/unmet energy and peak metrics for both methods.
+
+**Verification:** backend, frontend and Docker integration workflows for the test commit must all complete successfully before these regression additions are marked CI-verified.
