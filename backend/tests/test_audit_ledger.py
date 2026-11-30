@@ -193,3 +193,31 @@ def test_bounded_verification_reports_empty_requested_range(audit_database):
         result = verify_scope(db, from_sequence=1, to_sequence=1)
     assert result["valid"] is False
     assert result["failure_type"] == "sequence_gap"
+
+
+def test_ev_mutation_is_recorded_in_domain_transaction(audit_database):
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/evs",
+            json={
+                "name": "Atomic test EV",
+                "battery_capacity_kwh": 60,
+                "max_power_kw": 7,
+                "arrival_slot": 0,
+                "departure_slot": 8,
+                "required_energy_kwh": 12,
+                "priority": 1,
+            },
+        )
+        assert created.status_code == 201
+        ev_id = created.json()["id"]
+        deleted = client.delete(f"/api/evs/{ev_id}")
+        assert deleted.status_code == 200
+    with SessionLocal() as db:
+        rows = db.query(AuditLedgerEntry).filter(
+            AuditLedgerEntry.scope_key == "__global__"
+        ).order_by(AuditLedgerEntry.sequence_number).all()
+        result = verify_scope(db)
+    assert [row.event_type for row in rows] == ["ev.created", "ev.deleted"]
+    assert result["valid"] is True
+    assert result["checked_records"] == 2
