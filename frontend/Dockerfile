@@ -1,4 +1,6 @@
 FROM node:22-alpine AS build
+ARG VITE_SENTRY_DSN=
+ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 WORKDIR /app
 COPY package*.json ./
 RUN npm install
