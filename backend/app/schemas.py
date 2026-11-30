@@ -56,6 +56,7 @@ class SimulationRequest(BaseModel):
     slot_minutes: Literal[15, 20, 30, 60] = 60
     building_load_kw: list[float] = Field(min_length=1, max_length=288)
     evs: list[EVRequest] = Field(max_length=500)
+    data_provenance: Literal["synthetic_demo", "user_supplied_unverified", "unspecified"] = "unspecified"
 
     @field_validator("building_load_kw")
     @classmethod
