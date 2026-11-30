@@ -496,3 +496,30 @@ def test_audit_events_are_admin_only_when_authentication_enabled(client, monkeyp
         "Authorization": f"Bearer {token}",
     })
     assert response.status_code == 403
+
+
+def test_ai_assistant_reports_unconfigured_and_rejects_chat_without_key(client, monkeypatch):
+    monkeypatch.setattr(main_module, "AI_API_KEY", "")
+    status = client.get("/api/assistant/status")
+    assert status.status_code == 200
+    assert status.json()["available"] is False
+    response = client.post("/api/assistant/chat", json={"message": "Explain the optimizer"})
+    assert response.status_code == 503
+    assert "AI_API_KEY" in response.json()["detail"]
+
+
+def test_ai_assistant_chat_validates_message_length(client):
+    response = client.post("/api/assistant/chat", json={"message": " "})
+    assert response.status_code == 422
+    too_long = client.post("/api/assistant/chat", json={"message": "x" * 2001})
+    assert too_long.status_code == 422
+
+
+def test_operations_health_reports_optional_integrations(client):
+    response = client.get("/api/operations/health")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["components"]["api"] == "healthy"
+    assert payload["components"]["database"] == "healthy"
+    assert payload["components"]["mqtt"] in {"disabled", "connected", "disconnected"}
+    assert "ai_assistant" in payload["components"]
