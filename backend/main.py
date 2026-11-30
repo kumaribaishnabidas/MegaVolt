@@ -441,6 +441,37 @@ def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: 
     } for row in records]
 
 
+@app.get("/api/operations/health")
+def operations_health(db: Session = Depends(get_db)):
+    database_status = "healthy"
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        database_status = "unavailable"
+    mqtt_status = "disabled" if not mqtt_state.get("enabled") else (
+        "connected" if mqtt_state.get("connected") else "disconnected"
+    )
+    components = {
+        "api": "healthy",
+        "database": database_status,
+        "mqtt": mqtt_status,
+        "ai_assistant": "configured" if AI_API_KEY else "not_configured",
+        "email_notifications": "configured" if ALERTS_ENABLED else "not_configured",
+        "error_monitoring": "configured" if SENTRY_DSN else "not_configured",
+    }
+    degraded = database_status != "healthy" or mqtt_status == "disconnected"
+    return {
+        "overall": "degraded" if degraded else "operational",
+        "components": components,
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "notes": {
+            "mqtt": "Disabled is an intentional optional configuration; disconnected means an enabled subscriber is not connected.",
+            "database": "Connection check uses a lightweight SELECT 1.",
+            "telemetry": "Receive-only monitoring; no physical charger or electrical protection control.",
+        },
+    }
+
+
 @app.get("/health")
 def health(): return {"status":"ok","service":"MegaVolt API"}
 @app.get("/health/ready")
