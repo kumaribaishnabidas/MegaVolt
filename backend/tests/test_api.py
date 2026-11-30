@@ -83,3 +83,73 @@ def test_site_configuration_rejects_non_finite_values(client, value):
     )
     assert response.status_code == 422
     assert "input" not in response.json()["detail"][0]
+
+
+def test_ev_charging_request_fields_are_persisted(client):
+    created = client.post("/api/evs", json={
+        "name": "APT-CUSTOM-01",
+        "battery_capacity_kwh": 60,
+        "max_power_kw": 7.2,
+        "arrival_slot": 17,
+        "departure_slot": 24,
+        "required_energy_kwh": 18,
+        "priority": 1.5,
+    })
+    assert created.status_code == 201
+    record = created.json()
+    assert record["arrival_slot"] == 17
+    assert record["departure_slot"] == 24
+    assert record["required_energy_kwh"] == 18
+    assert record["priority"] == 1.5
+
+
+def test_registered_scenario_uses_saved_evs_profile_and_site_config(client):
+    client.post("/api/evs", json={
+        "name": "APT-CUSTOM-02",
+        "battery_capacity_kwh": 50,
+        "max_power_kw": 7.2,
+        "arrival_slot": 0,
+        "departure_slot": 3,
+        "required_energy_kwh": 8,
+        "priority": 2,
+    })
+    client.post("/api/load-profile", json={"building_load_kw": [20, 25, 30]})
+    client.put("/api/site-config", json={"site_limit_kw": 40})
+
+    response = client.get("/api/simulation/registered-scenario")
+    assert response.status_code == 200
+    scenario = response.json()
+    assert scenario["site_limit_kw"] == 40
+    assert scenario["building_load_kw"] == [20, 25, 30]
+    assert scenario["evs"][0]["id"] == "APT-CUSTOM-02"
+    assert scenario["evs"][0]["required_energy_kwh"] == 8
+    assert scenario["slot_minutes"] == 60
+
+
+def test_registered_scenario_requires_ev_and_load_profile(client):
+    response = client.get("/api/simulation/registered-scenario")
+    assert response.status_code == 409
+
+
+def test_ev_name_must_be_unique(client):
+    payload = {"name": "APT-DUP", "battery_capacity_kwh": 50, "max_power_kw": 7.2}
+    assert client.post("/api/evs", json=payload).status_code == 201
+    assert client.post("/api/evs", json=payload).status_code == 409
+
+
+def test_ev_request_must_fit_battery_and_valid_window(client):
+    too_much_energy = client.post("/api/evs", json={
+        "name": "APT-INVALID-ENERGY",
+        "battery_capacity_kwh": 40,
+        "max_power_kw": 7.2,
+        "required_energy_kwh": 45,
+    })
+    invalid_window = client.post("/api/evs", json={
+        "name": "APT-INVALID-WINDOW",
+        "battery_capacity_kwh": 40,
+        "max_power_kw": 7.2,
+        "arrival_slot": 10,
+        "departure_slot": 10,
+    })
+    assert too_much_energy.status_code == 422
+    assert invalid_window.status_code == 422
