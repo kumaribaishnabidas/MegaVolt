@@ -1,0 +1,439 @@
+# MegaVolt — Project Master Documentation
+
+> **Single source of truth for project scope, architecture, implementation decisions, setup, testing, and handover.**
+> Update this file whenever a project decision or implementation milestone changes. Do not maintain competing architecture or setup documents.
+
+## 1. Project identity
+
+- **Project:** MegaVolt
+- **Problem code:** TX-ELE-03
+- **Title:** EV Charging Load Coordination System for Residential Apartments and IT Park Campuses
+- **Domain:** Electrical Engineering — Smart Grid and EV Infrastructure
+- **Target context:** Residential apartment and IT park campuses; Bhubaneswar, Odisha is the project context, not a source of measured load data.
+- **Core objective:** Coordinate EV charging across time slots so the combined building and EV demand remains within a configured site import limit wherever feasible, while reporting unmet energy when the available charging window or capacity is insufficient.
+
+### 1.1 Problem statement
+
+When multiple EVs begin charging at similar times, their coincident demand can create a site demand peak. MegaVolt accepts a building-load profile, site capacity limit, and EV charging requests, then compares an unmanaged charging baseline with an optimized charging schedule.
+
+### 1.2 Project boundaries
+
+MegaVolt is initially a software scheduling and simulation prototype. It is not a certified electrical protection system. It does not operate relays, trip breakers, control a real charger, or replace transformer/feeder protection. MQTT and ESP32 are optional future integrations and must not be described as implemented until real hardware communication is developed and tested.
+
+All bundled load profiles and EV requests are synthetic demonstration data. They are not measured Bhubaneswar, apartment, campus, transformer, feeder, DISCOM, or relay-event data. Treat the 6 PM–10 PM peak window as a project assumption until local telemetry validates it.
+
+## 2. Final approved technology stack
+
+Use only this stack for all implementation decisions:
+
+| Layer | Approved technology | Responsibility |
+|---|---|---|
+| Frontend | React.js + Tailwind CSS | User interface and dashboard |
+| Backend | Python + FastAPI | REST API, validation, business logic |
+| Database | PostgreSQL | Persistent project data |
+| Optimization | Google OR-Tools CP-SAT | EV charging allocation |
+| IoT | MQTT + ESP32 (optional) | Future telemetry and device interface |
+| Data science | Pandas + NumPy | Load data processing and analysis |
+| Visualization | Chart.js | Load and optimization charts |
+| Deployment | Docker + Docker Compose | Reproducible local deployment |
+
+Do not introduce Flutter, Flask, SQLite, FastAPI alternatives, other databases, other optimizers, other chart libraries, or other frontend frameworks.
+
+## 3. System architecture
+
+### 3.1 Logical architecture
+
+```mermaid
+flowchart TB
+    U[User / Operator]
+    FE[React.js + Tailwind CSS]
+    API[Python FastAPI REST API]
+    VAL[Pydantic Validation]
+    DB[(PostgreSQL)]
+    OPT[Google OR-Tools CP-SAT]
+    DS[Pandas + NumPy Analytics]
+    CH[Chart.js Visualizations]
+    IOT[Optional MQTT Broker]
+    ESP[Optional ESP32 / Meter / Charger]
+    DOCKER[Docker Compose Runtime]
+
+    U --> FE
+    FE <-->|HTTP / JSON| API
+    API --> VAL
+    API <--> DB
+    API --> OPT
+    API --> DS
+    API --> FE
+    FE --> CH
+    ESP -. optional telemetry .-> IOT
+    IOT -. future integration .-> API
+    DOCKER -. runs .-> FE
+    DOCKER -. runs .-> API
+    DOCKER -. runs .-> DB
+```
+
+### 3.2 Main data flow
+
+1. The operator configures the site import limit.
+2. EV charging requests are supplied with arrival slot, departure slot, requested energy, charger power, and priority.
+3. The building-load profile supplies non-EV demand for each time slot.
+4. FastAPI validates request fields and calls the scheduling service.
+5. Google OR-Tools CP-SAT allocates charging power while respecting the site limit and EV availability.
+6. The API returns the schedule, unmanaged baseline, coordinated load curve, and performance metrics.
+7. React renders the results using Chart.js.
+8. PostgreSQL stores EV inventory, site configuration, and load-profile data. Simulation persistence/history is a future backend milestone unless explicitly added and tested.
+
+### 3.3 Electrical constraints
+
+For each time slot (t):
+
+`P_building(t) + Σ P_EV,i(t) ≤ P_site_limit`
+
+For each EV (i):
+
+- Charging power is non-negative.
+- Charging power cannot exceed the EV's charger rating.
+- Charging is allowed only from arrival slot up to, but excluding, departure slot.
+- Delivered energy cannot exceed the requested energy.
+- If the request cannot be completed, unmet energy must be reported rather than silently violating the site limit.
+
+The configured site limit must eventually be based on verified transformer/feeder/site operating constraints. If building demand alone exceeds the site limit, EV charging is reduced to zero for that slot and the building-only overload remains visible.
+
+## 4. Repository structure and ownership
+
+Target repository: https://github.com/kumaribaishnabidas/MegaVolt
+
+```text
+MegaVolt/
+├── frontend/
+│   ├── src/
+│   │   ├── components/       # Reusable UI components
+│   │   ├── pages/            # Dashboard, EVs, simulation
+│   │   ├── services/         # FastAPI client
+│   │   ├── hooks/            # Reusable React hooks
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   └── Dockerfile
+├── backend/
+│   ├── app/
+│   │   ├── analytics.py      # Pandas + NumPy load analysis
+│   │   ├── database.py       # PostgreSQL engine and sessions
+│   │   ├── demo.py            # Synthetic demonstration scenario
+│   │   ├── models.py         # SQLAlchemy database models
+│   │   ├── optimizer.py      # OR-Tools CP-SAT scheduling
+│   │   └── schemas.py        # Pydantic request/response schemas
+│   ├── tests/
+│   │   ├── test_api.py
+│   │   └── test_optimizer.py
+│   ├── main.py               # FastAPI app and REST endpoints
+│   ├── requirements.txt
+│   ├── .env.example
+│   └── Dockerfile
+├── docs/                     # Reserved for optional supporting material
+├── .github/workflows/
+│   └── backend-tests.yml
+├── docker-compose.yml
+├── .gitignore
+├── README.md
+└── documentation.md          # This master document
+```
+
+This is the target layout. Keep project-wide explanations in this file; add separate files only when code, configuration, or a tool requires them.
+
+## 5. Backend design
+
+### 5.1 Responsibilities
+
+- Expose REST endpoints using FastAPI.
+- Validate incoming data using Pydantic.
+- Persist EV inventory, site configuration, and building-load profiles in PostgreSQL.
+- Invoke OR-Tools for charging schedule optimization.
+- Use Pandas and NumPy for load-profile summaries.
+- Return JSON payloads for the React dashboard.
+- Expose health and database-readiness checks.
+
+### 5.2 Database entities
+
+**EV**
+- `id`: primary key
+- `name`: user-facing EV identifier
+- `battery_capacity_kwh`: battery capacity
+- `max_power_kw`: maximum supported charging power
+- `created_at`: record creation timestamp
+
+**SiteConfig**
+- `id`: primary key
+- `site_limit_kw`: configured maximum combined site demand
+
+**LoadPoint**
+- `id`: primary key
+- `slot`: unique time-slot index in the saved profile
+- `building_load_kw`: non-EV demand for that slot
+
+The initial implementation stores the latest building profile as ordered slot rows. Timestamped meter readings and simulation history are planned extensions.
+
+### 5.3 API contract
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | API process health |
+| GET | `/health/ready` | PostgreSQL readiness |
+| GET | `/api/evs` | List registered EVs |
+| POST | `/api/evs` | Register an EV |
+| DELETE | `/api/evs/{ev_id}` | Delete an EV |
+| GET | `/api/site-config` | Read site capacity |
+| PUT | `/api/site-config` | Update site capacity |
+| GET | `/api/load-profile` | Read saved building profile |
+| POST | `/api/load-profile` | Replace saved building profile |
+| GET | `/api/analytics/load-profile` | Return profile summary |
+| GET | `/api/demo/scenario` | Return bundled synthetic scenario |
+| POST | `/api/schedule/optimize` | Calculate optimized schedule |
+| POST | `/api/simulation/run` | Run baseline vs coordinated simulation |
+
+Interactive API reference is generated by FastAPI at `/docs`.
+
+### 5.4 Simulation request shape
+
+```json
+{
+  "site_limit_kw": 100,
+  "slot_minutes": 60,
+  "building_load_kw": [38, 35, 33, 32],
+  "evs": [
+    {
+      "id": "APT-01",
+      "arrival_slot": 0,
+      "departure_slot": 4,
+      "required_energy_kwh": 12,
+      "max_power_kw": 7.2,
+      "priority": 1
+    }
+  ]
+}
+```
+
+Slot indices are zero-based. The departure slot is exclusive. Supported slot lengths are 15, 20, 30, and 60 minutes. Each EV must have a unique ID and a valid availability window within the supplied load horizon.
+
+### 5.5 Optimization method
+
+The backend uses Google OR-Tools CP-SAT. Charging power is represented in integer watts and requested/delivered energy constraints are represented in watt-minutes to avoid floating-point constraint arithmetic.
+
+The optimizer runs in two stages:
+1. Minimize weighted unmet energy. Higher-priority EV requests receive a larger unmet-energy penalty when site capacity is insufficient.
+2. Fix the best unmet-energy objective found and minimize a slot cost that favors charging in lower building-load slots.
+
+The unmanaged baseline starts each EV at its maximum charger rating on arrival and continues until requested energy is delivered or the EV departs. It does not coordinate against the site import limit.
+
+The solver returns:
+- Charging power per EV per slot
+- Total EV charging power per slot
+- Coordinated and unmanaged combined load curves
+- Delivered and unmet energy per EV
+- Solver name and status
+- Unmanaged/coordinated peak demand
+- Peak reduction in kW and percent
+- Overload slot counts and duration
+- Total requested, delivered, and unmet energy
+- Energy completion rate
+
+The objective is a prototype policy and needs benchmarking against representative real data before field use. Solver status and unmet energy must always be retained in results.
+
+### 5.6 Pandas and NumPy analytics
+
+The backend analytics module summarizes a saved building-load profile:
+- Slot count
+- Peak demand
+- Average demand
+- 95th-percentile demand
+
+These summaries are descriptive statistics, not forecasts. No ML forecasting accuracy should be claimed without multi-day timestamped measurements and chronological validation.
+
+## 6. Frontend design
+
+### 6.1 Planned screens
+
+1. **Dashboard:** API/DB status, site limit, unmanaged peak, coordinated peak, peak reduction, energy completion and load chart.
+2. **EV Management:** List, add, and remove EV records.
+3. **Load Profile:** View and update building demand slots; show summary statistics.
+4. **Simulation:** Load the demo scenario or submit a scenario, run optimization, and compare unmanaged/coordinated curves.
+5. **Results:** Display per-EV charging schedule, unmet energy, overload periods, and aggregate metrics.
+
+### 6.2 Frontend engineering rules
+
+- React components should be reusable and separated from API access.
+- Put API calls in a dedicated service module.
+- Use Tailwind CSS for responsive layouts and consistent styling.
+- Use Chart.js for line/bar charts.
+- Show loading, empty, success, and API-error states.
+- Never present synthetic scenario results as live telemetry.
+- Configure the API base URL through a Vite environment variable; do not hardcode a production server address.
+
+## 7. Optional IoT architecture
+
+MQTT + ESP32 is optional and follows the core software implementation. A future integration may publish meter/charger telemetry to an MQTT broker and have a backend subscriber validate and persist readings. Any command channel must be separately designed with authentication, device authorization, fail-safe behavior, acknowledgements, and hardware testing.
+
+Do not connect or command electrical equipment as part of the current software-only prototype. Do not claim protection relay integration without actual compatible hardware and verified testing.
+
+## 8. Synthetic demonstration scenario
+
+The bundled 24-hour scenario uses this illustrative building-load profile in kW:
+
+`[38,35,33,32,32,35,42,50,58,62,65,67,68,66,64,63,66,72,80,84,78,65,52,44]`
+
+- Site import limit: 100 kW
+- Slot length: 60 minutes
+- EVs: six synthetic apartment/IT park requests
+- Total requested energy: 128 kWh
+
+The scenario exists to test the software workflow and demonstrate how coincident charging can create a peak. It is not measured local utility data. Recompute metrics using the current OR-Tools implementation; do not reuse historical heuristic-scheduler results as if they were current OR-Tools results.
+
+## 9. Deployment and local setup
+
+### 9.1 Docker Compose (recommended)
+
+From the repository root:
+
+```bash
+docker compose up --build
+```
+
+Expected local services:
+- React dashboard: http://localhost:5173
+- FastAPI: http://localhost:8000
+- FastAPI docs: http://localhost:8000/docs
+- PostgreSQL: localhost:5432
+
+Stop services:
+
+```bash
+docker compose down
+```
+
+Remove database volume only when intentionally resetting local data:
+
+```bash
+docker compose down -v
+```
+
+### 9.2 Backend without Docker
+
+Start PostgreSQL first and set `DATABASE_URL` to a PostgreSQL connection string. From `backend/`:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+PowerShell activation:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+### 9.3 Frontend without Docker
+
+From `frontend/`:
+
+```bash
+npm install
+npm run dev
+```
+
+Set `VITE_API_URL` if FastAPI is not running at `http://localhost:8000`.
+
+### 9.4 Environment configuration
+
+Backend `.env.example` documents:
+- `DATABASE_URL`: PostgreSQL connection string
+- `MQTT_BROKER_HOST`, `MQTT_BROKER_PORT`, `MQTT_TOPIC`: optional future MQTT configuration
+
+Never commit production credentials or real device secrets. The Docker Compose credentials are development-only defaults and must be replaced for any shared or deployed environment.
+
+## 10. Testing and quality gates
+
+### Backend tests
+
+Run from `backend/` after PostgreSQL is available and `DATABASE_URL` is configured:
+
+```bash
+pip install -r requirements.txt
+pytest -q
+```
+
+Current automated test coverage is intended to include:
+- Site import limit enforcement
+- Feasible energy delivery
+- Infeasible energy reporting
+- Duplicate EV ID rejection
+- Invalid EV availability window rejection
+- Supported slot duration validation
+- Building-only overload visibility
+- Empty EV fleet handling
+- FastAPI health and PostgreSQL readiness
+- EV create/list/delete and invalid input
+- Site configuration read/write
+- Load profile persistence and analytics
+- Demo scenario optimization
+
+GitHub Actions runs the backend suite with a PostgreSQL service on pushes and pull requests to `main`. A configured workflow is not proof of passing tests; record the actual run result here after it executes.
+
+### Release gates
+
+Do not mark a phase complete until:
+1. Code is committed to the repository.
+2. Relevant automated tests pass.
+3. API behavior is verified.
+4. Frontend integration is checked when applicable.
+5. This document records the exact implementation and verification status.
+
+## 11. Current implementation status
+
+Status reflects committed code, not intended future work. Update this section after each development session.
+
+| Workstream | Status | Notes |
+|---|---|---|
+| Approved technology stack | Complete | Stack fixed in Section 2 |
+| Architecture | Documented | Logical architecture and target repository layout in this file |
+| FastAPI backend foundation | Implemented | REST routes and Pydantic schemas are committed |
+| PostgreSQL integration | Implemented, verification pending | SQLAlchemy + psycopg; requires live PostgreSQL |
+| OR-Tools CP-SAT optimizer | Implemented, verification pending | Two-stage weighted unmet-energy and load-shaping objective |
+| Pandas + NumPy analytics | Implemented, verification pending | Load-profile descriptive statistics |
+| Backend automated tests | Added, execution pending | Optimizer and API tests committed |
+| GitHub Actions PostgreSQL CI | Configured, result pending | Must inspect Actions run before claiming pass |
+| React + Tailwind frontend | Initial scaffold exists | Dashboard requires next implementation/integration pass |
+| Chart.js | Initial dashboard chart exists | Needs full-screen and API integration verification |
+| Docker Compose | Initial configuration exists | Full image build and runtime check pending |
+| MQTT + ESP32 | Not implemented | Optional future phase |
+| Final end-to-end verification | Pending | Requires running all containers and testing flows |
+
+## 12. Known limitations and next actions
+
+### Current limitations
+- Synthetic data only; no live Bhubaneswar building/feeder telemetry.
+- No transformer thermal, voltage-drop, phase-imbalance, relay-curve, or fault-current model.
+- No actual charger/relay actuation.
+- No ML load forecasting; Pandas/NumPy currently provide descriptive data analysis.
+- Simulation results are returned to the caller but historical simulation persistence is not yet implemented.
+- PostgreSQL and Docker deployment require a live runtime verification.
+- Frontend currently needs expansion into the full planned screens and a full API integration pass.
+
+### Next development order
+1. Finish and verify backend implementation against PostgreSQL.
+2. Fix any optimizer/API defects found by tests.
+3. Complete React + Tailwind pages and reusable API service.
+4. Integrate EV management, site configuration, load profiles, and simulation results.
+5. Run full Docker Compose build and end-to-end checks.
+6. Update this document with exact test results and any remaining limitations.
+7. Consider optional MQTT/ESP32 integration only after the software core is stable.
+
+## 13. Project handover rule
+
+For future work, read this file first. Treat it as the authoritative project record. Continue from the first incomplete item in Section 12, preserve the approved technology stack, update this file after implementation, and never claim a feature or test is complete without verifying it.
