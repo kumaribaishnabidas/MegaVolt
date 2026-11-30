@@ -1318,3 +1318,32 @@ The sensitivity helper and Node regression suite cover ordered sweeps, 3/5/7-poi
 This is a one-factor-at-a-time sensitivity experiment for the **software scheduling ceiling**. It is not a transformer-rating sweep, electrical-network simulation, measured-load study or proof of peak-minimization. The production optimizer still minimizes priority-weighted unmet energy first and then a load-sensitive slot cost; it does not directly minimize global maximum demand. Compare solver statuses, unmet energy and completion alongside peak metrics. Do not infer that a lower configured ceiling is physically safe or achievable at a real site.
 
 The existing API currently labels persisted runs as `synthetic_scenario`, including runs supplied with user-managed saved inputs. The Scenario lab therefore identifies the selected input source in its interface and does not claim that the saved profile is measured. Formal provenance metadata remains a future database/API improvement.
+
+
+## 38. Research benchmark analysis interface — 2026-11-30
+
+The frontend now includes a **Benchmark** page for reviewing output from the existing deterministic synthetic objective-comparison runner.
+
+### 38.1 Input files
+
+The page accepts the runner's two local CSV artifacts:
+- Raw `objective-comparison.csv` (one row per paired production/minimax trial).
+- Grouped `objective-comparison-summary.csv` (group means, sample standard deviations and optimality counts).
+
+Files are parsed in the browser using a small dependency-free CSV utility that supports quoted commas, escaped double quotes, embedded newlines, CRLF line endings and a UTF-8 BOM. Empty numeric cells are preserved as missing values rather than coerced to zero. Files are not uploaded or stored by the application.
+
+### 38.2 Research outputs
+
+- Raw trial table with profile, availability, priority, fleet size, site limit, trial, solver statuses, peak demand, unmet energy and runtime.
+- Grouped summary table with trial count, production/minimax OPTIMAL counts, mean peaks and standard deviations, mean peak difference and mean unmet energy.
+- Chart.js comparison of mean production and minimax coordinated peak demand.
+- Separate Chart.js comparison of mean unmet energy.
+- Counts of OPTIMAL outcomes for each objective based on the raw trial file.
+
+CSV parsing regression tests cover quoting, embedded newlines, CRLF, BOM handling, malformed input and missing numeric values. The frontend CI workflow executes all Node test files before the Vite build.
+
+### 38.3 Interpretation constraints
+
+The runner's `data_class` field identifies these files as deterministic synthetic experiments. The interface does not relabel them as measured site data. Report solver statuses and unmet energy with peak metrics. The production and minimax runtime scopes differ: production is end-to-end optimizer-call wall time, while minimax is the sum of its two solver-stage measurements. Runtime differences must therefore be interpreted cautiously. A FEASIBLE result is not proof of optimality.
+
+The page analyses uploaded experiment outputs only; it does not launch the benchmark runner from the browser or create a new backend benchmark API. Retain the raw trial CSV alongside the grouped summary for traceability.
