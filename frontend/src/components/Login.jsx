@@ -1,5 +1,6 @@
 import { useState } from "react";
 import BrandLogo from "./BrandLogo";
+import PasswordField from "./PasswordField";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -9,12 +10,28 @@ export default function Login({ onLogin }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
+
+    const cleanUsername = username.trim();
+    if (!cleanUsername && !password) {
+      setError("Enter your username and password to sign in.");
+      return;
+    }
+    if (!cleanUsername) {
+      setError("Enter your username to sign in.");
+      return;
+    }
+    if (!password) {
+      setError("Enter your password to sign in.");
+      return;
+    }
+
     setError("");
     setBusy(true);
     try {
-      await onLogin(username, password);
+      await onLogin(cleanUsername, password);
     } catch (err) {
-      setError(err.message || "Unable to sign in.");
+      setError(err.message || "Unable to sign in. Check that the API is running and try again.");
     } finally {
       setBusy(false);
     }
@@ -29,15 +46,50 @@ export default function Login({ onLogin }) {
         <p className="eyebrow">SECURE OPERATOR ACCESS</p>
         <h2 className="section-title mb-2">Sign in to MegaVolt</h2>
         <p className="muted mb-6">Use the account credentials supplied by your system administrator.</p>
-        <form onSubmit={submit} className="space-y-4">
-          <label className="field-label">Username
-            <input className="field-input" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required maxLength={120} />
+        <form onSubmit={submit} className="space-y-4" aria-busy={busy}>
+          <label className="field-label" htmlFor="megavolt-username">
+            Username
+            <input
+              id="megavolt-username"
+              name="username"
+              className="field-input"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => {
+                setUsername(event.target.value);
+                if (error) setError("");
+              }}
+              required
+              maxLength={120}
+              autoFocus
+              disabled={busy}
+            />
           </label>
-          <label className="field-label">Password
-            <input className="field-input" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={256} />
-          </label>
-          {error && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200">{error}</p>}
-          <button className="primary-button w-full" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          <PasswordField
+            label="Password"
+            value={password}
+            name="password"
+            autoComplete="current-password"
+            disabled={busy}
+            describedBy={error ? "megavolt-login-error" : undefined}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (error) setError("");
+            }}
+          />
+          {error && (
+            <p
+              id="megavolt-login-error"
+              role="alert"
+              aria-live="assertive"
+              className="rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-sm text-rose-200"
+            >
+              {error}
+            </p>
+          )}
+          <button className="primary-button w-full" type="submit" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
         </form>
         <p className="mt-6 text-xs leading-relaxed text-slate-500">Access is controlled by your assigned role. Viewer accounts are read-only; operators can modify site data; administrators have operator access.</p>
       </section>
