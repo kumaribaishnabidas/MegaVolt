@@ -124,6 +124,9 @@ def test_registered_scenario_uses_saved_evs_profile_and_site_config(client):
     assert scenario["evs"][0]["id"] == "APT-CUSTOM-02"
     assert scenario["evs"][0]["required_energy_kwh"] == 8
     assert scenario["slot_minutes"] == 60
+    optimized = client.post("/api/simulation/run", json=scenario)
+    assert optimized.status_code == 200
+    assert optimized.json()["metrics"]["coordinated_peak_kw"] <= 40 + 1e-6
 
 
 def test_registered_scenario_requires_ev_and_load_profile(client):
