@@ -164,7 +164,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
         rated = sum(ev.max_power_kw for ev in active)
         if rated > headroom + 1e-9:
             bottleneck_slots.append({
-                "slot": slot, "building_load_kw": buildinging_kw if False else building_kw,
+                "slot": slot, "building_load_kw": building_kw,
                 "available_headroom_kw": headroom,
                 "concurrent_rated_power_kw": rated,
                 "rated_power_excess_kw": rated - headroom,
