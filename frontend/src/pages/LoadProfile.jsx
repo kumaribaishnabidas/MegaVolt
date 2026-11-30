@@ -45,10 +45,16 @@ export default function LoadProfile() {
       setBusy(false);
       return;
     }
+    const capacity = Number(siteLimit);
+    if (!Number.isFinite(capacity) || capacity <= 0) {
+      setError("Enter a finite site import limit greater than zero.");
+      setBusy(false);
+      return;
+    }
     try {
       const response = await api.post("/api/load-profile", { building_load_kw: parsed });
       await api.put("/api/site-config", {
-        site_limit_kw: Number(siteLimit),
+        site_limit_kw: capacity,
         slot_minutes: Number(slotMinutes),
       });
       setValues(parsed);
