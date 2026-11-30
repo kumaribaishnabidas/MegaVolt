@@ -4,9 +4,17 @@ import MetricCard from "../components/MetricCard";
 import LoadChart from "../components/LoadChart";
 import Notice from "../components/Notice";
 
+function formatSlotLabel(index, slotMinutes = 60) {
+  const totalMinutes = index * slotMinutes;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
 export default function Dashboard({ simulation }) {
   const [health, setHealth] = useState("checking");
   const [siteLimit, setSiteLimit] = useState(100);
+  const [slotMinutes, setSlotMinutes] = useState(60);
   const [evCount, setEvCount] = useState(0);
   const [profile, setProfile] = useState([]);
   const [error, setError] = useState("");
@@ -22,6 +30,7 @@ export default function Dashboard({ simulation }) {
       if (!active) return;
       setHealth(ready.status);
       setSiteLimit(config.site_limit_kw);
+      setSlotMinutes(config.slot_minutes ?? 60);
       setEvCount(evs.length);
       setProfile(load);
     }).catch((err) => {
@@ -34,8 +43,8 @@ export default function Dashboard({ simulation }) {
 
   const metrics = simulation?.metrics;
   const chartLabels = simulation
-    ? simulation.building_load_kw.map((_, i) => `${String(i).padStart(2, "0")}:00`)
-    : profile.map((point) => `Slot ${point.slot}`);
+    ? simulation.building_load_kw.map((_, i) => formatSlotLabel(i, simulation.slot_minutes ?? slotMinutes))
+    : profile.map((point) => formatSlotLabel(point.slot, slotMinutes));
   const chartSeries = simulation
     ? [
         { label: "Unmanaged load", data: simulation.uncontrolled_total_load_kw, color: "#fb7185" },
