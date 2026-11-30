@@ -11,6 +11,26 @@ function formatSlotLabel(index, slotMinutes = 60) {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
+function downloadScheduleCsv(result) {
+  const evIds = Object.keys(result.ev_charge_kw || {});
+  const headers = ["slot", "time_label", "building_load_kw", "unmanaged_total_kw", "coordinated_total_kw", "site_limit_kw", ...evIds.map((id) => "ev_" + id + "_kw")];
+  const rows = [headers];
+  result.building_load_kw.forEach((buildingKw, index) => {
+    const minutes = index * (result.slot_minutes ?? 60);
+    const timeLabel = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+    rows.push([index, timeLabel, buildingKw, result.uncontrolled_total_load_kw[index] ?? "", result.coordinated_total_load_kw[index] ?? "", result.site_limit_kw, ...evIds.map((id) => result.ev_charge_kw[id]?.[index] ?? 0)]);
+  });
+  const csv = rows.map((row) => row.map((value) => JSON.stringify(String(value))).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "megavolt-charging-schedule-" + new Date().toISOString().slice(0, 10) + ".csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
 export default function Simulation({ onResult }) {
   const [demoScenario, setDemoScenario] = useState(null);
   const [siteScenario, setSiteScenario] = useState(null);
@@ -153,9 +173,13 @@ export default function Simulation({ onResult }) {
         <MetricCard label="Energy completion" value={metrics.completion_rate_percent.toFixed(1)} unit="%" tone="green" />
       </div>
       <section className="panel p-5 md:p-6">
-        <div className="mb-5">
-          <h3 className="font-semibold">Total site demand</h3>
-          <p className="muted mt-1">Solver: {result.solver} · Status: {result.status}</p>
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-semibold">Total site demand</h3>
+            <p className="muted mt-1">Solver: {result.solver} · Status: {result.status}</p>
+            <p className="mt-1 text-xs text-slate-500">The chart compares the unmanaged baseline with the returned coordinated schedule.</p>
+          </div>
+          <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => downloadScheduleCsv(result)}>↓ Export schedule CSV</button>
         </div>
         <LoadChart labels={labels} series={[
           { label: "Unmanaged", data: result.uncontrolled_total_load_kw, color: "#fb7185" },
