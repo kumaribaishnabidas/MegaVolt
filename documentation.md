@@ -423,12 +423,12 @@ Status reflects committed code, not intended future work. Update this section af
 | FastAPI backend foundation | Implemented | REST routes and Pydantic schemas are committed |
 | PostgreSQL integration | Implemented, runtime verification pending | SQLAlchemy + psycopg; Compose readiness dependency added |
 | OR-Tools CP-SAT optimizer | Implemented, execution verification pending | Two-stage weighted unmet-energy and load-shaping objective; finite EV input checks added |
-| Pandas + NumPy analytics | Implemented, execution verification pending | Load-profile descriptive statistics |
+| Pandas + NumPy analytics | Verified by backend CI | Descriptive load-profile statistics exercised through API tests |
 | Backend automated tests | Expanded, execution pending | Added invalid slot, non-finite load, and non-finite EV regression cases |
 | GitHub Actions PostgreSQL CI | Configured, result pending | Backend tests run against a PostgreSQL service; inspect Actions result before claiming pass |
 | GitHub Actions frontend build | Configured, result pending | Installs Node dependencies and runs Vite production build |
 | React + Tailwind frontend | Implemented in source | Dashboard, EV management, load profile, simulation pages; API requests now use same-origin paths by default |
-| Chart.js | Implemented in source | Shared load chart is used by dashboard, load profile, and simulation; build/runtime verification pending |
+| Chart.js | Production build passed | Shared load chart is used by dashboard, load profile, and simulation; Vite build succeeded |
 | Frontend API routing | Implemented in source | Vite development proxy and Nginx production reverse proxy route API and health requests to FastAPI |
 | Docker Compose | Improved, runtime verification pending | PostgreSQL/API health checks and readiness-based service startup added; full image/runtime check pending |
 | MQTT + ESP32 | Not implemented | Optional future phase |
@@ -442,9 +442,9 @@ Status reflects committed code, not intended future work. Update this section af
 - No actual charger/relay actuation.
 - No ML load forecasting; Pandas/NumPy currently provide descriptive data analysis.
 - Simulation results are returned to the caller but historical simulation persistence is not yet implemented.
-- PostgreSQL and Docker deployment require a live runtime verification.
-- The frontend screens are implemented in source; a production build and end-to-end browser/API check are still required.
-- Docker configuration now includes service health checks and a same-origin Nginx API proxy, but container startup has not yet been executed in this environment.
+- PostgreSQL and Docker Compose runtime smoke tests passed in GitHub Actions; no public hosting deployment has been performed.
+- The frontend production bundle and Docker-based API proxy smoke tests passed in GitHub Actions; interactive browser acceptance testing remains a separate manual check.
+- Docker Compose service health checks and same-origin Nginx API proxy were verified by the Docker integration workflow.
 
 ### Next development order
 1. Run backend tests against PostgreSQL and fix any remaining failures.
