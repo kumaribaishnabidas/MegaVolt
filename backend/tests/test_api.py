@@ -345,7 +345,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3, 4, 5, 6, 7}.issubset(versions)
+    assert {1, 2, 3, 4, 5, 6, 7, 8}.issubset(versions)
 
 
 def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
@@ -393,7 +393,7 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("telemetry_readings", "boot_id"),
         ("telemetry_readings", "received_at"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6, 7}
+    assert versions == {1, 2, 3, 4, 5, 6, 7, 8}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes
@@ -460,3 +460,37 @@ def test_notification_history_persists_operational_events(client):
     assert events[0]["event_type"] == "telemetry_stale"
     assert events[0]["status"] == "delivery_failed"
     assert events[0]["subject"].endswith("TEST-METER")
+
+
+def test_api_mutations_are_audited_without_storing_request_payloads(client):
+    created = client.post("/api/evs", json={
+        "name": "AUDIT-EV-01",
+        "battery_capacity_kwh": 50,
+        "max_power_kw": 7.2,
+    })
+    assert created.status_code == 201
+
+    response = client.get("/api/audit/events?limit=10")
+    assert response.status_code == 200
+    events = response.json()
+    assert len(events) == 1
+    assert events[0]["event_type"] == "api_mutation"
+    assert events[0]["actor"] == "authentication-disabled"
+    assert events[0]["subject"] == "POST /api/evs"
+    assert "AUDIT-EV-01" not in events[0]["message"]
+    assert "payloads are intentionally not stored" in events[0]["message"]
+
+
+def test_audit_events_are_admin_only_when_authentication_enabled(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("MEGAVOLT_VIEWER_USERNAME", "audit-viewer")
+    monkeypatch.setenv("MEGAVOLT_VIEWER_PASSWORD", "audit-viewer-password")
+    login = client.post("/api/auth/login", json={
+        "username": "audit-viewer", "password": "audit-viewer-password",
+    })
+    token = login.json()["access_token"]
+    response = client.get("/api/audit/events", headers={
+        "Authorization": f"Bearer {token}",
+    })
+    assert response.status_code == 403
