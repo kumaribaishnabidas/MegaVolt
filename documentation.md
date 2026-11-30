@@ -2131,3 +2131,32 @@ No test is reported as passed unless it was actually executed. DB-dependent back
 - The Benchmark grouped summary remains a wide research matrix rather than a mobile card table.
 - DB-dependent pytest suites and Docker runtime validation remain CI-enforced because local PostgreSQL and Docker are unavailable.
 - No optimizer formulation, API contract, authentication secret, password hashing, or role boundary was changed in this milestone.
+
+
+## 59. Public landing page, prototype video player and authentication presentation
+
+### 59.1 Public landing page
+- Added frontend/src/components/PublicLanding.jsx as the unauthenticated public entry experience.
+- Includes responsive navigation, project hero, TX-ELE-03 context, engineering workflow, capability cards with explicit implementation-status labels, benefits, FAQ, technology stack, GitHub links and project footer.
+- The hero demand graphic is illustrative, not measured load data or experimental results.
+- Explore Demo opens the application directly only when API authentication is disabled; when authentication is enabled it routes to the existing credential login. No authentication bypass or demo endpoint was invented.
+- The backend currently exposes operator login only. Self-service registration is not available and was not fabricated.
+
+### 59.2 Prototype explanation video
+- Added a responsive HTML5 video player controlled by VITE_PROTOTYPE_VIDEO_URL, with optional VITE_PROTOTYPE_VIDEO_POSTER and VITE_PROTOTYPE_VIDEO_CAPTIONS.
+- Without a configured video URL, the player displays a transparent “video is being prepared” fallback and links to frontend/public/prototype-video-storyboard.md.
+- Added a 4–5 minute storyboard, narration and recording checklist. This is a recording package, not a finished video.
+- No fabricated prototype recording or video URL is presented as available.
+
+### 59.3 Authentication presentation
+- Redesigned the existing login page as a responsive two-panel experience using the existing MegaVolt logo and reusable accessible PasswordField.
+- Preserved the existing /api/auth/login request, bearer-token handling, backend roles and validation behavior.
+- Added a return-to-landing action and clear account-provisioning note.
+- The repository has no registration endpoint or signup page. Self-service registration and a confirm-password form were intentionally not fabricated; account provisioning remains administrator-managed.
+
+### 59.4 Video configuration and limitations
+- VITE_PROTOTYPE_VIDEO_URL: public browser-playable MP4 URL.
+- VITE_PROTOTYPE_VIDEO_POSTER: optional poster image URL.
+- VITE_PROTOTYPE_VIDEO_CAPTIONS: optional WebVTT captions URL.
+- Rebuild/redeploy after changing Vite environment variables. The URL must be reachable by the deployed browser.
+- Prototype video production remains pending an actual screen recording reviewed against the implemented application.
