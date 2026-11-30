@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import DateTime, Float, Integer, String, JSON
+from sqlalchemy import DateTime, Float, Integer, String, JSON, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 class EV(Base):
