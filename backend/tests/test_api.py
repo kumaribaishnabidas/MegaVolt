@@ -454,6 +454,11 @@ def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
     records = client.get("/api/simulation/history?limit=100").json()
     assert [row["id"] for row in records] == [second["history_id"]]
     assert client.get(f"/api/simulation/history/{first['history_id']}").status_code == 404
+    ledger = client.get("/api/audit/ledger?scope_key=__global__&limit=20").json()["items"]
+    pruning = [event for event in ledger if event["event_type"] == "simulation.history_pruned"]
+    assert len(pruning) == 1
+    assert pruning[0]["metadata"] == {"pruned_count": 1, "retention_days": 0, "max_records": 1}
+    assert client.get("/api/audit/verify?scope_key=__global__").json()["valid"] is True
 
 
 def test_history_age_retention_removes_expired_runs(client, monkeypatch):
