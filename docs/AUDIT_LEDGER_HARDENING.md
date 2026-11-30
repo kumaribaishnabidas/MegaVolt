@@ -23,3 +23,11 @@ Move event appends into domain transactions for rollback atomicity, broaden cove
 - Successful mutations in the middleware's allowlist now append a hash-chain event in the same separate logging session as the legacy operational audit event.
 - This remains post-response best-effort logging; it is not atomic with the domain transaction. The route allowlist is intentionally limited and does not represent complete mutation coverage.
 - Tests and CI have not yet been independently confirmed for this increment.
+
+
+## Transactional mutation integration (incremental)
+- EV create, update and delete now append audit entries within the same SQLAlchemy transaction as their domain changes.
+- Site-config updates and load-profile replacement also append ledger entries before committing.
+- Middleware post-response audit coverage was removed for these routes to prevent duplicate entries.
+- A regression test exercises EV creation and deletion and verifies the resulting chain.
+- Other mutation routes (including simulation/history) still use the post-response best-effort path; transactional integration is not yet comprehensive.
