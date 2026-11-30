@@ -7,7 +7,7 @@ export default function MetricCard({ label, value, unit, tone = "default", detai
     amber: "text-amber-300",
   };
   return (
-    <article className="panel p-5">
+    <article className="panel metric-accent p-5">
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">{label}</p>
       <p className={`mt-3 text-3xl font-semibold tracking-tight ${tones[tone] || tones.default}`}>
         {value}<span className="ml-1 text-sm font-normal text-slate-400">{unit}</span>
