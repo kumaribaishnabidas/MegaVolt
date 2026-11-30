@@ -1,12 +1,24 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 
 class EVCreate(BaseModel):
     name: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
     battery_capacity_kwh: float = Field(gt=0, allow_inf_nan=False)
     max_power_kw: float = Field(gt=0, allow_inf_nan=False)
+    arrival_slot: int = Field(default=17, ge=0)
+    departure_slot: int = Field(default=24, gt=0)
+    required_energy_kwh: float = Field(default=10, gt=0, allow_inf_nan=False)
+    priority: float = Field(default=1, gt=0, le=100, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_charging_request(self):
+        if self.departure_slot <= self.arrival_slot:
+            raise ValueError("Departure slot must be later than arrival slot.")
+        if self.required_energy_kwh > self.battery_capacity_kwh:
+            raise ValueError("Requested energy cannot exceed battery capacity.")
+        return self
 
 
 class EVRead(EVCreate):
