@@ -1,0 +1,46 @@
+import pytest
+from fastapi.testclient import TestClient
+from app.database import Base, engine
+from main import app
+
+@pytest.fixture()
+def client():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    with TestClient(app) as test_client:
+        yield test_client
+    Base.metadata.drop_all(bind=engine)
+
+def test_health_and_database_readiness(client):
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/health/ready").json()["database"] == "connected"
+
+def test_ev_create_list_and_delete(client):
+    created=client.post("/api/evs",json={"name":"APT-01","battery_capacity_kwh":60,"max_power_kw":7.2})
+    assert created.status_code == 201
+    ev_id=created.json()["id"]
+    assert client.get("/api/evs").json()[0]["name"] == "APT-01"
+    assert client.delete(f"/api/evs/{ev_id}").status_code == 200
+
+def test_invalid_ev_is_rejected(client):
+    response=client.post("/api/evs",json={"name":"","battery_capacity_kwh":-1,"max_power_kw":0})
+    assert response.status_code == 422
+
+def test_site_configuration_round_trip(client):
+    response=client.put("/api/site-config",json={"site_limit_kw":125})
+    assert response.json()["site_limit_kw"] == 125
+    assert client.get("/api/site-config").json()["site_limit_kw"] == 125
+
+def test_load_profile_and_analytics(client):
+    response=client.post("/api/load-profile",json={"building_load_kw":[10,20,30]})
+    assert response.status_code == 200
+    summary=client.get("/api/analytics/load-profile").json()
+    assert summary["peak_kw"] == 30
+    assert summary["average_kw"] == pytest.approx(20)
+
+def test_demo_scenario_can_be_optimized(client):
+    scenario=client.get("/api/demo/scenario").json()
+    response=client.post("/api/simulation/run",json=scenario)
+    assert response.status_code == 200
+    assert response.json()["solver"] == "Google OR-Tools CP-SAT"
+    assert response.json()["metrics"]["coordinated_peak_kw"] <= scenario["site_limit_kw"] + 1e-6
