@@ -1455,7 +1455,7 @@ When a message contains both `boot_id` and `sequence`, the ingestion service ret
 
 ### 40.5 Frontend telemetry monitor
 
-The React navigation now includes a **Telemetry** page. It reads the two telemetry GET endpoints, shows MQTT enabled/connection state, broker/topic metadata, last-message time, stored reading count and latest site-meter power when present. A recent-readings table displays device identity/type, timestamp, power, energy, voltage, current, charger state and sequence number. Refresh is manual; the UI does not imply a continuous live stream when no messages have been received.
+The React navigation now includes a **Telemetry** page. It reads the two telemetry GET endpoints, shows MQTT enabled/connection state, broker/topic metadata, last-message time, stored reading count and latest site-meter power when present. A recent-readings table displays device identity/type, timestamp, power, energy, voltage, current, charger state, boot-session identifier and sequence number. Refresh is manual; the UI does not imply a continuous live stream when no messages have been received.
 
 The monitor is observational only. It does not feed telemetry into the optimizer, issue charger commands or establish that a device or sensor is calibrated or electrically safe.
 
@@ -1482,7 +1482,7 @@ The migration runner now obtains a PostgreSQL transaction-scoped advisory lock b
 
 A regression test reconstructs a representative legacy schema by removing migrated columns and indexes, clears the migration ledger, runs two migration invocations concurrently followed by an idempotent repeat, and checks that the required columns, indexes and version records are restored without duplicate-version failures.
 
-### 41.3 Current verification boundary
+### 41.4 Current verification boundary
 
 The GitHub connector reports Vercel status checks as failed due to a Vercel build-rate-limit response. Those statuses are separate from the repository's GitHub Actions backend, frontend and Docker workflows. The connector available in this session does not expose push-triggered workflow-run details, so the latest Actions conclusions remain unverified. The last previously verified baseline was commit 6f231a5c; it must not be treated as verification of the later commits.
 
