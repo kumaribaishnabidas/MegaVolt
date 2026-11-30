@@ -1975,3 +1975,116 @@ The initial Blueprint uses Render's free service plans to avoid silently creatin
 
 ### Optional integrations
 AI provider credentials, MQTT broker credentials, Resend email credentials, and Sentry DSNs are intentionally not required for the initial deployment. Add them only when the team has configured the corresponding external services. Never put secrets in Git or frontend `VITE_*` variables.
+
+
+## 55. Operator UX hardening milestone — 2026-12-01
+
+This milestone improves authentication usability, tabular presentation, simulation-history discovery, safe bulk actions, responsive navigation, and removes verified dead frontend code. It does not change the production optimizer, persistence schema, API contracts, authentication hashing, authorization boundaries, or deployment topology.
+
+### 55.1 Login password visibility and authentication UX
+
+- Added `frontend/src/components/PasswordField.jsx`, a reusable password input with an independent Show/Hide control.
+- The control is a real `type="button"` with `aria-label` and `aria-pressed`. It changes only the input `type` between `password` and `text`, never changes the entered value, and never submits the form.
+- Visibility is hidden by default. The toggle sits inside the right side of the field, uses inline Lucide-style eye/eye-off SVG icons, has a visible focus ring, and supports keyboard activation.
+- Native password-manager compatibility is preserved through `name`, `id`, `autoComplete="current-password"`, and a controlled value.
+- Login now validates required fields, trims the username before submission, clears stale errors when the operator edits a field, exposes the error through an accessible alert, disables the submit button while the request is running, and shows a clear message for API or network failures.
+- **Registration:** this repository contains no registration/sign-up page and no backend registration endpoint. Authentication is an environment-configured operator login in `backend/app/security.py`. No registration capability, confirm-password field, or account-creation API was invented. `PasswordField` is reusable if a registration form is added later with matching backend support.
+- No password hashing, token signing, token lifetime, role mapping, or authorization rule was changed.
+
+### 55.2 Reusable data table
+
+Added `frontend/src/components/DataTable.jsx` and applied it to:
+- the EV Management registered-vehicle list;
+- the Simulation History saved-run list;
+- the Benchmark Analysis raw paired-trial table.
+
+The component provides:
+- a semantic desktop `<table>` with `scope="col"` headings;
+- a card-style mobile presentation with the primary column promoted;
+- loading, empty and error states, with retry for load errors;
+- row rendering and row actions supplied through column definitions;
+- optional selection with select-all, indeterminate state, selected count and clear selection;
+- accessible checkbox labels and consistent spacing/typography through shared `.data-table` styles.
+
+The Benchmark grouped summary remains a dedicated wide research matrix because its 17 columns are intended for side-by-side comparison; converting it to the card pattern would hide that comparative structure. The two-run comparison and reschedule tables keep their purpose-specific layouts.
+
+### 55.3 Simulation History filters and sorting
+
+The existing `GET /api/simulation/history?limit=100` contract is unchanged. Filtering and sorting are performed client-side on the returned latest 100 records:
+- search by run identifier (`1`, `Run #1`, `#1`), solver status, simulation type, provenance or solver name;
+- filter by simulation type and solver status;
+- sort by newest/oldest date, peak reduction (high to low), unmet energy (low to high), or completion rate (high to low);
+- show active filter/sort chips and a clear-all action;
+- show an informative empty state with a clear-filters action.
+
+The selected-run comparison, saved-run detail charts, AI analysis, reschedule proposal, and single-record delete confirmation remain. Missing metrics sort last rather than being fabricated. Filters apply only to the loaded window; server-side pagination/filtering is deferred.
+
+### 55.4 Safe bulk selection and deletion
+
+EV Management and Simulation History now support:
+- per-row selection and select-all over the currently displayed rows;
+- selected-item count, clear selection, and bulk-delete buttons;
+- explicit browser confirmation that states the exact number of records;
+- deletion through the existing single-record `DELETE` endpoints using `Promise.allSettled`;
+- no optimistic removal: records are refreshed from the API after the operation;
+- partial-failure reporting that names the failed IDs, keeps them selected, and tells the operator to retry;
+- selection cleared when filters change so hidden rows cannot be deleted accidentally.
+
+No bulk endpoint, new authorization path, or bypass of existing role checks was added. Bulk deletion is not atomic; a partial failure is reported rather than hidden.
+
+### 55.5 Mobile navigation
+
+The existing desktop navigation data is reused for a mobile disclosure below the `lg` breakpoint:
+- `aria-expanded` and `aria-controls` on the trigger, with the active page shown in the trigger;
+- the active page is marked with `aria-current="page"` and the existing active styling;
+- Escape closes the menu and returns focus to the trigger; selecting a page also returns focus to the trigger;
+- long labels truncate, and each mobile item uses a touch-friendly target;
+- the same navigation entries and MegaVolt branding are used on every page; no second navigation model was introduced.
+
+The desktop grid now uses `repeat(auto-fit,minmax(126px,1fr))` so all ten entries remain usable at narrower desktop widths.
+
+### 55.6 Dead-code and duplicate-logic audit
+
+The audit searched all frontend source and tests for component, utility and CSS references, and checked that every imported dependency is used.
+
+Removed:
+- `DataTable`'s unused `footer` prop and render slot;
+- the unused `.brand-mark` CSS rule;
+- dead sub-640 px `.nav-shell`, `.nav-item` and `.nav-icon` rules that targeted navigation hidden at that breakpoint.
+
+No unreferenced frontend component, utility module, test file or dependency was found. No backend endpoint, optimizer code, model or API contract was removed because none could be demonstrated unused without deleting documented functionality. Formatting helpers used by only one or two pages were left local rather than forced into a premature abstraction.
+
+Also repaired `docker-compose.yml`, where the AI and Sentry entries were separated by literal `\n` text instead of YAML newlines. The file now parses as valid YAML with separate `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`, and `SENTRY_DSN` keys.
+
+### 55.7 Verification
+
+Frontend (local, Node 24.19.0; npm invoked as `npm.cmd` because the PowerShell npm shim is blocked by execution policy):
+- `npm test`: 18 tests passed, 0 failed. This includes 5 new `simulationHistory` tests covering search, type/status filters, date/performance sorting, missing metrics, and unique filter values.
+- `npm run build`: passed with Vite 6.4.6; final bundle `index-*.js` ≈450 kB (≈141 kB gzip) and CSS ≈28.5 kB (≈6.9 kB gzip).
+
+Backend (local, Python 3.14.2):
+- `pytest tests/test_security.py tests/test_optimizer.py -q`: 28 passed.
+- `pytest tests/test_scheduler.py tests/test_notifications.py tests/test_benchmark_runner.py -q`: 10 passed.
+- The PostgreSQL-dependent suites (`tests/test_api.py` and `tests/test_telemetry.py`) were not run locally because no PostgreSQL server or Docker runtime is available in this environment. They are covered by the GitHub Actions backend workflow, which provisions PostgreSQL 16.
+- Total locally executed backend tests: 38 passed.
+
+Docker:
+- The Docker CLI/engine is not available locally, so `docker compose config`, image builds and the integration stack were not run here.
+- `docker-compose.yml` was parsed with PyYAML; it defines `db`, `api`, and `web`, with the repaired API environment keys.
+- The Docker integration workflow will perform the authoritative `docker compose config`, build, startup and readiness/proxy checks.
+
+No test is reported as passed unless it was actually executed. DB-dependent backend tests and Docker runtime checks are explicitly marked as environment-blocked locally and delegated to CI.
+
+### 55.8 Build reproducibility
+
+`frontend/package-lock.json` is now tracked so dependency resolution is repeatable across local builds and CI. The frontend workflow still uses `npm install`; switching to `npm ci` can be considered after the lockfile has been validated on the CI runner.
+
+### 55.9 Limitations and deferred work
+
+- No registration/sign-up flow exists; password visibility and confirm-password support cannot be added without a backend registration contract and product decision.
+- History filtering and sorting are client-side over the latest 100 records; server-side search, pagination and date-range filtering are deferred.
+- Bulk deletion is a client-coordinated sequence of single-record deletes, not an atomic transaction; partial success is surfaced explicitly.
+- Destructive confirmation uses the native browser `confirm` dialog; a custom accessible modal with typed confirmation could be a future enhancement.
+- The Benchmark grouped summary remains a wide research matrix rather than a mobile card table.
+- DB-dependent pytest suites and Docker runtime validation remain CI-enforced because local PostgreSQL and Docker are unavailable.
+- No optimizer formulation, API contract, authentication secret, password hashing, or role boundary was changed in this milestone.
