@@ -21,6 +21,8 @@ export default function SimulationHistory() {
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [analysis, setAnalysis] = useState(null);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -46,6 +48,20 @@ export default function SimulationHistory() {
       setDetail(record);
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function analyzeRun(id) {
+    setAnalysisBusy(true);
+    setAnalysis(null);
+    setError("");
+    try {
+      const result = await api.post(`/api/assistant/simulation/${id}/analysis`, {});
+      setAnalysis({ runId: id, text: result.analysis, model: result.model });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAnalysisBusy(false);
     }
   }
 
@@ -117,6 +133,15 @@ export default function SimulationHistory() {
 
     {detail && <section className="panel p-5 md:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4">
+        <div><p className="text-sm font-semibold text-cyan-100">AI simulation analysis</p><p className="mt-1 text-xs text-slate-400">Interpret this saved run's actual metrics, load curves and unmet-energy trade-offs.</p></div>
+        <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={analysisBusy} onClick={() => analyzeRun(detail.id)}>{analysisBusy ? "Analyzing…" : "✦ Analyze this run"}</button>
+      </div>
+      {analysis?.runId === detail.id && <section className="rounded-xl border border-cyan-300/20 bg-slate-950/40 p-4 md:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-white">AI interpretation · Run #{detail.id}</h4><span className="text-[11px] text-slate-500">{analysis.model}</span></div>
+        <div className="whitespace-pre-wrap text-sm leading-7 text-slate-300">{analysis.text}</div>
+        <p className="mt-4 border-t border-white/10 pt-3 text-[11px] leading-5 text-slate-500">AI-generated interpretation of the saved software simulation. Verify calculations against the displayed metrics. This analysis does not certify electrical safety or predict guaranteed real-world outcomes.</p>
+      </section>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Coordinated peak" value={number(detail.metrics?.coordinated_peak_kw)} unit="kW" tone="green" />
         <MetricCard label="Peak reduction" value={number(detail.metrics?.peak_reduction_kw)} unit="kW" tone="cyan" />
