@@ -2007,7 +2007,9 @@ The changes are limited to frontend loading feedback, form validation and retry 
 
 ## 56. Docker Compose configuration correction — 2026-12-01
 
-The root Compose file contained literal escaped newline characters inside the API environment mapping, causing `docker compose config --quiet` to fail before image builds could start. The affected environment entries have been restored as separate YAML mapping lines. No environment variable names, defaults, service topology, ports, or runtime behavior were intentionally changed. The Docker integration workflow must pass on the corrected commit before this configuration is treated as verified.
+The root Compose file contained literal escaped newline characters inside the API environment mapping, causing `docker compose config --quiet` to fail before image builds could start. The affected environment entries have been restored as separate YAML mapping lines.
+
+The Docker integration workflow also revealed that the API image starts Uvicorn on `${PORT:-10000}` while Compose maps and health-checks container port 8000, so the API never became healthy and `docker compose up -d` failed at the dependency gate. Compose now sets `PORT: ${PORT:-8000}` for the `api` service, aligning the listener, port mapping, health check and nginx proxy at port 8000. Render continues to inject its own `PORT`. Compose topology, database service and published ports are otherwise unchanged. The Docker integration workflow must pass on the corrected commit before this configuration is treated as verified.
 
 
 ## 57. Keyboard-driven navigation — command palette — 2026-12-01
