@@ -10,7 +10,7 @@
 1. **Energy-resource profile balance — initial implementation:** request-driven building/EV/PV/signed-storage profile accounting. No state-of-charge or electrical dynamics.
 2. **Remote monitoring summary — initial implementation:** request-driven timestamp freshness summary for sample observations. Existing telemetry remains optional and receive-only; UI integration and persistent registry are planned.
 3. **Conceptual topology validation — initial implementation:** parent-reference and cycle validation for a hierarchy. Visualization and synthetic aggregation are planned.
-4. Add dashboard integrations, sample-data generators, provenance-aware scenario comparison and tests as separate milestones.
+4. Frontend Energy Models workspace now exposes the three request-driven models. Next: sample generators, provenance-aware comparison, API-contract checks and regression tests.
 
 ## Physical hardware boundary
 Physical charger/meter/controller/PLC/inverter/battery/network commissioning, control, firmware operations, electrical protection and real-time control are not capabilities of this software. Any separate real-world work requires qualified review and an independently defined scope.
