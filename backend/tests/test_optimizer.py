@@ -53,3 +53,18 @@ def test_non_finite_ev_parameters_are_rejected(energy, power, priority):
 def test_non_finite_building_load_is_rejected():
     with pytest.raises(ValueError, match="finite"):
         optimize_schedule(5, 60, [float("nan")], [ev(departure=1)])
+
+
+def test_schedule_respects_each_ev_availability_and_charger_rating():
+    first = ev(identifier="EV-A", arrival=1, departure=3, energy=4, power=2)
+    second = ev(identifier="EV-B", arrival=0, departure=2, energy=2, power=1)
+    result = optimize_schedule(5, 60, [1, 1, 1], [first, second])
+
+    for request in (first, second):
+        schedule = result["ev_charge_kw"][request.id]
+        assert all(
+            power == 0
+            for slot, power in enumerate(schedule)
+            if slot < request.arrival_slot or slot >= request.departure_slot
+        )
+        assert all(power <= request.max_power_kw + 1e-9 for power in schedule)
