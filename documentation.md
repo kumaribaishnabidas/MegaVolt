@@ -1867,3 +1867,35 @@ Forecasts are advisory only and are not connected to the optimizer, charger cont
 ### 50.6 Verification boundary
 
 Regression tests cover minimum history length, chronological holdout structure, forecast horizon, output metrics and persistence baseline. Source inspection confirms the forecasting module, endpoint, navigation page and documentation. Backend tests and frontend build have not yet been executed in a configured environment.
+
+
+## 51. EV charging coordination allocation transparency — 2026-11-30
+
+### 51.1 Per-vehicle allocation summary
+
+The production optimizer response now includes `ev_allocation_summary`, a per-EV explanation of the schedule produced by the existing two-stage CP-SAT objective. For each EV request it reports:
+- Requested arrival and exclusive departure slots, plus the number of available slots.
+- Number of slots with a positive scheduled charging allocation.
+- First and last scheduled charging slots (null when no charging is allocated).
+- Requested, delivered and unmet energy in kWh.
+- Energy fulfilment percentage and the request's priority weight.
+
+This summary is derived from the final solver schedule. It does not change decision variables, constraints, solver objectives or the selected allocation. An EV with zero requested energy is reported as 100% fulfilled to avoid division by zero.
+
+### 51.2 Simulation interface
+
+The per-EV result table now displays energy fulfilment and scheduled slots relative to the EV's availability window, alongside delivered/unmet energy and the slot-level charging profile. This makes it easier to identify which requests were fully served, partially served or not scheduled when site capacity is constrained.
+
+### 51.3 Methodology and boundaries
+
+The production optimization remains lexicographic in two stages:
+1. Minimize priority-weighted unmet energy.
+2. Fix the Stage 1 optimum and minimize load-sensitive slot cost.
+
+The additional allocation summary is explanatory output only. It is not a fairness objective, does not guarantee equal fulfilment across EVs, and does not introduce a global minimax peak-demand objective. Priority weights continue to govern the Stage 1 unmet-energy trade-off.
+
+The result is a planned software allocation, not confirmation of physical charging. The configured site import ceiling remains a scheduling constraint, not a transformer rating or electrical protection guarantee.
+
+### 51.4 Verification boundary
+
+Regression tests have been added for fully served and entirely unserved EV allocation summaries, including slot-window boundaries and zero-allocation reporting. Source-level checks can verify the optimizer, test, frontend and documentation changes; the test suite and frontend build must still be executed in a configured environment before deployment.
