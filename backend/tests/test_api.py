@@ -472,15 +472,19 @@ def test_api_mutations_are_audited_without_storing_request_payloads(client):
     })
     assert created.status_code == 201
 
-    response = client.get("/api/audit/events?limit=10")
+    # EV mutations are now audited inside their domain transaction, rather than
+    # by the legacy post-response operational-event middleware.
+    response = client.get("/api/audit/ledger?scope_key=__global__&limit=10")
     assert response.status_code == 200
     events = response.json()
     assert len(events) == 1
-    assert events[0]["event_type"] == "api_mutation"
-    assert events[0]["actor"] == "authentication-disabled"
-    assert events[0]["subject"] == "POST /api/evs"
-    assert "AUDIT-EV-01" not in events[0]["message"]
-    assert "payloads are intentionally not stored" in events[0]["message"]
+    assert events[0]["event_type"] == "ev.created"
+    assert events[0]["actor_principal"] == "authentication-disabled"
+    assert events[0]["entity_type"] == "ev"
+    assert "AUDIT-EV-01" not in str(events[0]["metadata"])
+    verified = client.get("/api/audit/verify?scope_key=__global__")
+    assert verified.status_code == 200
+    assert verified.json()["valid"] is True
 
 
 def test_audit_events_are_admin_only_when_authentication_enabled(client, monkeypatch):
