@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 import pytest
 from app.optimizer import optimize_schedule
+from app.minimax_benchmark import optimize_schedule_minimax_benchmark
 
 def ev(identifier="EV-1", arrival=0, departure=3, energy=6, power=3, priority=1):
     return SimpleNamespace(id=identifier,arrival_slot=arrival,departure_slot=departure,
@@ -89,3 +90,34 @@ def test_load_sensitive_objective_prefers_lower_building_load_slot():
 
     assert result["ev_charge_kw"]["EV-SHIFT"] == pytest.approx([2, 0])
     assert result["coordinated_total_load_kw"] == pytest.approx([3, 2])
+
+
+
+def test_minimax_benchmark_preserves_energy_objective_and_site_capacity():
+    requests = [
+        ev(identifier="EV-A", arrival=0, departure=2, energy=2, power=2, priority=1),
+        ev(identifier="EV-B", arrival=1, departure=3, energy=1, power=1, priority=2),
+    ]
+    building = [1, 2, 1]
+    current = optimize_schedule(4, 60, building, requests)
+    minimax = optimize_schedule_minimax_benchmark(4, 60, building, requests)
+
+    assert minimax["status"] in ("OPTIMAL", "FEASIBLE")
+    assert minimax["total_energy_delivered_kwh"] == pytest.approx(
+        current["metrics"]["total_energy_delivered_kwh"]
+    )
+    assert minimax["total_energy_unmet_kwh"] == pytest.approx(
+        current["metrics"]["total_energy_unmet_kwh"]
+    )
+    assert minimax["coordinated_peak_kw"] <= max(
+        minimax["coordinated_total_load_kw"]
+    ) + 1e-9
+    assert max(minimax["coordinated_total_load_kw"]) <= 4.000001
+    for request in requests:
+        schedule = minimax["ev_charge_kw"][request.id]
+        assert all(
+            power == 0
+            for slot, power in enumerate(schedule)
+            if slot < request.arrival_slot or slot >= request.departure_slot
+        )
+        assert all(power <= request.max_power_kw + 1e-9 for power in schedule)
