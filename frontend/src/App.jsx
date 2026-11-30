@@ -25,6 +25,12 @@ function DashboardApp({ user, onLogout }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
 
+  useEffect(() => {
+    if (typeof window.umami?.track === "function") {
+      window.umami.track("dashboard_tab", { tab: active });
+    }
+  }, [active]);
+
   return (
     <main className="app-shell min-h-screen">
       <header className="app-header">
