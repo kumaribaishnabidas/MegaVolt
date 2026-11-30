@@ -26,6 +26,7 @@ jobs:
         working-directory: backend
     env:
       DATABASE_URL: postgresql+psycopg://megavolt:megavolt@localhost:5432/megavolt_test
+      PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
