@@ -13,8 +13,9 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
 from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent
-from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest,RescheduleRequest
+from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,EnergyScenarioRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
+from app.energy_scenario import calculate_energy_resource_scenario
 from app.analytics import summarize_load_profile
 from app.forecasting import forecast_load_profile
 from app.demo import DEMO_SCENARIO
@@ -871,3 +872,20 @@ def simulate(payload:SimulationRequest, request: Request, background_tasks: Back
     except ValueError as exc:
         db.rollback()
         raise HTTPException(422,str(exc)) from exc
+
+
+@app.post("/api/energy/scenario")
+def energy_resource_scenario(payload: EnergyScenarioRequest):
+    """Evaluate a software-only profile balance scenario; no equipment control."""
+    try:
+        result = calculate_energy_resource_scenario(
+            site_limit_kw=payload.site_limit_kw,
+            slot_minutes=payload.slot_minutes,
+            building_load_kw=payload.building_load_kw,
+            ev_load_kw=payload.ev_load_kw,
+            pv_generation_kw=payload.pv_generation_kw,
+            storage_net_kw=payload.storage_net_kw,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {**result, "data_provenance": payload.data_provenance}
