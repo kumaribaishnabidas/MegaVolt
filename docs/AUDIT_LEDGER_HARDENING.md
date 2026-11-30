@@ -40,3 +40,10 @@ Move event appends into domain transactions for rollback atomicity, broaden cove
 - The post-response middleware no longer emits duplicate entries for simulation persistence or history mutations.
 - A regression test covers successful simulation + deletion event linkage and verifies the ledger; another ensures a failed optimizer invocation does not append a completion event.
 - CI validation is required before this integration is considered verified. Retention pruning remains part of simulation persistence; individual automatic-pruning deletions are not separately represented as per-run deletion events.
+
+## Retention behavior and current audit boundary
+
+- Simulation-history age/count retention pruning runs as part of the transaction that saves a new simulation. This preserves the atomicity of the new simulation and its completion ledger entry with pruning.
+- Automatically pruned older runs are not individually represented by `simulation.history_deleted` events. That event currently represents an explicit API deletion only.
+- This is a known traceability gap: retention policy execution and aggregate pruning counts are not currently emitted as separate ledger events. Any future event design should remain bounded, avoid payload capture, and commit atomically with pruning.
+- The corrected simulation-audit regression test uses the persisted simulation response provenance; CI on the corrected commit has confirmed backend and frontend checks, while Docker integration was still running at the last check.
