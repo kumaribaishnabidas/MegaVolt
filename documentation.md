@@ -1515,21 +1515,20 @@ MegaVolt now supports opt-in error reporting for its existing React frontend and
 
 - The existing React entry point initializes `@sentry/react` only when `VITE_SENTRY_DSN` is non-empty.
 - A React error boundary provides a controlled fallback view for uncaught rendering errors and reports them when Sentry is configured.
-- The frontend environment is taken from Vite's build mode. Performance tracing is disabled in this first integration (`tracesSampleRate: 0`).
-- `sendDefaultPii` is disabled. Do not attach EV owner names, personal contact details, credentials, access tokens, meter identifiers that identify a person, or raw telemetry payloads to error events.
+- The frontend environment is taken from Vite's build mode. Performance tracing is disabled in this first integration (`tracesSampleRate: 0`). The browser SDK disables default PII collection.
+- Do not attach EV owner names, personal contact details, credentials, access tokens, meter identifiers that identify a person, or raw telemetry payloads to error events.
 
 ### 42.2 Backend
 
-- The backend installs `sentry-sdk[fastapi]` and initializes the SDK only when `SENTRY_DSN` is configured.
-- FastAPI integration is enabled by the SDK's supported automatic integration detection.
+- The backend installs `sentry-sdk` 3.x and initializes the SDK only when `SENTRY_DSN` is configured. FastAPI integration is enabled by the SDK's supported automatic integration detection.
 - `SENTRY_ENVIRONMENT` labels the deployment; it defaults to `development`.
-- Performance tracing is disabled and default personally identifiable information collection is disabled.
+- Performance tracing is disabled. The SDK's granular `data_collection` settings disable user identity, request-body and database-query collection, and restrict stack-frame variable collection. Review Sentry account-side scrubbing and retention before production use.
 
 ### 42.3 Configuration and deployment
 
 For local development, copy the example settings into the appropriate untracked environment file and add the DSNs from separate Sentry projects:
-- Backend: `SENTRY_DSN` and optionally `SENTRY_ENVIRONMENT`.
-- Frontend: `VITE_SENTRY_DSN`. This value is supplied as a Docker build argument and embedded in the static browser bundle at build time; rebuild the frontend image after changing it.
+- Backend: `SENTRY_DSN` and optionally `SENTRY_ENVIRONMENT`; copy `backend/.env.example` as a starting point.
+- Frontend: `VITE_SENTRY_DSN`; see `frontend/.env.example`. This value is supplied as a Docker build argument and embedded in the static browser bundle at build time; rebuild the frontend image after changing it.
 
 An empty DSN disables reporting. Never commit real environment files or private credentials. A browser DSN is necessarily visible to users in the shipped JavaScript and should be protected with Sentry's allowed-domain and quota controls; it is not an authentication secret. Use separate Sentry projects or clearly separated environments for frontend and backend, and configure data scrubbing/retention in the Sentry account before sending production traffic.
 
