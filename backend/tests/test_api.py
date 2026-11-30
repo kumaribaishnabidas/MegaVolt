@@ -325,3 +325,16 @@ def test_history_age_retention_removes_expired_runs(client, monkeypatch):
     records = client.get("/api/simulation/history?limit=100").json()
     assert [row["id"] for row in records] == [second["history_id"]]
     assert client.get(f"/api/simulation/history/{first['history_id']}").status_code == 404
+
+
+def test_simulation_provenance_is_returned_and_persisted(client):
+    scenario = client.get("/api/demo/scenario").json()
+    scenario["data_provenance"] = "synthetic_demo"
+    response = client.post("/api/simulation/run", json=scenario)
+    assert response.status_code == 200
+    run = response.json()
+    assert run["data_provenance"] == "synthetic_demo"
+    history = client.get("/api/simulation/history").json()
+    assert history[0]["data_provenance"] == "synthetic_demo"
+    detail = client.get(f"/api/simulation/history/{run['history_id']}").json()
+    assert detail["data_provenance"] == "synthetic_demo"
