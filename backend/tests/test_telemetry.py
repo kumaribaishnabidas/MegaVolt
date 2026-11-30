@@ -1,9 +1,11 @@
 import pytest
+from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.database import Base, engine, SessionLocal
 from app.models import TelemetryReading
+import main as main_module
 from app.schemas import TelemetryMessage
 from app.telemetry import persist_telemetry_message
 from app.migrations import run_schema_migrations
@@ -117,6 +119,9 @@ def test_telemetry_readings_api_returns_recent_rows_and_status(client):
     assert status.status_code == 200
     assert "enabled" in status.json()
     assert "connected" in status.json()
+    devices = client.get("/api/telemetry/devices")
+    assert devices.status_code == 200
+    assert devices.json() == []
 
 
 def test_telemetry_api_exposes_persisted_reading(client):
@@ -134,3 +139,31 @@ def test_telemetry_api_exposes_persisted_reading(client):
     assert response.json()[0]["power_kw"] == pytest.approx(9.25)
     assert response.json()[0]["boot_id"] == "api-test-session"
     assert response.json()[0]["sequence"] == 3
+    assert response.json()[0]["received_at"]
+    devices = client.get("/api/telemetry/devices")
+    assert devices.status_code == 200
+    assert len(devices.json()) == 1
+    assert devices.json()[0]["freshness"] == "fresh"
+    assert devices.json()[0]["device_id"] == "site-meter-api-test"
+
+
+def test_device_freshness_uses_server_receive_time_not_device_measurement_time(client, monkeypatch):
+    monkeypatch.setattr(main_module, "TELEMETRY_STALE_AFTER_SECONDS", 120)
+    with SessionLocal() as db:
+        persist_telemetry_message(db, {
+            "device_id": "fresh-meter", "device_type": "site_meter",
+            "measured_at": datetime.now(timezone.utc) - timedelta(days=2),
+            "power_kw": 4.2,
+        })
+        stale = persist_telemetry_message(db, {
+            "device_id": "stale-meter", "device_type": "site_meter",
+            "power_kw": 5.1,
+        })
+        stale.received_at = datetime.now(timezone.utc) - timedelta(seconds=180)
+        db.commit()
+
+    devices = {row["device_id"]: row for row in client.get("/api/telemetry/devices").json()}
+    assert devices["fresh-meter"]["freshness"] == "fresh"
+    assert devices["fresh-meter"]["age_seconds"] < 120
+    assert devices["stale-meter"]["freshness"] == "stale"
+    assert devices["stale-meter"]["age_seconds"] >= 120
