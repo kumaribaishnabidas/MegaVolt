@@ -267,7 +267,7 @@ def notification_history(limit: int = Query(default=100, ge=1, le=500), db: Sess
 
 
 @app.get("/api/audit/events")
-def audit_events(limit: int = Query(default=100, ge=1, le=500), request: Request = None, db: Session = Depends(get_db)):
+def audit_events(request: Request, limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_db)):
     """Return recent audit events; restricted to administrators when auth is enabled."""
     if auth_enabled():
         identity = getattr(request.state, "identity", None)
