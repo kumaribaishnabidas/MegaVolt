@@ -1,5 +1,7 @@
-from fastapi import Depends,FastAPI,HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db
@@ -11,6 +13,18 @@ from app.demo import DEMO_SCENARIO
 Base.metadata.create_all(bind=engine)
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    # Pydantic error objects can include NaN/Infinity in "input". Starlette's
+    # strict JSON encoder cannot serialize those values, which would turn a
+    # normal 422 validation response into a 500. Return only safe error fields.
+    safe_errors = [
+        {"loc": error["loc"], "msg": error["msg"], "type": error["type"]}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": safe_errors})
+
 @app.get("/health")
 def health(): return {"status":"ok","service":"MegaVolt API"}
 @app.get("/health/ready")
