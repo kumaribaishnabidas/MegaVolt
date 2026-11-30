@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api, setAuthToken } from "./services/api";
+import Login from "./components/Login";
 import Dashboard from "./pages/Dashboard";
 import EVManagement from "./pages/EVManagement";
 import LoadProfile from "./pages/LoadProfile";
@@ -19,7 +21,7 @@ const navigation = [
   { id: "telemetry", label: "Telemetry", icon: "⌁", hint: "MQTT readings" },
 ];
 
-export default function App() {
+function DashboardApp({ user, onLogout }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
 
