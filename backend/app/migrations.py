@@ -40,6 +40,9 @@ MIGRATIONS = (
 def run_schema_migrations(engine):
     """Apply each migration once; statements are additive and safe to retry."""
     with engine.begin() as connection:
+        # Serialize startup migrations across API replicas. The transaction-scoped
+        # PostgreSQL advisory lock is released automatically on commit/rollback.
+        connection.execute(text("SELECT pg_advisory_xact_lock(731204801)"))
         connection.execute(text(
             "CREATE TABLE IF NOT EXISTS schema_migrations ("
             "version INTEGER PRIMARY KEY, "
