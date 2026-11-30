@@ -2160,3 +2160,10 @@ No test is reported as passed unless it was actually executed. DB-dependent back
 - VITE_PROTOTYPE_VIDEO_CAPTIONS: optional WebVTT captions URL.
 - Rebuild/redeploy after changing Vite environment variables. The URL must be reachable by the deployed browser.
 - Prototype video production remains pending an actual screen recording reviewed against the implemented application.
+## 60. Public landing page milestone completion — 2026-12-01
+- Added a dedicated public Documentation/resources section linking to the master documentation, quick-start README and prototype video storyboard.
+- Expanded the landing navigation and responsive mobile menu with Documentation access.
+- Added Product, Resources, Project and Legal footer information architecture without inventing certifications, partnerships or deployment claims.
+- Kept the dashboard preview and demand graphic clearly framed as a software prototype/illustration; no measured load data or physical charger operation is claimed.
+- Added manual dispatch and explicit read-only permissions to the PostgreSQL backend and frontend GitHub Actions workflows. Frontend CI now uses `npm ci` against the committed lockfile.
+- Registration remains an access-request presentation only. A real registration system requires a persistent user model, Argon2/bcrypt password hashing, email verification, password reset, role assignment, rate limiting, audit events and administrator approval before account creation is enabled.
