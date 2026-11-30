@@ -222,3 +222,34 @@ def test_optimizer_allocation_summary_reports_unserved_ev():
     assert summary["energy_fulfillment_percent"] == pytest.approx(0)
     assert summary["unmet_energy_kwh"] == pytest.approx(2)
 
+
+
+def test_coordination_analysis_identifies_overlapping_capacity_bottleneck():
+    requests = [
+        ev(identifier="EV-A", arrival=0, departure=2, energy=2, power=2, priority=2),
+        ev(identifier="EV-B", arrival=0, departure=2, energy=2, power=2, priority=1),
+    ]
+    result = optimize_schedule(3, 60, [0, 0], requests)
+    analysis = result["coordination_analysis"]
+    assert [item["slot"] for item in analysis["bottleneck_slots"]] == [0, 1]
+    assert analysis["bottleneck_slots"][0]["available_headroom_kw"] == pytest.approx(3)
+    assert analysis["bottleneck_slots"][0]["concurrent_rated_power_kw"] == pytest.approx(4)
+    assert set(analysis["bottleneck_slots"][0]["ev_ids"]) == {"EV-A", "EV-B"}
+    assert analysis["ev_diagnostics"]["EV-A"]["reason_code"] == "shared_capacity_or_priority_tradeoff"
+    assert analysis["ev_diagnostics"]["EV-B"]["reason_code"] == "shared_capacity_or_priority_tradeoff"
+
+
+def test_coordination_analysis_distinguishes_short_charging_window():
+    request = ev(identifier="EV-SHORT", arrival=0, departure=1, energy=3, power=2)
+    result = optimize_schedule(10, 60, [0], [request])
+    diagnostic = result["coordination_analysis"]["ev_diagnostics"]["EV-SHORT"]
+    assert diagnostic["reason_code"] == "charger_power_or_window_insufficient"
+    assert diagnostic["charger_window_max_energy_kwh"] == pytest.approx(2)
+
+
+def test_coordination_analysis_reports_site_headroom_limit_without_competitors():
+    request = ev(identifier="EV-HEADROOM", arrival=0, departure=2, energy=3, power=2)
+    result = optimize_schedule(2, 60, [1.5, 1.5], [request])
+    diagnostic = result["coordination_analysis"]["ev_diagnostics"]["EV-HEADROOM"]
+    assert diagnostic["reason_code"] == "site_headroom_insufficient"
+    assert diagnostic["individual_site_headroom_max_energy_kwh"] == pytest.approx(1)
