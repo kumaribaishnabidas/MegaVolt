@@ -274,11 +274,11 @@ These summaries are descriptive statistics, not forecasts. No ML forecasting acc
 
 ### 6.1 Planned screens
 
-1. **Dashboard:** API/DB status, site limit, unmanaged peak, coordinated peak, peak reduction, energy completion and load chart.
-2. **EV Management:** List, add, and remove EV records.
-3. **Load Profile:** View and update building demand slots; show summary statistics.
-4. **Simulation:** Load the demo scenario or submit a scenario, run optimization, and compare unmanaged/coordinated curves.
-5. **Results:** Display per-EV charging schedule, unmet energy, overload periods, and aggregate metrics.
+1. **Dashboard:** API/DB readiness, site limit, registered EV count, saved building peak, calculated headroom/utilization, load chart, latest simulation metrics and quick navigation.
+2. **EV Management:** Create, edit and remove EV requests; search by vehicle name; filter by priority; view fleet energy totals and priority distribution.
+3. **Load Profile:** View and update building demand slots; configure slot duration and site scheduling ceiling; inspect Pandas/NumPy summary statistics and load curve.
+4. **Simulation:** Select synthetic demo or saved site data, refresh registered data, run the OR-Tools optimizer, compare unmanaged/coordinated curves and inspect solver status.
+5. **Results:** Display aggregate metrics and per-EV charging allocations; export slot-level building, unmanaged, coordinated and per-EV charging power as CSV.
 
 ### 6.2 Frontend engineering rules
 
@@ -1190,3 +1190,45 @@ python scripts/benchmark_objectives.py \\
 This full factorial design produces 1,296 paired trials (3 profiles × 3 availability modes × 3 priority modes × 4 fleet sizes × 4 site limits × 3 repeats), with both objective implementations evaluated on each paired scenario. The prior 432-trial availability experiment remains available by omitting `--priority-modes`, which defaults to `mixed`. Start with a small subset before scaling up because each trial invokes both optimization implementations and their solver stages may consume their configured time limits.
 
 For each group, report the number of OPTIMAL and FEASIBLE results, peak demand, peak reduction against the shared unmanaged baseline, delivered and unmet energy, and runtime. Compare completion and unmet energy alongside demand metrics: a lower peak is not a useful result if it is achieved by silently sacrificing requested energy. Do not interpret the synthetic high-priority-first ordering as a fairness policy. A real deployment would require transparent, stakeholder-approved priority rules, auditable access controls and review for discriminatory outcomes.
+
+
+## 34. Frontend usability and workflow improvements — 2026-11-30
+
+The React frontend received a focused usability and visual-design update without changing the approved technology stack or backend API contracts.
+
+### 34.1 Application shell and responsive navigation
+
+- Reworked the application header and navigation into a consistent MegaVolt shell with a prototype-status indicator, clearer section hierarchy and responsive navigation controls.
+- Added keyboard-visible focus styling, reduced-motion support and consistent panel, form and button treatments.
+- Preserved the four existing workflows: Overview, EV fleet, Load profile and Simulation.
+
+### 34.2 Dashboard capacity insights
+
+- Added a manual refresh action that reloads API readiness, site configuration, registered EVs and the saved building profile.
+- Added saved building peak, average demand, calculated remaining headroom and percentage utilization relative to the configured site scheduling ceiling.
+- Added a capacity utilization bar and a warning when the saved building demand alone exceeds the configured ceiling. EV scheduling cannot solve a building-only overload.
+- Added quick navigation to EV management, load profile editing and simulation.
+- Retained latest simulation metrics and load-curve comparison on the dashboard.
+
+The utilization calculation is a descriptive comparison of the saved building profile with the operator-configured scheduling ceiling. It is not transformer loading, a protection assessment, sanctioned-load verification or a real-time measurement.
+
+### 34.3 EV fleet usability
+
+- Added vehicle-name search and priority filters (all, high priority, standard priority).
+- The visible fleet is sorted by descending priority and then vehicle name.
+- Added summary cards for registered EV count, total requested energy and number of high-priority requests (weight at least 2.0).
+- Added an explicit priority column to the vehicle table. Priority weights remain user-entered scheduling inputs; the UI does not infer personal characteristics or decide real-world eligibility.
+
+### 34.4 Simulation result export
+
+- Added a browser-side CSV export after a successful simulation.
+- Each row represents one modelled time slot and includes slot index, time label, building demand, unmanaged aggregate demand, coordinated aggregate demand, configured site limit and one charging-power column per EV.
+- Exported values are the simulation response, not a historical record or telemetry archive. The file is generated locally in the browser and is not persisted to PostgreSQL.
+
+### 34.5 Scope and verification
+
+- No new frontend framework, chart library, backend endpoint, telemetry integration or charger-control capability was introduced.
+- The frontend still uses React, Tailwind CSS and Chart.js, with FastAPI as its API source.
+- The site limit remains an operator-configured scheduling ceiling. Dashboard capacity indicators do not establish a transformer rating or DISCOM-approved capacity.
+- Production browser interaction and visual acceptance should still be checked at desktop and mobile widths. A successful Vite build validates compilation, not every interactive browser state.
+- GitHub Actions frontend build and Docker integration must be checked for this milestone before describing the UI update as CI-verified.
