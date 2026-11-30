@@ -4,13 +4,15 @@
 MegaVolt coordinates EV charging under a configurable site import limit using the approved React + FastAPI + PostgreSQL + Google OR-Tools stack.
 
 ## Project documentation
-Read **[documentation.md](./documentation.md)** first. It is the single source of truth for:
+Read **[documentation.md](./documentation.md)** first. It remains the master document and source of truth for:
 - Project scope and electrical constraints
 - Approved technology stack and system architecture
 - Repository structure and database design
 - Backend API contract and optimization approach
 - Frontend plan and optional IoT scope
 - Installation, Docker setup, testing, current status, and next actions
+
+For topic-based documentation, use **[docs/DOCUMENTATION_INDEX.md](./docs/DOCUMENTATION_INDEX.md)**. Topic documents supplement the master document and should be reconciled if discrepancies arise.
 
 ## Quick start
 ```bash
