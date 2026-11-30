@@ -842,7 +842,20 @@ def simulate(payload:SimulationRequest, request: Request, background_tasks: Back
                 "ev_count": record.ev_count,
             },
         )
-        prune_simulation_history(db, HISTORY_RETENTION_DAYS, HISTORY_MAX_RECORDS)
+        pruned_count = prune_simulation_history(db, HISTORY_RETENTION_DAYS, HISTORY_MAX_RECORDS)
+        if pruned_count:
+            append_audit_event(
+                db,
+                event_type="simulation.history_pruned",
+                actor_principal=_audit_actor(request),
+                entity_type="simulation_history",
+                entity_id="retention",
+                metadata={
+                    "pruned_count": pruned_count,
+                    "retention_days": HISTORY_RETENTION_DAYS,
+                    "max_records": HISTORY_MAX_RECORDS,
+                },
+            )
         db.commit()
         db.refresh(record)
         return {**result, "history_id": record.id, "history_created_at": record.created_at.isoformat()}
