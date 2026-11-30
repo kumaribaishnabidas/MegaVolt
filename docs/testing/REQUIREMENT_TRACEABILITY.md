@@ -10,8 +10,8 @@
 | Receive-only telemetry | MQTT/API telemetry module | Telemetry tests and config review | Implemented in software; deployment unverified |
 | Anomaly review | Anomaly detection module and route | Tests | Implemented in software; input provenance dependent |
 | Audit ledger | Audit module/router and tests | Ledger regression tests | Incremental; limits documented |
-| PV/storage simulation | Not yet identified as a current code feature | Future tests | Planned |
-| Remote hardware monitoring/updates | Not implemented as a physical feature | Future safe simulation tests | Planned; physical controls excluded |
+| Energy resource profile accounting | `POST /api/energy/scenario` | `test_energy_scenario.py` | Initial implementation; not electrical simulation |
+| Remote monitoring software expansion | Existing receive-only telemetry plus roadmap | Future tests | Partial base; planned expansion |
 | AMI/network topology | Not implemented as validated network model | Future tests | Planned |
 
 Update this matrix only with source and test evidence. Planned rows must not be promoted to implemented without code review and validation.
