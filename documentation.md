@@ -2167,3 +2167,30 @@ No test is reported as passed unless it was actually executed. DB-dependent back
 - Kept the dashboard preview and demand graphic clearly framed as a software prototype/illustration; no measured load data or physical charger operation is claimed.
 - Added manual dispatch and explicit read-only permissions to the PostgreSQL backend and frontend GitHub Actions workflows. Frontend CI now uses `npm ci` against the committed lockfile.
 - Registration remains an access-request presentation only. A real registration system requires a persistent user model, Argon2/bcrypt password hashing, email verification, password reset, role assignment, rate limiting, audit events and administrator approval before account creation is enabled.
+
+
+## 61. Explainable telemetry anomaly review — 2026-12-01
+
+### 61.1 Design inspiration and scope
+- Adapted the deterministic, explainable anomaly-screening pattern used in the user's ChhatraLekha project to EV charging telemetry.
+- This is a domain-specific implementation, not a code or data merge. Student identifiers, academic rules, APAAR workflows, and ChhatraLekha's MongoDB/Android components are not part of MegaVolt.
+- Added `backend/app/anomaly_detection.py` as a pure rule engine and `GET /api/anomalies/telemetry` as a read-only API.
+- Added the React Anomaly review page and navigation entry.
+
+### 61.2 Current deterministic checks
+- `SITE_IMPORT_LIMIT_EXCEEDED`: latest received site-meter sample exceeds the configured site import limit.
+- `CHARGER_POWER_WHILE_IDLE_OR_FAULT`: latest charger sample reports more than 0.25 kW while its state is idle or fault.
+- `CHARGER_POWER_SPIKE`: latest charger power is above a robust recent baseline threshold (median plus the greater of three median absolute deviations or 1 kW); at least four prior charger samples are required.
+
+Each finding includes a rule identifier, severity, device and reading reference, observed/reference values, explanation, and suggested review action. Findings are calculated from the most recent telemetry sample window and are not persisted as confirmed incidents.
+
+### 61.3 Safety, provenance and limitations
+- The endpoint uses received telemetry and the configured site limit; it does not consume synthetic simulation values or silently feed findings into the optimizer.
+- The checks are screening signals, not fault diagnoses, calibrated meter validation, protection logic, or regulatory certification.
+- The feature is read-only. It does not send MQTT commands, control chargers, trip breakers, or modify schedules.
+- Power-spike detection is a simple robust baseline check, not a trained ML model. It can flag unusual but legitimate load changes and requires human review.
+- No automated finding dismissal/acknowledgement workflow or cryptographic hash-chain audit ledger is claimed by this milestone; existing administrative API audit events remain unchanged.
+
+### 61.4 Verification
+- Added unit tests for site-limit exceedance, idle/fault draw, normal idle readings, power-spike baseline requirements, and latest-sample evaluation.
+- CI results must be checked after the GitHub Actions workflows complete; do not treat a commit as proof that tests or deployment passed.
