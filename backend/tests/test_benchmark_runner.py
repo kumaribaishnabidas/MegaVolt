@@ -37,3 +37,16 @@ def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     assert float(row["minimax_runtime_seconds"]) >= 0
     assert float(row["production_peak_kw"]) >= 0
     assert float(row["minimax_peak_kw"]) >= 0
+
+    summary = output.with_name("objective-comparison-summary.csv")
+    with summary.open(newline="", encoding="utf-8") as summary_file:
+        summary_rows = list(csv.DictReader(summary_file))
+
+    assert len(summary_rows) == 1
+    summary_row = summary_rows[0]
+    assert summary_row["trial_count"] == "1"
+    assert summary_row["production_optimal_trials"] in ("0", "1")
+    assert summary_row["minimax_optimal_trials"] in ("0", "1")
+    assert float(summary_row["mean_production_peak_kw"]) >= 0
+    assert float(summary_row["mean_minimax_peak_kw"]) >= 0
+    assert float(summary_row["production_peak_stddev_kw"]) == 0
