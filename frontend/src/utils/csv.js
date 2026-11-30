@@ -3,7 +3,8 @@ export function parseCsv(text) {
   let row = [];
   let field = "";
   let quoted = false;
-  const source = String(text ?? "").replace(/^\\uFEFF/, "");
+  const input = String(text ?? "");
+  const source = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
 
   for (let index = 0; index < source.length; index += 1) {
     const character = source[index];
@@ -46,6 +47,8 @@ export function parseCsv(text) {
 }
 
 export function numericCell(row, key) {
-  const value = Number(row?.[key]);
+  const raw = row?.[key];
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+  const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }
