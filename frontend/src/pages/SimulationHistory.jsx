@@ -22,7 +22,7 @@ export default function SimulationHistory() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [analysis, setAnalysis] = useState(null);
-  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [analysisBusy, setAnalysisBusy] = useState(false);\n  const [rescheduleIds, setRescheduleIds] = useState([]);\n  const [reschedule, setReschedule] = useState(null);\n  const [rescheduleBusy, setRescheduleBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -45,7 +45,7 @@ export default function SimulationHistory() {
     try {
       setError("");
       const record = await api.get(`/api/simulation/history/${id}`);
-      setDetail(record);
+      setDetail(record);\n      setRescheduleIds([]);\n      setReschedule(null);
     } catch (err) {
       setError(err.message);
     }
@@ -133,6 +133,17 @@ export default function SimulationHistory() {
 
     {detail && <section className="panel p-5 md:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
+      {detail.result?.ev_charge_kw && <section className="rounded-xl border border-amber-300/20 bg-amber-300/[0.03] p-4 space-y-3">
+        <div><h4 className="font-semibold text-white">Intelligent charging rescheduling</h4><p className="mt-1 text-xs text-slate-400">Choose EVs to re-optimize. Every unselected EV keeps its original slot-by-slot allocation.</p></div>
+        <div className="grid gap-2 sm:grid-cols-2">{Object.keys(detail.result.ev_charge_kw).map((id) => <label key={id} className="flex items-center gap-2 rounded-lg border border-white/10 p-2 text-sm text-slate-200"><input type="checkbox" checked={rescheduleIds.includes(id)} onChange={(event) => setRescheduleIds((current) => event.target.checked ? [...current, id] : current.filter((value) => value !== id))} />{id}</label>)}</div>
+        <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={!rescheduleIds.length || rescheduleBusy} onClick={async () => { setRescheduleBusy(true); setError(""); setReschedule(null); try { const result = await api.post(`/api/simulation/history/${detail.id}/reschedule`, { ev_ids_to_reschedule: rescheduleIds }); setReschedule(result); } catch (err) { setError(err.message); } finally { setRescheduleBusy(false); } }}>{rescheduleBusy ? "Evaluating proposal…" : "Propose reschedule"}</button>
+        {reschedule?.run_id === detail.id && <div className="space-y-3 border-t border-white/10 pt-3">
+          <p className="text-sm text-emerald-200">Candidate evaluated · {reschedule.rescheduled_ev_ids.length} EV(s) re-optimized · {reschedule.frozen_ev_ids.length} EV(s) held fixed</p>
+          <div className="grid gap-2 sm:grid-cols-2"><MetricCard label="Candidate unmet energy" value={number(reschedule.candidate_metrics.total_energy_unmet_kwh)} unit="kWh" tone="amber" /><MetricCard label="Candidate coordinated peak" value={number(reschedule.candidate_metrics.coordinated_peak_kw)} unit="kW" tone="cyan" /></div>
+          <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="py-2 text-left">Metric</th><th className="py-2 text-right">Original</th><th className="py-2 text-right">Candidate</th><th className="py-2 text-right">Delta</th></tr></thead><tbody>{[["Energy delivered","total_energy_delivered_kwh","kWh"],["Energy unmet","total_energy_unmet_kwh","kWh"],["Coordinated peak","coordinated_peak_kw","kW"],["Peak reduction","peak_reduction_kw","kW"]].map(([label,key,unit]) => <tr key={key} className="border-t border-white/10"><td className="py-2">{label}</td><td className="text-right">{number(reschedule.original_metrics[key])} {unit}</td><td className="text-right">{number(reschedule.candidate_metrics[key])} {unit}</td><td className="text-right">{number(reschedule.metric_deltas[key])} {unit}</td></tr>)}</tbody></table></div>
+          <p className="text-xs text-slate-400">{reschedule.note}</p><p className="text-xs text-slate-500">Candidate schedule is preview-only and is not saved as a new simulation.</p>
+        </div>}
+      </section>}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4">
         <div><p className="text-sm font-semibold text-cyan-100">AI simulation analysis</p><p className="mt-1 text-xs text-slate-400">Interpret this saved run's actual metrics, load curves and unmet-energy trade-offs.</p></div>
         <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={analysisBusy} onClick={() => analyzeRun(detail.id)}>{analysisBusy ? "Analyzing…" : "✦ Analyze this run"}</button>
