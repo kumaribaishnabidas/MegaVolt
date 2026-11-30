@@ -77,6 +77,7 @@ class TelemetryMessage(BaseModel):
     voltage_v: float | None = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
     current_a: float | None = Field(default=None, ge=0, le=100000, allow_inf_nan=False)
     charger_state: Literal["idle", "connected", "charging", "complete", "fault", "unknown"] | None = None
+    boot_id: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)] | None = None
     sequence: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
