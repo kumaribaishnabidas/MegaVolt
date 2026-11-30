@@ -4,11 +4,15 @@ from scripts.benchmark_objectives import build_scenario, run_benchmarks
 
 
 def test_synthetic_benchmark_scenario_is_reproducible_and_valid():
-    building_a, evs_a = build_scenario(4, 8.0, 12345)
-    building_b, evs_b = build_scenario(4, 8.0, 12345)
+    building_a, evs_a = build_scenario(4, 8.0, 12345, "evening_peak")
+    building_b, evs_b = build_scenario(4, 8.0, 12345, "evening_peak")
 
     assert building_a == building_b
     assert len(evs_a) == len(evs_b) == 4
+    flat_building, _ = build_scenario(4, 8.0, 12345, "flat")
+    assert flat_building != building_a
+    assert max(flat_building) - min(flat_building) < max(building_a) - min(building_a)
+
     for first, second in zip(evs_a, evs_b):
         assert first.__dict__ == second.__dict__
         assert 0 <= first.arrival_slot < first.departure_slot <= len(building_a)
@@ -20,15 +24,16 @@ def test_synthetic_benchmark_scenario_is_reproducible_and_valid():
 def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     output = tmp_path / "objective-comparison.csv"
 
-    row_count = run_benchmarks((1,), (8.0,), 1, output)
+    row_count = run_benchmarks((1,), (8.0,), 1, output, ("evening_peak", "flat"))
 
-    assert row_count == 1
+    assert row_count == 2
     with output.open(newline="", encoding="utf-8") as csv_file:
         rows = list(csv.DictReader(csv_file))
 
-    assert len(rows) == 1
+    assert len(rows) == 2
     row = rows[0]
     assert row["data_class"] == "deterministic_synthetic"
+    assert row["scenario_profile"] in {"evening_peak", "flat"}
     assert row["fleet_size"] == "1"
     assert row["site_limit_kw"] == "8.0"
     assert row["production_status"] in {"OPTIMAL", "FEASIBLE"}
@@ -42,7 +47,7 @@ def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     with summary.open(newline="", encoding="utf-8") as summary_file:
         summary_rows = list(csv.DictReader(summary_file))
 
-    assert len(summary_rows) == 1
+    assert len(summary_rows) == 2
     summary_row = summary_rows[0]
     assert summary_row["trial_count"] == "1"
     assert summary_row["production_optimal_trials"] in ("0", "1")
