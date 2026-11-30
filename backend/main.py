@@ -88,7 +88,7 @@ async def enforce_api_roles(request: Request, call_next):
         identity = verify_token(token) if scheme.lower() == "bearer" and token else None
         if identity is None:
             return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
-        minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} or path in {"/api/assistant/chat"} or path.startswith("/api/assistant/simulation/") else "operator"
+        minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} or path == "/api/assistant/chat" or (request.method == "POST" and path.startswith("/api/assistant/simulation/")) else "operator"
         if not has_role(identity, minimum_role):
             return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
         request.state.identity = identity
