@@ -1059,3 +1059,27 @@ The benchmark is isolated and currently intended for controlled experiments, not
 - Report peak demand, energy delivered/unmet, solver status and runtime for both models on identical inputs.
 - Neither objective models transformer thermal loading, voltage, phase imbalance, feeder power flow or protection behaviour.
 - Synthetic benchmark results must remain labelled synthetic and must not be represented as measured Bhubaneswar site performance.
+
+
+### 33.4 Repeatable synthetic benchmark runner
+
+A standalone runner is available at `backend/scripts/benchmark_objectives.py`. From the `backend/` directory, execute:
+
+```bash
+python scripts/benchmark_objectives.py
+```
+
+The default experiment runs two deterministic trials for each combination of fleet sizes 2, 5 and 10 EVs and configured site scheduling limits of 6, 8 and 10 kW. It uses an eight-slot synthetic building-load shape and 30-minute slots. The generated file is `backend/benchmark-results/objective-comparison.csv` when run from the backend directory. The output directory is created automatically and the CSV is an experiment artifact; it is not committed as a purported measurement.
+
+Optional controls:
+
+```bash
+python scripts/benchmark_objectives.py --repeats 5 --fleet-sizes 2 5 10 20 --site-limits 6 8 10 12
+python scripts/benchmark_objectives.py --repeats 3 --output benchmark-results/custom-run.csv
+```
+
+Each trial constructs one deterministic synthetic scenario and passes the exact same building profile, EV requests, priorities, availability windows, slot duration and site limit to both objective implementations. The CSV records each solver's status, runtime, coordinated peak, peak reduction against the production model's common unmanaged baseline, delivered energy and unmet energy. It also records the minimax stage statuses and stage runtimes, plus the minimax-minus-production peak difference.
+
+Production runtime is measured as end-to-end wall-clock time around the production optimizer call. Minimax runtime fields are the benchmark module's two solver-stage wall-clock measurements; they are not directly identical timing scopes. Compare runtime cautiously and always report solver statuses. A FEASIBLE result does not prove objective optimality.
+
+The runner is an experiment utility only. It does not alter the production scheduler, API, frontend or database. No benchmark output or performance conclusion is asserted in this documentation until the runner has been executed, its CSV reviewed, and the experiment repeated sufficiently to characterize variability. All generated scenarios are synthetic and must not be described as measured Bhubaneswar or Odisha site data.
