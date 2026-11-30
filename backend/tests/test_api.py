@@ -56,10 +56,24 @@ def test_simulation_rejects_unsupported_slot_duration(client):
 
 
 def test_load_profile_rejects_non_finite_values(client):
-    response = client.post("/api/load-profile", json={"building_load_kw": [10, float("nan")]})
+    response = client.post(
+        "/api/load-profile",
+        content='{"building_load_kw":[10,NaN]}',
+        headers={"Content-Type": "application/json"},
+    )
     assert response.status_code == 422
 
-def test_site_configuration_rejects_non_positive_or_non_finite_values(client):
-    for value in (0, -1, float("nan"), float("inf")):
+def test_site_configuration_rejects_non_positive_values(client):
+    for value in (0, -1):
         response = client.put("/api/site-config", json={"site_limit_kw": value})
         assert response.status_code == 422
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_site_configuration_rejects_non_finite_values(client, value):
+    response = client.put(
+        "/api/site-config",
+        content='{"site_limit_kw":' + value + '}',
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
