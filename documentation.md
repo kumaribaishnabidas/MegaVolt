@@ -1292,3 +1292,29 @@ The export uses the browser's native print dialog and A4 landscape print styling
 The report labels the selected scenario as either a synthetic demonstration or user-managed saved scenario. It does not infer that user-supplied load values are measured telemetry. It explicitly states that the optimizer is not a charger controller or electrical protection system and that the production objective is not a global minimax peak objective.
 
 **Verification status:** implementation and documentation are committed. Browser print-dialog behaviour and the frontend build must be checked in the deployed/browser environment; a GitHub Actions run result is not yet available through the connector's push-run listing.
+
+
+## 37. Scenario comparison and site-limit sensitivity workbench — 2026-11-30
+
+A new **Scenario lab** frontend page performs a controlled sensitivity sweep over the configured site import scheduling ceiling.
+
+### 37.1 Experiment controls and execution
+
+- Choose the bundled synthetic demonstration inputs or the registered EV requests and saved building-load profile.
+- Set a centre site ceiling, a positive kW increment and an experiment size of 3, 5 or 7 points.
+- The page creates an ordered, symmetric sequence around the centre value, clamping the lowest candidate to a positive 0.1 kW minimum.
+- For every candidate, the page calls the existing `POST /api/simulation/run` endpoint with the same EV requests, building profile and slot resolution. Only `site_limit_kw` changes.
+- Runs are executed sequentially to avoid a burst of simultaneous CP-SAT solver jobs. Each successful run is automatically persisted by the existing history mechanism.
+- Partial results remain visible if a later run fails. Each row includes solver status and history ID so the record can be reopened in the History page.
+
+### 37.2 Research outputs
+
+The workbench provides a scenario matrix with unmanaged/coordinated peak demand, peak difference, delivered/unmet energy and completion rate. Separate Chart.js plots show coordinated peak versus configured ceiling and unmet energy versus configured ceiling. Energy and demand are kept on separate plots because they have different physical units.
+
+The sensitivity helper and Node regression suite cover ordered sweeps, 3/5/7-point experiment sizes, positive lower-bound clamping and invalid parameter rejection. The frontend CI workflow runs these tests before the Vite production build.
+
+### 37.3 Interpretation and limitations
+
+This is a one-factor-at-a-time sensitivity experiment for the **software scheduling ceiling**. It is not a transformer-rating sweep, electrical-network simulation, measured-load study or proof of peak-minimization. The production optimizer still minimizes priority-weighted unmet energy first and then a load-sensitive slot cost; it does not directly minimize global maximum demand. Compare solver statuses, unmet energy and completion alongside peak metrics. Do not infer that a lower configured ceiling is physically safe or achievable at a real site.
+
+The existing API currently labels persisted runs as `synthetic_scenario`, including runs supplied with user-managed saved inputs. The Scenario lab therefore identifies the selected input source in its interface and does not claim that the saved profile is measured. Formal provenance metadata remains a future database/API improvement.
