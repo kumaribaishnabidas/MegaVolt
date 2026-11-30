@@ -17,6 +17,7 @@ class SiteConfig(Base):
     __tablename__="site_config"
     id:Mapped[int]=mapped_column(Integer,primary_key=True)
     site_limit_kw:Mapped[float]=mapped_column(Float,nullable=False,default=100.0)
+    slot_minutes:Mapped[int]=mapped_column(Integer,nullable=False,default=60)
 class LoadPoint(Base):
     __tablename__="load_points"
     id:Mapped[int]=mapped_column(Integer,primary_key=True)
