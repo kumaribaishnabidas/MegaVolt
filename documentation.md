@@ -1069,7 +1069,7 @@ A standalone runner is available at `backend/scripts/benchmark_objectives.py`. F
 python scripts/benchmark_objectives.py
 ```
 
-The default experiment runs two deterministic trials for each combination of the default fleet sizes 2, 5 and 10 EVs, configured site scheduling limits of 6, 8 and 10 kW, and medium EV availability windows. It uses an eight-slot synthetic building-load shape and 30-minute slots. The generated file is `backend/benchmark-results/objective-comparison.csv` when run from the backend directory. The output directory is created automatically and the CSV is an experiment artifact; it is not committed as a purported measurement.
+The default experiment runs two deterministic trials for each combination of the default fleet sizes 2, 5 and 10 EVs, configured site scheduling limits of 6, 8 and 10 kW, medium EV availability windows and the default mixed-priority distribution. It uses an eight-slot synthetic building-load shape and 30-minute slots. The generated file is `backend/benchmark-results/objective-comparison.csv` when run from the backend directory. The output directory is created automatically and the CSV is an experiment artifact; it is not committed as a purported measurement.
 
 Optional controls:
 
@@ -1104,7 +1104,7 @@ The benchmark runner now supports three named deterministic synthetic building-l
 | `morning_peak` | Demand is highest in the early slots and declines before a modest recovery | Test whether the objective comparison changes when the building peak occurs earlier |
 | `flat` | Approximately constant demand across the horizon | Provide a low-variation reference case |
 
-The profiles are illustrative inputs, not measured apartment, campus, Bhubaneswar or Odisha demand curves. Small deterministic jitter is applied using the scenario seed. The selected profile and EV availability mode are included in every raw CSV row and are part of the summary grouping key, preventing results from different demand shapes or flexibility assumptions from being averaged together.
+The profiles are illustrative inputs, not measured apartment, campus, Bhubaneswar or Odisha demand curves. Small deterministic jitter is applied using the scenario seed. The selected profile, EV availability mode and priority mode are included in every raw CSV row and are part of the summary grouping key, preventing results from different demand shapes or flexibility assumptions from being averaged together.
 
 Run all three profile types with:
 
@@ -1152,6 +1152,41 @@ python scripts/benchmark_objectives.py \\
   --repeats 3
 ```
 
-This design yields 432 paired trials (3 profiles × 3 availability modes × 4 fleet sizes × 4 site limits × 3 repeats), with production and minimax objective runs for each paired input. Start with a smaller subset because each run invokes two optimizers and solver stages have time limits. The summary CSV groups by both profile and availability mode as well as fleet size and site limit. Interpret those groups separately; do not pool flexibility modes into one average.
+This design yields 432 paired trials (3 profiles × 3 availability modes × 4 fleet sizes × 4 site limits × 3 repeats), with production and minimax objective runs for each paired input. Start with a smaller subset because each run invokes two optimizers and solver stages have time limits. The summary CSV groups by profile, availability mode and priority mode as well as fleet size and site limit. Interpret those groups separately; do not pool flexibility modes into one average.
 
 The comparison should examine solver status, peak demand, peak reduction against the shared unmanaged baseline, delivered and unmet energy, and runtime. A shorter window can reduce the feasible charging opportunity, but no universal ranking between objectives is assumed. The production optimizer remains the production default; the minimax implementation remains benchmark-only. These synthetic trials do not demonstrate actual user behaviour or field performance.
+
+
+### 33.8 EV priority-distribution sensitivity experiments
+
+The runner now supports three priority patterns. These are controlled synthetic scenarios designed to expose the effect of the existing priority-weighted unmet-energy objective; they are not policy recommendations for deciding which real users deserve charging access.
+
+| Mode | Generated priority weights | Interpretation |
+|---|---|---|
+| `uniform` | Every EV receives weight 1.0 | No priority differentiation |
+| `mixed` | Each EV receives one of 1.0, 1.5 or 2.0 from the deterministic trial seed | Heterogeneous priority weights |
+| `high_first` | The first ceiling-third of EV records receives 2.0; remaining EVs receive 1.0 | A deliberately concentrated high-priority group |
+
+The first-third assignment is based on the generated EV record order, not on arrival time, identity, income, disability, medical need or any real-world protected characteristic. It is a synthetic stress case only. The mixed pattern preserves the default benchmark's previous random priority assignment. The production optimizer's priority-weighted unmet-energy objective and default API behaviour are unchanged.
+
+Run all priority patterns with:
+
+```bash
+python scripts/benchmark_objectives.py --priority-modes uniform mixed high_first
+```
+
+A combined experiment across building-load profiles, availability windows, priority patterns, fleet sizes, site limits and repeats can be run as follows:
+
+```bash
+python scripts/benchmark_objectives.py \\
+  --profiles evening_peak morning_peak flat \\
+  --availability-modes flexible medium narrow \\
+  --priority-modes uniform mixed high_first \\
+  --fleet-sizes 2 5 10 20 \\
+  --site-limits 6 8 10 12 \\
+  --repeats 3
+```
+
+This full factorial design produces 1,296 paired trials (3 profiles × 3 availability modes × 3 priority modes × 4 fleet sizes × 4 site limits × 3 repeats), with both objective implementations evaluated on each paired scenario. The prior 432-trial availability experiment remains available by omitting `--priority-modes`, which defaults to `mixed`. Start with a small subset before scaling up because each trial invokes both optimization implementations and their solver stages may consume their configured time limits.
+
+For each group, report the number of OPTIMAL and FEASIBLE results, peak demand, peak reduction against the shared unmanaged baseline, delivered and unmet energy, and runtime. Compare completion and unmet energy alongside demand metrics: a lower peak is not a useful result if it is achieved by silently sacrificing requested energy. Do not interpret the synthetic high-priority-first ordering as a fairness policy. A real deployment would require transparent, stakeholder-approved priority rules, auditable access controls and review for discriminatory outcomes.
