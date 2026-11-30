@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../services/api";
+import Notice from "../components/Notice";
+import MetricCard from "../components/MetricCard";
+
+const number = (value) => value === null || value === undefined ? "—" : Number(value).toFixed(2);
+
+export default function Telemetry() {
+  const [status, setStatus] = useState(null);
+  const [readings, setReadings] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const [connection, records] = await Promise.all([
+        api.get("/api/telemetry/status"),
+        api.get("/api/telemetry/readings?limit=100"),
+      ]);
+      setStatus(connection);
+      setReadings(records);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const latestPower = readings.find((reading) => reading.device_type === "site_meter" && reading.power_kw !== null);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">OPTIONAL MQTT INTEGRATION</p>
+          <h2 className="section-title">Telemetry monitor</h2>
+          <p className="muted mt-1">Inspect receive-only meter and charger messages stored in PostgreSQL.</p>
+        </div>
+        <button type="button" className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Refreshing…" : "↻ Refresh telemetry"}</button>
+      </div>
+      {error && <Notice type="error">{error}</Notice>}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="MQTT subscriber" value={status?.enabled ? "Enabled" : "Disabled"} detail="Configured by MQTT_ENABLED" tone={status?.enabled ? "cyan" : "amber"} />
+        <MetricCard label="Broker connection" value={status?.connected ? "Connected" : "Not connected"} detail={status?.broker_host ? `${status.broker_host}:${status.broker_port}` : "Broker not configured"} tone={status?.connected ? "green" : "amber"} />
+        <MetricCard label="Stored readings" value={readings.length} unit="records" detail="Latest 100 readings" />
+        <MetricCard label="Latest site-meter power" value={number(latestPower?.power_kw)} unit="kW" detail={latestPower ? latestPower.device_id : "No site-meter reading"} />
+      </div>
+
+      {status?.last_error && <Notice type="error">{status.last_error}</Notice>}
+      <section className="panel space-y-3 p-5 md:p-6">
+        <h3 className="font-semibold text-white">Connection configuration</h3>
+        <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs text-slate-500">Topic subscription</dt><dd className="mt-1 break-all text-slate-200">{status?.topic || "—"}</dd></div>
+          <div><dt className="text-xs text-slate-500">Last message received</dt><dd className="mt-1 text-slate-200">{status?.last_message_at ? new Date(status.last_message_at).toLocaleString() : "No message received"}</dd></div>
+        </dl>
+        {!status?.enabled && <Notice>MQTT is disabled by default. Configure the broker environment variables and set MQTT_ENABLED=true to start the subscriber. No live telemetry is available in the default software-only setup.</Notice>}
+      </section>
+
+      <section className="panel overflow-hidden">
+        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Recent telemetry readings</h3><p className="muted mt-1">Read-only observations received through the configured MQTT topic.</p></div>
+        {readings.length === 0 ? <div className="empty-state">No telemetry readings have been stored. This is expected while MQTT is disabled or no valid device messages have arrived.</div> : (
+          <div className="overflow-x-auto">
+            <table className="data-table w-full text-sm">
+              <thead><tr><th>Received / measured</th><th>Device</th><th>Type</th><th>Power (kW)</th><th>Energy (kWh)</th><th>Voltage (V)</th><th>Current (A)</th><th>Charger state</th><th>Sequence</th></tr></thead>
+              <tbody>{readings.map((reading) => <tr key={reading.id}>
+                <td>{new Date(reading.measured_at).toLocaleString()}</td><td>{reading.device_id}</td><td>{reading.device_type}</td>
+                <td>{number(reading.power_kw)}</td><td>{number(reading.energy_kwh)}</td><td>{number(reading.voltage_v)}</td><td>{number(reading.current_a)}</td><td>{reading.charger_state || "—"}</td><td>{reading.sequence ?? "—"}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <Notice>Telemetry records are observations only. They are not used to command chargers or protection devices and are not automatically fed into the optimizer. Meter calibration, sensor isolation, broker security and hardware interoperability have not been validated.</Notice>
+    </div>
+  );
+}
