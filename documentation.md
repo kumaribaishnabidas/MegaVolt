@@ -478,3 +478,21 @@ For future work, read this file first. Treat it as the authoritative project rec
 - No local Docker executable is available in the current execution environment; Docker Compose validation/build/runtime has not been performed here.
 - Full backend pytest and frontend npm build have not been executed in this session. Their GitHub Actions status must be inspected before claiming success.
 - Do not interpret committed tests or workflow configuration as evidence that the tests passed.
+
+
+## 15. CI failure investigation and correction — 2026-11-30
+
+### Observed GitHub Actions evidence
+- Backend workflow run for commit `eebf8c59d4d1abde6644e9a70ca72c6c2ff91dc1` failed during pytest collection, before executing test cases.
+- The recorded error was `ModuleNotFoundError: No module named 'app'` for `test_api.py`, `test_optimizer.py`, and the legacy `test_scheduler.py`.
+- The PostgreSQL service initialized and became ready; dependency installation completed successfully. The failure was Python module discovery, not a database connection or OR-Tools runtime failure.
+- Frontend production build workflow for the same commit completed successfully.
+
+### Corrective changes committed
+- Added `backend/pytest.ini` with `pythonpath = .` and `testpaths = tests`, so the backend package root is explicitly available during test collection.
+- Added `PYTHONPATH: .` to the backend GitHub Actions job environment as an explicit CI safeguard.
+
+### Verification still required
+- The corrective commit triggers a new backend CI run. Inspect its result and logs before marking backend tests as passing.
+- Frontend CI had a successful production build on the preceding commit; confirm the new run remains green.
+- No Docker Compose build or runtime test has yet been executed in this environment.
