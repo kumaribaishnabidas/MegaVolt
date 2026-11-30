@@ -78,3 +78,4 @@ def test_site_configuration_rejects_non_finite_values(client, value):
         headers={"Content-Type": "application/json"},
     )
     assert response.status_code == 422
+    assert "input" not in response.json()["detail"][0]
