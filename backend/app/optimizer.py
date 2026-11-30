@@ -6,7 +6,7 @@ floating-point feasibility errors inside the solver.
 from math import isfinite
 from ortools.sat.python import cp_model
 
-def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
+def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_schedule_kw=None):
     if slot_minutes not in (15, 20, 30, 60):
         raise ValueError("slot_minutes must be one of 15, 20, 30, or 60.")
     if not building_load_kw:
@@ -85,6 +85,21 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs):
             sum(power_w[ev.id, slot] * slot_minutes for slot in range(horizon))
             + unmet_watt_minutes[ev.id] == requested
         )
+
+    fixed_schedule_kw = fixed_schedule_kw or {}
+    unknown_fixed_ids = set(fixed_schedule_kw) - set(ids)
+    if unknown_fixed_ids:
+        raise ValueError("Fixed schedule contains unknown EV ids.")
+    for ev_id, fixed_slots in fixed_schedule_kw.items():
+        if not isinstance(fixed_slots, (list, tuple)) or len(fixed_slots) != horizon:
+            raise ValueError(f"Fixed schedule for {ev_id} must contain exactly {horizon} slots.")
+        for slot, value in enumerate(fixed_slots):
+            if not isinstance(value, (int, float)) or not isfinite(value) or value < 0:
+                raise ValueError(f"Fixed schedule for {ev_id} contains an invalid power value.")
+            watts = round(value * 1000)
+            if abs(value * 1000 - watts) > 1e-6:
+                raise ValueError(f"Fixed schedule for {ev_id} must use whole-watt values.")
+            model.add(power_w[ev_id, slot] == watts)
 
     for slot, building_kw in enumerate(building_load_kw):
         headroom_w = max(0, round((site_limit_kw - building_kw) * 1000))
