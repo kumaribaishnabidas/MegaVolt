@@ -70,7 +70,7 @@ app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http:/
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
     public_paths = {"/api/auth/config", "/api/auth/login"}
-    if not auth_enabled() or not path.startswith("/api/") or path in public_paths:
+    if request.method == "OPTIONS" or not auth_enabled() or not path.startswith("/api/") or path in public_paths:
         return await call_next(request)
     authorization = request.headers.get("authorization", "")
     scheme, _, token = authorization.partition(" ")
