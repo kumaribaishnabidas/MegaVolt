@@ -41,9 +41,9 @@ function DashboardApp({ user, onLogout }) {
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
   const paletteInputRef = useRef(null);
-  const filteredNavigation = useMemo(() => navigation.filter((item) =>
+  const filteredNavigation = useMemo(() => navigation.filter((item) => (item.id !== "audit" || !user || user.role === "admin")).filter((item) =>
     `${item.label} ${item.hint}`.toLowerCase().includes(paletteQuery.trim().toLowerCase())
-  ), [paletteQuery]);
+  ), [paletteQuery, user]);
 
   useEffect(() => {
     if (paletteOpen) paletteInputRef.current?.focus();
