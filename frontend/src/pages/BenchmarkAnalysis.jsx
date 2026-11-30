@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import DataTable from "../components/DataTable";
 import LoadChart from "../components/LoadChart";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
@@ -26,6 +27,12 @@ const rawColumns = [
 function groupLabel(row) {
   return `${row.scenario_profile} / ${row.availability_mode} / ${row.priority_mode} · ${row.fleet_size} EV · ${row.site_limit_kw} kW`;
 }
+
+const rawTableColumns = rawColumns.map(([key, header]) => ({
+  key,
+  header,
+  render: (row) => row[key] ?? "—",
+}));
 
 export default function BenchmarkAnalysis() {
   const [rawRows, setRawRows] = useState([]);
@@ -65,6 +72,11 @@ export default function BenchmarkAnalysis() {
     minimax: rawRows.filter((row) => row.minimax_status === "OPTIMAL").length,
   }), [rawRows]);
 
+  const rawDisplayRows = useMemo(
+    () => rawRows.slice(0, 100).map((row, index) => ({ ...row, __rowKey: `${row.seed ?? "row"}-${index}` })),
+    [rawRows],
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -101,14 +113,14 @@ export default function BenchmarkAnalysis() {
         </div>
         <section className="panel overflow-hidden">
           <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Raw trial data</h3><p className="muted mt-1">Showing up to 100 rows; retain the CSV as the complete experiment record.</p></div>
-          <div className="overflow-x-auto">
-            <table className="data-table w-full text-xs">
-              <thead><tr>{rawColumns.map(([key, label]) => <th key={key}>{label}</th>)}</tr></thead>
-              <tbody>{rawRows.slice(0, 100).map((row, index) => <tr key={row.seed || index}>
-                {rawColumns.map(([key]) => <td key={key}>{row[key] ?? "—"}</td>)}
-              </tr>)}</tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={rawTableColumns}
+            rows={rawDisplayRows}
+            rowKey="__rowKey"
+            caption="Raw paired benchmark trials"
+            primaryKey="scenario_profile"
+            emptyState="No raw benchmark rows loaded."
+          />
         </section>
       </>}
 

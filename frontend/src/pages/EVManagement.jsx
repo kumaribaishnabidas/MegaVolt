@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../services/api";
 import Notice from "../components/Notice";
 import MetricCard from "../components/MetricCard";
+import DataTable from "../components/DataTable";
 
 const emptyForm = {
   name: "", battery_capacity_kwh: "60", max_power_kw: "7.2",
@@ -14,18 +15,29 @@ export default function EVManagement() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
+  const [selectedIds, setSelectedIds] = useState([]);
 
   async function refresh() {
     setLoading(true);
-    try { setEvs(await api.get("/api/evs")); setError(""); }
-    catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    try {
+      const records = await api.get("/api/evs");
+      setEvs(records);
+      setSelectedIds((current) => current.filter((id) => records.some((ev) => String(ev.id) === id)));
+      setLoadError("");
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { refresh(); }, []);
+  useEffect(() => { setSelectedIds([]); }, [search, priorityFilter]);
 
   const filteredEvs = useMemo(() => evs
     .filter((ev) => ev.name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -34,6 +46,11 @@ export default function EVManagement() {
   [evs, search, priorityFilter]);
   const totalRequested = evs.reduce((sum, ev) => sum + Number(ev.required_energy_kwh || 0), 0);
   const highPriorityCount = evs.filter((ev) => Number(ev.priority) >= 2).length;
+
+  function resetEditor() {
+    setEditingId(null);
+    setForm(emptyForm);
+  }
 
   async function submit(event) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");
@@ -54,7 +71,8 @@ export default function EVManagement() {
         await api.put(`/api/evs/${editingId}`, payload);
         setMessage("EV charging request updated successfully.");
       }
-      setForm(emptyForm); setEditingId(null); await refresh();
+      resetEditor();
+      await refresh();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -76,24 +94,79 @@ export default function EVManagement() {
   }
 
   function cancelEdit() {
-    setEditingId(null);
-    setForm(emptyForm);
+    resetEditor();
     setMessage("");
     setError("");
   }
+
   async function remove(id) {
     if (!window.confirm("Remove this EV from the registered list?")) return;
     setError(""); setMessage("");
     try {
       await api.delete(`/api/evs/${id}`);
-      if (editingId === id) {
-        setEditingId(null);
-        setForm(emptyForm);
-      }
+      if (editingId === id) resetEditor();
       setMessage("EV removed.");
       await refresh();
     } catch (err) { setError(err.message); }
   }
+
+  async function removeSelected() {
+    const ids = selectedIds.map(Number).filter((id) => Number.isFinite(id));
+    if (!ids.length || deleting) return;
+    if (!window.confirm(`Delete ${ids.length} selected EV request${ids.length === 1 ? "" : "s"}?\n\nThis permanently removes the selected records from PostgreSQL and cannot be undone.`)) return;
+    setDeleting(true);
+    setError("");
+    setMessage("");
+    try {
+      const results = await Promise.allSettled(ids.map((id) => api.delete(`/api/evs/${id}`)));
+      const failedIds = ids.filter((_, index) => results[index].status === "rejected");
+      if (editingId !== null && ids.includes(editingId) && !failedIds.includes(editingId)) resetEditor();
+      setSelectedIds(failedIds.map(String));
+      await refresh();
+      if (failedIds.length) {
+        setError(`${ids.length - failedIds.length} of ${ids.length} EV requests were deleted. ${failedIds.length} could not be deleted (IDs: ${failedIds.join(", ")}). The table was refreshed; review the remaining records and retry.`);
+      } else {
+        setMessage(`${ids.length} EV request${ids.length === 1 ? "" : "s"} deleted.`);
+      }
+    } catch (err) {
+      setError(err.message || "Bulk deletion failed. Review the table and retry.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const columns = [
+    {
+      key: "name",
+      header: "EV",
+      render: (ev) => <span className="font-medium text-white">{ev.name}</span>,
+    },
+    { key: "battery_capacity_kwh", header: "Battery", render: (ev) => `${ev.battery_capacity_kwh} kWh` },
+    { key: "max_power_kw", header: "Max power", render: (ev) => `${ev.max_power_kw} kW` },
+    { key: "required_energy_kwh", header: "Energy request", render: (ev) => `${ev.required_energy_kwh} kWh` },
+    { key: "availability", header: "Availability", render: (ev) => `${ev.arrival_slot}–${ev.departure_slot}` },
+    {
+      key: "priority",
+      header: "Priority",
+      render: (ev) => (
+        <span className={"rounded-lg px-2 py-1 text-xs font-bold " + (Number(ev.priority) >= 2 ? "bg-amber-400/10 text-amber-200" : "bg-slate-700/60 text-slate-300")}>
+          {Number(ev.priority).toFixed(1)}×
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right",
+      className: "whitespace-nowrap",
+      render: (ev) => (
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={() => edit(ev)} className="text-cyan-300 hover:text-cyan-200" aria-label={`Edit ${ev.name}`}>Edit</button>
+          <button type="button" onClick={() => remove(ev.id)} className="text-rose-300 hover:text-rose-200" aria-label={`Remove ${ev.name}`}>Remove</button>
+        </div>
+      ),
+    },
+  ];
 
   return <div className="space-y-6">
     <div><p className="eyebrow">FLEET</p><h2 className="section-title">EV management</h2><p className="muted">Register vehicles and maintain their charger capability details.</p></div>
@@ -128,8 +201,34 @@ export default function EVManagement() {
           </select>
         </div>
       </div>
-      {loading ? <div className="empty-state">Loading EV records…</div> : evs.length === 0 ? <div className="empty-state">No EVs registered. Add a vehicle using the form above.</div> : filteredEvs.length === 0 ? <div className="empty-state">No vehicles match the current search or priority filter.</div> :
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Battery</th><th className="px-5 py-3">Max power</th><th className="px-5 py-3">Energy request</th><th className="px-5 py-3">Availability</th><th className="px-5 py-3">Priority</th><th className="px-5 py-3 text-right">Actions</th></tr></thead><tbody>{filteredEvs.map((ev) => <tr key={ev.id} className="table-row-hover border-t border-white/[0.07]"><td className="px-5 py-4 font-medium text-white">{ev.name}</td><td className="px-5 py-4 text-slate-300">{ev.battery_capacity_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.max_power_kw} kW</td><td className="px-5 py-4 text-slate-300">{ev.required_energy_kwh} kWh</td><td className="px-5 py-4 text-slate-300">{ev.arrival_slot}–{ev.departure_slot}</td><td className="px-5 py-4"><span className={"rounded-lg px-2 py-1 text-xs font-bold " + (Number(ev.priority) >= 2 ? "bg-amber-400/10 text-amber-200" : "bg-slate-700/60 text-slate-300")}>{Number(ev.priority).toFixed(1)}×</span></td><td className="px-5 py-4 text-right"><div className="flex justify-end gap-3"><button onClick={() => edit(ev)} className="text-cyan-300 hover:text-cyan-200">Edit</button><button onClick={() => remove(ev.id)} className="text-rose-300 hover:text-rose-200">Remove</button></div></td></tr>)}</tbody></table></div>}
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-300/15 bg-cyan-300/[0.04] px-5 py-3">
+          <p className="text-sm text-cyan-100"><strong>{selectedIds.length}</strong> selected for bulk actions</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => setSelectedIds([])} disabled={deleting}>Clear selection</button>
+            <button type="button" className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs font-bold text-rose-200 hover:bg-rose-400/20 disabled:cursor-not-allowed disabled:opacity-50" onClick={removeSelected} disabled={deleting}>
+              {deleting ? "Deleting…" : `Delete selected (${selectedIds.length})`}
+            </button>
+          </div>
+        </div>
+      )}
+      <DataTable
+        columns={columns}
+        rows={filteredEvs}
+        rowKey="id"
+        caption="Registered EV charging requests"
+        loading={loading}
+        error={loadError}
+        onRetry={refresh}
+        selectable
+        selectedKeys={selectedIds}
+        onSelectionChange={setSelectedIds}
+        selectionLabel="EV"
+        primaryKey="name"
+        emptyState={evs.length === 0
+          ? "No EVs registered. Add a vehicle using the form above."
+          : "No vehicles match the current search or priority filter."}
+      />
     </section>
   </div>;
 }
