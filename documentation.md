@@ -1037,17 +1037,25 @@ subject to, for every slot (t):
 
 This makes the second-stage objective a true minimax objective over the modelled site-load slots. It is distinct from the production optimizer's load-sensitive linear slot cost.
 
-### 33.2 Comparison protocol
+### 33.2 Multi-scenario comparison protocol
 
-The benchmark test runs both objective variants with the same EV requests, building-load profile, site limit and slot duration. It checks that the minimax variant preserves the same delivered/unmet energy result for the tested scenario, respects the site limit and respects each EV's availability and charger rating.
+The regression suite compares both objective variants on identical inputs and now includes the following controlled cases:
 
-The benchmark is isolated and currently intended for controlled experiments, not end-user scheduling. It has an independent eight-second limit per solver stage; therefore a FEASIBLE result must not be presented as a proof of optimality. Compare both solver statuses and runtimes when building a larger benchmark suite.
+| Scenario | Building-load profile (kW) | Site limit (kW) | Fleet characteristic |
+|---|---|---:|---|
+| Evening-load peak | [1, 4, 1] | 6 | One EV with a flexible three-slot window |
+| Mixed fleet | [2, 3, 1, 2] | 5 | Two EVs with different charger ratings and overlapping availability |
+| Restricted windows | [1, 2, 1] | 3 | Two EVs with constrained, partially overlapping windows |
+
+For each scenario, tests require the minimax solver to prove OPTIMALity, preserve the same total delivered and unmet energy as the production objective, produce a peak no higher than the production schedule, and respect the configured site limit. The earlier benchmark regression also checks per-EV availability and charger ratings.
+
+The benchmark is isolated and currently intended for controlled experiments, not end-user scheduling. It has an independent eight-second limit per solver stage; therefore a FEASIBLE result must not be presented as a proof of optimality. The test suite currently checks objective outcomes, not wall-clock performance distributions. Runtime recording and a broader scenario generator are still required for a defensible performance study.
 
 ### 33.3 Interpretation and limitations
 
 - The production optimizer remains the default. No API contract or UI behaviour has changed.
-- A single unit test is a regression check, not evidence that minimax always improves peak demand.
-- Future evaluation should use a documented scenario set covering different building-load shapes, EV fleet sizes, site limits, priorities and availability windows.
+- These are small deterministic synthetic regression scenarios, not a statistically representative benchmark or evidence of real-site savings.
+- Future evaluation should vary building-load shapes, EV fleet sizes, site limits, priorities, availability windows and slot durations.
 - Report peak demand, energy delivered/unmet, solver status and runtime for both models on identical inputs.
 - Neither objective models transformer thermal loading, voltage, phase imbalance, feeder power flow or protection behaviour.
 - Synthetic benchmark results must remain labelled synthetic and must not be represented as measured Bhubaneswar site performance.
