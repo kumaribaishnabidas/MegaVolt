@@ -1375,6 +1375,7 @@ Startup schema changes are now recorded in a PostgreSQL `schema_migrations` tabl
 2. `simulation_run_data_provenance` — adds a non-null provenance field to simulation records, defaulting existing rows to `unspecified`.
 3. `simulation_history_ordering_index` — adds a composite descending index for newest-first history retrieval.
 4. `telemetry_reading_device_time_index` — adds a composite device/timestamp index for telemetry lookup.
+5. `telemetry_boot_session_deduplication` — adds an optional device boot identifier and a partial unique index on device, boot session and sequence for idempotent MQTT ingestion.
 
 The application first creates missing tables from SQLAlchemy metadata, then applies tracked migrations. This preserves the existing PostgreSQL database and avoids destructive table recreation. Migrations are additive; take a database backup before deployment and validate the migration path against a copy of any production database.
 
@@ -1413,6 +1414,7 @@ The optional telemetry path is now implemented as a receive-only service in `bac
 - Optional broker configuration includes host, port, topic, client ID, username/password and TLS certificate validation.
 - Incoming UTF-8 JSON messages are validated with the Pydantic `TelemetryMessage` schema before persistence.
 - Valid readings are stored in PostgreSQL `telemetry_readings`, including device identity/type, receive or supplied timestamp, optional power/energy/voltage/current, optional charger state, sequence and original validated payload.
+- New publishers can include a `boot_id`; the combination of device ID, boot ID and sequence is idempotent under MQTT QoS 1 redelivery. A new boot ID allows a device's sequence counter to restart after reboot. Legacy publishers without a boot ID remain accepted but cannot receive durable sequence-based deduplication.
 - Invalid payloads are rejected and logged; they are not stored.
 - `GET /api/telemetry/status` reports whether MQTT is enabled/connected, the configured broker/topic and last message/error metadata.
 - `GET /api/telemetry/readings?limit=100` returns recent stored readings (limit 1–1000).
@@ -1426,6 +1428,7 @@ Example site-meter message:
 {
   "device_id": "site-meter-01",
   "device_type": "site_meter",
+  "boot_id": "device-session-id",
   "power_kw": 18.4,
   "sequence": 12
 }
@@ -1435,16 +1438,20 @@ Supported device types are `site_meter` and `charger`. At least one measurement 
 
 ### 40.3 ESP32 reference firmware
 
-`firmware/esp32_site_meter_example.ino` is a starter publisher using the ESP32 Arduino Wi-Fi core, PubSubClient and ArduinoJson. It publishes a site-meter power field and monotonically increasing sequence number to the matching topic.
+`firmware/esp32_site_meter_example.ino` is a starter publisher using the ESP32 Arduino Wi-Fi core, PubSubClient and ArduinoJson. It publishes a site-meter power field, a per-boot identifier derived from the chip identity plus a boot nonce, and a monotonically increasing sequence number scoped to that boot session. This supports durable duplicate suppression without confusing a post-reboot sequence reset with an earlier session.
 
 The sensor adapter `readCalibratedPowerKw()` intentionally returns `NAN` until a real, isolated and calibrated meter interface is supplied. Therefore the sample does not fabricate readings or publish synthetic values by default. The sketch is reference firmware, not a tested hardware integration. Broker TLS, certificate provisioning, secure device credentials, watchdog behaviour, enclosure/electrical isolation and sensor calibration must be completed before deployment on a real network.
 
 ### 40.4 Database and engineering limitations
 
-Migration version 4 adds the telemetry device/time index. The telemetry database table is created from SQLAlchemy metadata and is available even when MQTT is disabled. The default Compose and `.env.example` configuration keeps MQTT disabled.
+Migration version 4 adds the telemetry device/time index; version 5 adds the nullable boot-session field and partial unique deduplication index. The telemetry database table is created from SQLAlchemy metadata and is available even when MQTT is disabled. The default Compose and `.env.example` configuration keeps MQTT disabled.
 
 Telemetry records are observational inputs only. They are not automatically fed into the production optimizer, and the current code does not establish metering accuracy, charger interoperability, real-time performance, physical control, transformer protection or electrical safety certification. No hardware validation or live telemetry test is claimed. The site import ceiling remains a software scheduling parameter, not a transformer rating or sanctioned load.
 
+
+### 40.4.1 QoS 1 duplicate handling
+
+When a message contains both `boot_id` and `sequence`, the ingestion service returns the previously stored row for a repeated `(device_id, boot_id, sequence)` key. A PostgreSQL partial unique index enforces this invariant under concurrent delivery; the application also handles the uniqueness race by rolling back and retrieving the committed row. The first accepted payload remains authoritative if a duplicate arrives with altered measurement fields. Messages without either identifier remain backward-compatible and are stored as received, without a durable deduplication guarantee.
 
 ### 40.5 Frontend telemetry monitor
 
