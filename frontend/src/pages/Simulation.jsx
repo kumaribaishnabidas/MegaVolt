@@ -3,6 +3,7 @@ import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
 import LoadChart from "../components/LoadChart";
 import Notice from "../components/Notice";
+import ChargingTimeline from "../components/ChargingTimeline";
 
 function formatSlotLabel(index, slotMinutes = 60) {
   const totalMinutes = index * slotMinutes;
@@ -187,6 +188,7 @@ export default function Simulation({ onResult }) {
           { label: "Site limit", data: labels.map(() => result.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
         ]} title="" />
       </section>
+      <ChargingTimeline result={result} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Energy requested" value={metrics.total_energy_requested_kwh.toFixed(1)} unit="kWh" />
         <MetricCard label="Energy delivered" value={metrics.total_energy_delivered_kwh.toFixed(1)} unit="kWh" tone="green" />
