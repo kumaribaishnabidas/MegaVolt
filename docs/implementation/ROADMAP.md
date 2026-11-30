@@ -1,21 +1,19 @@
 # MegaVolt Engineering Roadmap
 
-## Track A — Documentation completion
-- API contracts generated/checked against OpenAPI.
-- Database ERD and data dictionary reconciliation.
-- Optimizer model, constraints and reproducible benchmark protocol.
-- Traceability matrix and release checklist.
-- Documentation index and automated integrity check.
+## Documentation
+- Reconcile API inventory against OpenAPI.
+- Reconcile database ERD and data dictionary.
+- Keep optimizer benchmarks reproducible.
+- Maintain traceability, release checklist and index checker.
 
-## Track B — Software models inspired by supplied diagrams
-1. **Energy resource profile accounting — initial implementation complete:** software-only endpoint for building/EV/PV/signed-storage profiles and basic metrics; state-of-charge and electrical dynamics not modeled.
-2. **Remote monitoring software — planned:** device inventory simulation, telemetry freshness, status and non-executable configuration history; existing telemetry remains receive-only.
-3. **Conceptual network topology/AMI aggregation — planned:** topology visualization and synthetic meter aggregation, without electrical power-flow or protection calculations.
-4. Scenario UI, profile generation and provenance-aware comparisons remain planned.
-5. Add tests, documentation and explicit limitations at each milestone.
+## Software tracks inspired by the diagrams
+1. **Energy-resource profile balance — initial implementation:** request-driven building/EV/PV/signed-storage profile accounting. No state-of-charge or electrical dynamics.
+2. **Remote monitoring summary — initial implementation:** request-driven timestamp freshness summary for sample observations. Existing telemetry remains optional and receive-only; UI integration and persistent registry are planned.
+3. **Conceptual topology validation — initial implementation:** parent-reference and cycle validation for a hierarchy. Visualization and synthetic aggregation are planned.
+4. Add dashboard integrations, sample-data generators, provenance-aware scenario comparison and tests as separate milestones.
 
-## Track C — Real-world hardware integration
-This is not a current project capability. Any physical meter, charger, controller, PLC, inverter, battery, distribution network, remote configuration or firmware integration requires specialist review, safe hardware interfaces, authorization, validation, and a separate project scope. This software is not to be used as electrical protection or operational control.
+## Physical hardware boundary
+Physical charger/meter/controller/PLC/inverter/battery/network commissioning, control, firmware operations, electrical protection and real-time control are not capabilities of this software. Any separate real-world work requires qualified review and an independently defined scope.
 
 ## Status
-Track B is incremental; only the profile-balance API calculator in item 1 is implemented at this point. Tracks 2–4 are planned. Do not imply all supplied reference-diagram features have been implemented in software or physically integrated.
+Tracks 1–3 have initial software-only API/helper implementations, not full UI products or validated electrical models. Continue with UI integration and comprehensive test/contract verification.
