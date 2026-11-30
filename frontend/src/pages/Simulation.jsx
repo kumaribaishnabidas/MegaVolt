@@ -4,6 +4,7 @@ import MetricCard from "../components/MetricCard";
 import LoadChart from "../components/LoadChart";
 import Notice from "../components/Notice";
 import ChargingTimeline from "../components/ChargingTimeline";
+import SimulationReport from "../components/SimulationReport";
 
 function formatSlotLabel(index, slotMinutes = 60) {
   const totalMinutes = index * slotMinutes;
@@ -180,7 +181,7 @@ export default function Simulation({ onResult }) {
             <p className="muted mt-1">Solver: {result.solver} · Status: {result.status}</p>
             <p className="mt-1 text-xs text-slate-500">The chart compares the unmanaged baseline with the returned coordinated schedule.</p>
           </div>
-          <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => downloadScheduleCsv(result)}>↓ Export schedule CSV</button>
+          <div className="flex flex-wrap gap-2"><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => downloadScheduleCsv(result)}>↓ Export schedule CSV</button><SimulationReport result={result} scenarioLabel={source === "site" ? "User-managed saved scenario" : "Synthetic demonstration scenario"} /></div>
         </div>
         <LoadChart labels={labels} series={[
           { label: "Unmanaged", data: result.uncontrolled_total_load_kw, color: "#fb7185" },
