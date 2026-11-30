@@ -42,6 +42,7 @@ export default function App() {
             <button
               key={item.id}
               type="button"
+              aria-label={item.label}
               aria-current={active === item.id ? "page" : undefined}
               onClick={() => setActive(item.id)}
               className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}
