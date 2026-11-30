@@ -1,53 +1,60 @@
 # MegaVolt
 **TX-ELE-03 · EV Charging Load Coordination System for Residential Apartments and IT Park Campuses**
 
-MegaVolt is a backend-first prototype for coordinating EV charging under a configurable site import limit. It compares unmanaged charging with scheduled charging and reports peak-load and energy-delivery metrics.
+MegaVolt coordinates EV charging under a configurable site import limit. It compares unmanaged charging with an optimization-based schedule and reports peak-load, overload, and energy-delivery metrics.
 
-## Backend
-- Flask REST API and SQLAlchemy persistence
-- EV registry, site-capacity configuration, and building-load profile endpoints
-- Deterministic priority-weighted charging allocation
-- 24-hour synthetic evening-peak scenario and automated scheduler/API tests
+## Approved technology stack
+- **Frontend:** React.js + Tailwind CSS
+- **Backend:** Python + FastAPI
+- **Database:** PostgreSQL
+- **Optimization:** Google OR-Tools (CP-SAT)
+- **IoT:** MQTT + ESP32 (optional integration)
+- **Data Science:** Pandas + NumPy
+- **Visualization:** Chart.js
+- **Deployment:** Docker + Docker Compose
 
-## Electrical constraints
-For every time slot, the scheduler enforces:
-`building_load_kw + sum(ev_charge_kw) <= site_limit_kw`
-and each EV's charging power is bounded by its charger rating and its remaining requested energy. Arrival and departure windows are respected. Infeasible energy requests are returned as unmet energy.
+No alternate framework, database, optimizer, frontend, or visualization stack is part of the project baseline.
 
-This is a scheduling prototype, not a certified protection system. It does not operate relays or replace feeder/transformer protection. Configure limits from verified electrical ratings before using real data.
+## Run the complete application
+Install Docker Desktop / Docker Engine, then run from the repository root:
+```bash
+docker compose up --build
+```
+- React dashboard: http://localhost:5173
+- FastAPI: http://localhost:8000
+- Interactive API documentation: http://localhost:8000/docs
+- PostgreSQL: localhost:5432
 
-## Quick start
+## Run services locally
+Backend:
 ```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python run.py
+uvicorn main:app --reload
 ```
-The API runs at http://127.0.0.1:5000. SQLite is the default for local development. Set `DATABASE_URL` to a MySQL SQLAlchemy connection URL for deployment.
+Frontend:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Set `DATABASE_URL` to a PostgreSQL connection string. The application does not fall back to SQLite.
 
-## Endpoints
+## API
 - `GET /health`
-- `GET /api/evs`, `POST /api/evs`, `DELETE /api/evs/<id>`
+- `GET /api/evs`, `POST /api/evs`, `DELETE /api/evs/{id}`
 - `GET /api/site-config`, `PUT /api/site-config`
 - `GET /api/load-profile`, `POST /api/load-profile`
 - `POST /api/schedule/optimize`
 - `POST /api/simulation/run`
 
-## Run the synthetic 24-hour scenario
+## Electrical model and limitations
+For each time slot:
+`building_load_kw + sum(ev_charge_kw) <= site_limit_kw`
+and EV charging is constrained by charger rating and arrival/departure windows. OR-Tools reports energy that cannot be delivered before departure.
 
-From the `backend` directory:
+This is a scheduling prototype, not a certified protection system. It does not operate relays or replace feeder/transformer protection. MQTT/ESP32 hardware connectivity is optional and is not represented as live hardware integration until implemented and tested.
 
-```bash
-python -m simulation.evening_scenario
-```
-
-The output includes the uncontrolled and coordinated load curves, peak reduction, overload slots and duration, energy delivered, and unmet energy.
-
-## Tests
-```bash
-cd backend
-pytest -q
-```
-
-Demo values are synthetic and illustrative, not measured Bhubaneswar feeder, apartment, campus, transformer, or relay-event data. The stated 6 PM–10 PM peak is a project assumption until validated with local measurements.
+The bundled 24-hour load profile and EV requests are synthetic demonstration data, not measured Bhubaneswar feeder, apartment, campus, transformer, or relay-event data. The stated evening peak is a project assumption until validated with local measurements.
