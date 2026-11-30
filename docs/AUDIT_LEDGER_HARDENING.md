@@ -47,3 +47,11 @@ Move event appends into domain transactions for rollback atomicity, broaden cove
 - Automatically pruned older runs are not individually represented by `simulation.history_deleted` events. That event currently represents an explicit API deletion only.
 - This is a known traceability gap: retention policy execution and aggregate pruning counts are not currently emitted as separate ledger events. Any future event design should remain bounded, avoid payload capture, and commit atomically with pruning.
 - The corrected simulation-audit regression test uses the persisted simulation response provenance; CI on the corrected commit has confirmed backend and frontend checks, while Docker integration was still running at the last check.
+
+
+## Aggregate retention-pruning audit integration
+
+- Simulation persistence now records one `simulation.history_pruned` aggregate event when retention deletes any saved runs, in the same transaction as the new simulation and its completion event.
+- Metadata is bounded and payload-free: pruned count and the configured age/count retention limits. No individual run identifiers or scenario contents are included.
+- The event is omitted when no records are pruned. Regression coverage verifies the max-record retention case and ledger consistency.
+- This improves retention traceability but does not provide external anchoring or prove complete history against privileged database rewrites.
