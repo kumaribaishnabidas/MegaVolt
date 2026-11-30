@@ -1582,3 +1582,8 @@ Never commit real credentials or secrets. Use HTTPS in deployed environments, re
 ### 43.5 Verification boundary
 
 Source-level regression tests cover token issuance/verification, tamper rejection, role hierarchy, invalid login, unauthenticated API rejection, viewer write denial and administrator write access. These tests have been added but have not yet been executed in this development session. Authentication is not active until deployment credentials and a signing secret are configured and `MEGAVOLT_AUTH_ENABLED=true` is set.
+
+
+### 43.6 Source inspection record
+
+The implementation was reviewed against 20 source-level checks covering HMAC token signing, expiry, constant-time credential comparison, token-size limits, API middleware, CORS preflight, login/config endpoints, role tests, frontend token transport, viewer messaging, Docker environment wiring, CORS configuration and documentation. All 20 checks passed during repository inspection. This is not execution of the Python test suite, frontend build or Docker integration tests.
