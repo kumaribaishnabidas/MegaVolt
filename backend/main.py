@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
-from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
@@ -122,16 +122,29 @@ async def _notification_monitor():
             for device_id, age_seconds in stale.items():
                 if device_id in stale_alerted_devices:
                     continue
-                delivered = await asyncio.to_thread(
-                    send_alert,
-                    f"MegaVolt telemetry stale: {device_id}",
+                subject = f"MegaVolt telemetry stale: {device_id}"
+                message = (
                     f"No telemetry has been received from device {device_id} for {age_seconds} seconds. "
                     f"The configured stale threshold is {TELEMETRY_STALE_AFTER_SECONDS} seconds. "
-                    "This is a software monitoring alert; it does not indicate a confirmed electrical fault.",
+                    "This is a software monitoring alert; it does not indicate a confirmed electrical fault."
                 )
+                delivered = await asyncio.to_thread(send_alert, subject, message)
+                def persist_event():
+                    with SessionLocal() as event_db:
+                        event_db.add(OperationalEvent(
+                            event_type="telemetry_stale",
+                            severity="warning",
+                            status="delivered" if delivered else "delivery_failed",
+                            source="telemetry_monitor",
+                            subject=subject,
+                            message=message,
+                            delivered_at=datetime.now(timezone.utc) if delivered else None,
+                        ))
+                        event_db.commit()
+                await asyncio.to_thread(persist_event)
                 # Suppress repeated attempts until this device recovers and becomes stale again.
                 stale_alerted_devices.add(device_id)
-                if not delivered and ALERTS_ENABLED:
+                if not delivered:
                     logger.warning("Stale telemetry alert could not be delivered for device %s.", device_id)
         except asyncio.CancelledError:
             raise
@@ -202,6 +215,25 @@ def auth_me(request: Request):
 @app.get("/api/notifications/status")
 def notifications_status():
     return notification_status()
+
+
+@app.get("/api/notifications/history")
+def notification_history(limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_db)):
+    """Return persisted operational notification attempts, newest first."""
+    records = db.query(OperationalEvent).order_by(
+        OperationalEvent.created_at.desc(), OperationalEvent.id.desc()
+    ).limit(limit).all()
+    return [{
+        "id": row.id,
+        "event_type": row.event_type,
+        "severity": row.severity,
+        "status": row.status,
+        "source": row.source,
+        "subject": row.subject,
+        "message": row.message,
+        "created_at": row.created_at.isoformat(),
+        "delivered_at": row.delivered_at.isoformat() if row.delivered_at else None,
+    } for row in records]
 
 
 @app.get("/api/telemetry/status")
