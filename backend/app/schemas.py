@@ -133,3 +133,26 @@ class EnergyScenarioRequest(BaseModel):
         if len(lengths) != 1:
             raise ValueError("All energy profiles must have equal length.")
         return self
+
+
+class TopologyNodeInput(BaseModel):
+    node_id: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
+    node_type: Literal["context", "site", "meter_group", "load_group", "software_ev_group"]
+    parent_id: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)] | None = None
+    label: Annotated[str, StringConstraints(min_length=1, max_length=120, strip_whitespace=True)]
+
+
+class TopologyValidationRequest(BaseModel):
+    nodes: list[TopologyNodeInput] = Field(min_length=1, max_length=500)
+
+
+class MonitoringObservationInput(BaseModel):
+    device_id: Annotated[str, StringConstraints(min_length=1, max_length=80, strip_whitespace=True)]
+    device_type: Literal["sample_meter", "software_ev_group"]
+    observed_at: datetime
+    provenance: Literal["synthetic_demo", "user_supplied_unverified"] = "synthetic_demo"
+
+
+class MonitoringSummaryRequest(BaseModel):
+    stale_after_seconds: int = Field(default=120, ge=1, le=86400)
+    observations: list[MonitoringObservationInput] = Field(max_length=1000)
