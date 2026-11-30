@@ -440,14 +440,14 @@ Status reflects committed code, not intended future work. Update this section af
 | FastAPI backend foundation | Implemented | REST routes and Pydantic schemas are committed |
 | PostgreSQL integration | Implemented, runtime verification pending | SQLAlchemy + psycopg; Compose readiness dependency added |
 | OR-Tools CP-SAT optimizer | Implemented, execution verification pending | Two-stage weighted unmet-energy and load-shaping objective; finite EV input checks added |
-| Pandas + NumPy analytics | Verified by backend CI | Descriptive load-profile statistics exercised through API tests |
+| Pandas + NumPy analytics | Implemented in source | Descriptive load-profile statistics; latest full-suite CI verification pending |
 | Backend automated tests | Expanded, execution pending | Added invalid slot, non-finite load, and non-finite EV regression cases |
-| GitHub Actions PostgreSQL CI | Configured, result pending | Backend tests run against a PostgreSQL service; inspect Actions result before claiming pass |
-| GitHub Actions frontend build | Configured, result pending | Installs Node dependencies and runs Vite production build |
+| GitHub Actions PostgreSQL CI | Configured; latest result unverified | Push-triggered backend tests run against PostgreSQL; current connector cannot retrieve push-triggered run details |
+| GitHub Actions frontend build | Configured; latest result unverified | Runs Node regression tests and the Vite production build on push |
 | React + Tailwind frontend | Implemented in source | Dashboard, EV management, load profile, simulation pages; API requests now use same-origin paths by default |
-| Chart.js | Production build passed | Shared load chart is used by dashboard, load profile, and simulation; Vite build succeeded |
+| Chart.js | Implemented in source | Shared charts plus benchmark visualizations; latest frontend build verification pending |
 | Frontend API routing | Implemented in source | Vite development proxy and Nginx production reverse proxy route API and health requests to FastAPI |
-| Docker Compose | Improved, runtime verification pending | PostgreSQL/API health checks and readiness-based service startup added; full image/runtime check pending |
+| Docker Compose | Configured; latest result unverified | Integration workflow builds images, exercises API/DB/frontend proxy and checks history persistence |
 | EV charging Gantt timeline | Implemented in source | Slot-level plan visualization; browser verification pending |
 | Printable simulation report | Implemented in source | Browser Print / Save as PDF; browser acceptance pending |
 | Scenario sensitivity workbench | Implemented in source | Sequential site-ceiling sweep; experiment results require review |
@@ -464,9 +464,9 @@ Status reflects committed code, not intended future work. Update this section af
 - No actual charger/relay actuation.
 - No ML load forecasting; Pandas/NumPy currently provide descriptive data analysis.
 - Simulation results are persisted in PostgreSQL. Optional age/count retention runs when a new simulation is persisted; zero disables cleanup.
-- PostgreSQL and Docker Compose runtime smoke tests passed in GitHub Actions; no public hosting deployment has been performed.
-- The frontend production bundle and Docker-based API proxy smoke tests passed in GitHub Actions; interactive browser acceptance testing remains a separate manual check.
-- Docker Compose service health checks and same-origin Nginx API proxy were verified by the Docker integration workflow.
+- A previous baseline at commit `6f231a5c` had passing backend, frontend and Docker integration checks. The subsequent feature and regression-test commits require a fresh run; do not carry the earlier result forward as verification of the current HEAD.
+- Latest frontend production build, Docker API proxy, simulation history/provenance and telemetry endpoint checks are awaiting confirmation from the push-triggered workflows.
+- Docker Compose service health checks and same-origin Nginx API proxy are covered by the integration workflow; the current HEAD result remains unverified.
 
 ### Next development order
 1. Verify the backend pytest suite against PostgreSQL after the latest fixture/migration changes.
