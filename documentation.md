@@ -1498,3 +1498,10 @@ A regression test reconstructs a representative legacy schema by removing migrat
 The GitHub connector reports Vercel status checks as failed due to a Vercel build-rate-limit response. Those statuses are separate from the repository's GitHub Actions backend, frontend and Docker workflows. The connector available in this session does not expose push-triggered workflow-run details, so the latest Actions conclusions remain unverified. The last previously verified baseline was commit 6f231a5c; it must not be treated as verification of the later commits.
 
 A local Git clone could not be obtained in this session because the execution environment could not resolve GitHub. No local pytest, Node test, Vite build or Docker command is claimed as executed here.
+
+### 41.5 Telemetry freshness milestone verification
+
+The receive-time and device-freshness implementation is committed on `main` in commit `6c4093930fa03cbd994e3249257ab0172ff08542`. A repository-source inspection checked 13 implementation and regression-coverage conditions, including migration version 6, server-side receipt timestamps, the per-device latest-reading query, stale/fresh classification, backend regression cases, frontend integration and Docker/environment configuration. This is source-level inspection only; it is not a substitute for executing the backend test suite, frontend test/build or Docker integration workflow.
+
+At the time of this update, the GitHub Actions workflow-run listing available to the development session returned no runs for the commit. The reported Vercel backend and frontend statuses remain failed due to the external Vercel build-rate-limit response. No local pytest, Node test, Vite build or Docker execution is claimed.
+
