@@ -10,6 +10,7 @@ import SimulationHistory from "./pages/SimulationHistory";
 import ScenarioLab from "./pages/ScenarioLab";
 import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
+import OperationsCenter from "./pages/OperationsCenter";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
@@ -20,6 +21,7 @@ const navigation = [
   { id: "scenario-lab", label: "Scenario lab", icon: "⌘", hint: "Sensitivity study" },
   { id: "benchmark", label: "Benchmark", icon: "▤", hint: "Research analysis" },
   { id: "telemetry", label: "Telemetry", icon: "⌁", hint: "MQTT readings" },
+  { id: "operations", label: "Operations", icon: "◉", hint: "System monitoring" },
 ];
 
 function DashboardApp({ user, onLogout }) {
@@ -81,6 +83,7 @@ function DashboardApp({ user, onLogout }) {
           {active === "scenario-lab" && <ScenarioLab />}
           {active === "benchmark" && <BenchmarkAnalysis />}
           {active === "telemetry" && <Telemetry />}
+          {active === "operations" && <OperationsCenter />}
         </div>
 
         <footer className="mt-12 border-t border-white/10 py-6">
