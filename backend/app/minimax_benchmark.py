@@ -4,6 +4,8 @@ This module deliberately does not replace the production scheduler or API.
 It uses the same integer-watt, watt-minute constraints and weighted unmet-energy
 first stage, then minimizes the maximum combined site demand in stage two.
 """
+from time import perf_counter
+
 from ortools.sat.python import cp_model
 
 
@@ -17,6 +19,11 @@ def optimize_schedule_minimax_benchmark(site_limit_kw, slot_minutes, building_lo
         peak = max(building_load_kw)
         return {
             "status": "OPTIMAL",
+            "stage_one_status": "OPTIMAL",
+            "stage_two_status": "OPTIMAL",
+            "stage_one_runtime_seconds": 0.0,
+            "stage_two_runtime_seconds": 0.0,
+            "total_solver_runtime_seconds": 0.0,
             "ev_charge_kw": {},
             "coordinated_total_load_kw": list(building_load_kw),
             "coordinated_peak_kw": peak,
@@ -57,14 +64,18 @@ def optimize_schedule_minimax_benchmark(site_limit_kw, slot_minutes, building_lo
     solver.parameters.num_search_workers = 8
 
     model.minimize(weighted_unmet)
+    stage_one_started = perf_counter()
     first_status = solver.solve(model)
+    stage_one_runtime = perf_counter() - stage_one_started
     if first_status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise RuntimeError("Minimax benchmark could not find a feasible first-stage schedule.")
     best_unmet = solver.value(weighted_unmet)
 
     model.add(weighted_unmet == best_unmet)
     model.minimize(peak_w)
+    stage_two_started = perf_counter()
     second_status = solver.solve(model)
+    stage_two_runtime = perf_counter() - stage_two_started
     if second_status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise RuntimeError("Minimax benchmark could not finalize a schedule.")
 
@@ -79,6 +90,11 @@ def optimize_schedule_minimax_benchmark(site_limit_kw, slot_minutes, building_lo
     delivered = sum(sum(schedule[ev.id]) * slot_minutes / 60 for ev in evs)
     requested = sum(ev.required_energy_kwh for ev in evs)
     return {
+        "stage_one_status": solver.status_name(first_status),
+        "stage_two_status": solver.status_name(second_status),
+        "stage_one_runtime_seconds": stage_one_runtime,
+        "stage_two_runtime_seconds": stage_two_runtime,
+        "total_solver_runtime_seconds": stage_one_runtime + stage_two_runtime,
         "status": (
             "OPTIMAL"
             if first_status == cp_model.OPTIMAL and second_status == cp_model.OPTIMAL
