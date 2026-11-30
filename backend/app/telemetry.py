@@ -9,6 +9,7 @@ import os
 from datetime import datetime, timezone
 
 import paho.mqtt.client as mqtt
+from sqlalchemy.exc import IntegrityError
 
 from app.database import SessionLocal
 from app.models import TelemetryReading
