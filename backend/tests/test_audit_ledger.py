@@ -179,8 +179,8 @@ def test_bounded_verification_detects_tampered_predecessor(audit_database):
         second = append_audit_event(db, event_type="second")
         db.commit()
         db.execute(
-            text("UPDATE audit_ledger SET metadata_json = '{\\"tampered\\":true}' WHERE event_id = :event_id"),
-            {"event_id": first.event_id},
+            text("UPDATE audit_ledger SET metadata_json = :metadata WHERE event_id = :event_id"),
+            {"metadata": '{"tampered":true}', "event_id": first.event_id},
         )
         db.commit()
         result = verify_scope(db, from_sequence=2, to_sequence=2)
