@@ -230,3 +230,29 @@ def test_ev_update_rejects_invalid_charging_request(client):
         "departure_slot": 4, "required_energy_kwh": 25, "priority": 1,
     }
     assert client.put(f"/api/evs/{created['id']}", json=invalid).status_code == 422
+
+
+def test_load_profile_cannot_be_shortened_past_registered_ev_departure(client):
+    saved = client.post("/api/load-profile", json={
+        "building_load_kw": [10, 12, 14, 16, 18, 20],
+    })
+    assert saved.status_code == 200
+    ev = client.post("/api/evs", json={
+        "name": "APT-PROFILE-GUARD",
+        "battery_capacity_kwh": 50,
+        "max_power_kw": 7.2,
+        "arrival_slot": 1,
+        "departure_slot": 5,
+        "required_energy_kwh": 10,
+    })
+    assert ev.status_code == 201
+
+    rejected = client.post("/api/load-profile", json={
+        "building_load_kw": [30, 32, 34, 36],
+    })
+    assert rejected.status_code == 409
+    assert "APT-PROFILE-GUARD" in rejected.json()["detail"]
+    assert "departure slot 5" in rejected.json()["detail"]
+
+    preserved = client.get("/api/load-profile").json()
+    assert [point["building_load_kw"] for point in preserved] == [10, 12, 14, 16, 18, 20]
