@@ -18,7 +18,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 .brand-mark { display:flex; height:48px; width:48px; align-items:center; justify-content:center; border:1px solid rgba(103,232,249,.28); border-radius:16px; background:linear-gradient(145deg,rgba(34,211,238,.2),rgba(8,47,73,.4)); color:#67e8f9; font-size:27px; box-shadow:0 10px 35px rgba(8,145,178,.12); }
 .environment-pill { display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(103,232,249,.18); border-radius:999px; background:rgba(8,145,178,.08); padding:8px 11px; color:#a5f3fc; font-size:9px; font-weight:800; letter-spacing:.12em; }
 .status-dot { width:7px; height:7px; border-radius:50%; background:#34d399; box-shadow:0 0 0 4px rgba(52,211,153,.1); }
-.nav-shell { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; padding:8px; border:1px solid rgba(148,163,184,.13); border-radius:18px; background:rgba(10,22,37,.78); box-shadow:0 16px 45px rgba(0,0,0,.12); }
+.nav-shell { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:8px; padding:8px; border:1px solid rgba(148,163,184,.13); border-radius:18px; background:rgba(10,22,37,.78); box-shadow:0 16px 45px rgba(0,0,0,.12); }
 .nav-item { display:flex; min-width:0; align-items:center; gap:11px; border:1px solid transparent; border-radius:13px; padding:11px 14px; color:#94a3b8; text-align:left; transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease; }
 .nav-item:hover { background:rgba(255,255,255,.045); color:#e2e8f0; }
 .nav-item-active { border-color:rgba(103,232,249,.2); background:linear-gradient(110deg,rgba(8,145,178,.2),rgba(15,55,75,.38)); color:#ecfeff; box-shadow:inset 3px 0 #67e8f9; }
