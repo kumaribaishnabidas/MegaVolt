@@ -54,7 +54,7 @@ MIGRATIONS = (
             "ALTER TABLE telemetry_readings ALTER COLUMN received_at SET NOT NULL",
             "CREATE INDEX IF NOT EXISTS ix_telemetry_readings_received_at ON telemetry_readings (received_at DESC)",
         ),
-    ),,
+    ),
     (
         7,
         "persistent_operational_event_history",
