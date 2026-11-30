@@ -297,7 +297,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3}.issubset(versions)
+    assert {1, 2, 3, 4}.issubset(versions)
 
 
 def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
