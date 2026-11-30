@@ -160,6 +160,13 @@ def test_minimax_scenarios_do_not_worsen_peak_for_same_energy_outcome(
     )
 
     assert minimax["status"] == "OPTIMAL"
+    assert minimax["stage_one_status"] == "OPTIMAL"
+    assert minimax["stage_two_status"] == "OPTIMAL"
+    assert minimax["stage_one_runtime_seconds"] >= 0
+    assert minimax["stage_two_runtime_seconds"] >= 0
+    assert minimax["total_solver_runtime_seconds"] == pytest.approx(
+        minimax["stage_one_runtime_seconds"] + minimax["stage_two_runtime_seconds"]
+    )
     assert minimax["total_energy_delivered_kwh"] == pytest.approx(
         current["metrics"]["total_energy_delivered_kwh"]
     )
