@@ -22,6 +22,16 @@ MegaVolt is initially a software scheduling and simulation prototype. It is not 
 
 All bundled load profiles and EV requests are synthetic demonstration data. They are not measured Bhubaneswar, apartment, campus, transformer, feeder, DISCOM, or relay-event data. Treat the 6 PM–10 PM peak window as a project assumption until local telemetry validates it.
 
+### 1.3 Research context retained from the project literature review
+
+The project literature review covered *ICT for Electric Vehicle Integration with the Smart Grid* (IET, 2019), edited by Nand Kishor and Jesús Fraile-Ardanuy. Concepts relevant to the design include:
+- **Chapter 2:** M2M communication, sensing, data communication, processing, smart meters, gateways, and central servers.
+- **Chapter 3:** Cloud-based EV charging/discharging scheduling. Vehicle-to-grid (V2G) is optional and is not part of the initial implementation.
+- **Chapter 5:** EV power-demand management, aggregation, home energy management, mixed-integer optimization, and possible PV/storage coordination.
+- **Chapter 6:** EV energy management, power balance, state-of-charge considerations, and network constraints.
+
+These concepts support the high-level architecture and the use of capacity-aware scheduling. They do not establish local Bhubaneswar evening peak measurements or prove specific local relay incidents. Those claims require site data or must remain clearly labelled project assumptions.
+
 ## 2. Final approved technology stack
 
 Use only this stack for all implementation decisions:
@@ -292,6 +302,10 @@ The bundled 24-hour scenario uses this illustrative building-load profile in kW:
 - Total requested energy: 128 kWh
 
 The scenario exists to test the software workflow and demonstrate how coincident charging can create a peak. It is not measured local utility data. Recompute metrics using the current OR-Tools implementation; do not reuse historical heuristic-scheduler results as if they were current OR-Tools results.
+
+### 8.1 Historical result from the retired heuristic scheduler
+
+Before the migration to OR-Tools, an isolated test of the previous deterministic heuristic reported an unmanaged peak of 109.1 kW, a coordinated peak of 100 kW, an 8.34% peak reduction, three unmanaged overload hours, zero coordinated overload hours, and 128 kWh delivered with no unmet energy for the synthetic 100 kW scenario. These figures are historical outputs from the retired scheduler only. They are not verified results of the current OR-Tools implementation and must not be presented as such. Re-run the current optimizer and record its actual output before using results in a presentation or report.
 
 ## 9. Deployment and local setup
 
