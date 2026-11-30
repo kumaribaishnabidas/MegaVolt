@@ -8,6 +8,10 @@ class EV(Base):
     name:Mapped[str]=mapped_column(String(80),nullable=False)
     battery_capacity_kwh:Mapped[float]=mapped_column(Float,nullable=False)
     max_power_kw:Mapped[float]=mapped_column(Float,nullable=False)
+    arrival_slot:Mapped[int]=mapped_column(Integer,nullable=False,default=17)
+    departure_slot:Mapped[int]=mapped_column(Integer,nullable=False,default=24)
+    required_energy_kwh:Mapped[float]=mapped_column(Float,nullable=False,default=10.0)
+    priority:Mapped[float]=mapped_column(Float,nullable=False,default=1.0)
     created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
 class SiteConfig(Base):
     __tablename__="site_config"
