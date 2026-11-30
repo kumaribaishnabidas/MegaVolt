@@ -70,6 +70,14 @@ export default function SimulationReport({ result, scenarioLabel }) {
         </section>
 
         <section className="mb-6">
+          <h2 className="mb-2 text-lg font-bold text-slate-950">Coordination diagnostics</h2>
+          <p className="mb-2 text-xs text-slate-700">Potential contention slots: {result.coordination_analysis?.bottleneck_slot_count ?? 0}</p>
+          <table className="w-full border-collapse text-xs"><thead><tr><th className="border border-slate-400 p-2 text-left">EV</th><th className="border border-slate-400 p-2 text-left">Diagnostic</th><th className="border border-slate-400 p-2 text-right">Charger/window max (kWh)</th><th className="border border-slate-400 p-2 text-right">Individual headroom max (kWh)</th></tr></thead>
+          <tbody>{Object.entries(result.coordination_analysis?.ev_diagnostics || {}).map(([id, item]) => <tr key={id}><td className="border border-slate-300 p-2">{id}</td><td className="border border-slate-300 p-2">{item.explanation}</td><td className="border border-slate-300 p-2 text-right">{Number(item.charger_window_max_energy_kwh).toFixed(2)}</td><td className="border border-slate-300 p-2 text-right">{Number(item.individual_site_headroom_max_energy_kwh).toFixed(2)}</td></tr>)}</tbody></table>
+          <p className="mt-2 text-xs text-slate-600">{result.coordination_analysis?.interpretation_note}</p>
+        </section>
+
+        <section className="mb-6">
           <h2 className="mb-2 text-lg font-bold text-slate-950">Slot-level site demand</h2>
           <table className="w-full border-collapse text-xs">
             <thead><tr><th className="border border-slate-400 p-2">Slot</th><th className="border border-slate-400 p-2">Time</th><th className="border border-slate-400 p-2">Building (kW)</th><th className="border border-slate-400 p-2">Unmanaged (kW)</th><th className="border border-slate-400 p-2">Coordinated (kW)</th><th className="border border-slate-400 p-2">Site ceiling (kW)</th></tr></thead>
