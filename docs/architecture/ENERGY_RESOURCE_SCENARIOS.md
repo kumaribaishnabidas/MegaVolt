@@ -1,19 +1,16 @@
 # Energy Resource Scenario Model
 
-## Purpose
-Explore software scenarios involving site demand, PV production, stationary-storage abstractions and EV requests, using synthetic profiles. This is a planning simulation, not a real-time dispatch/control system.
+## Implemented: profile-balance endpoint
+The software-only calculator is available through `POST /api/energy/scenario`. It accepts equally sized profiles for building load, EV load, photovoltaic generation and signed storage net power, plus a software site-limit assumption and time-slot duration. Profiles are supplied by the caller; this endpoint does not generate profiles, persist scenarios or alter the optimizer's scheduling objective.
 
-## Model inputs (planned)
-- Base building load series.
-- PV generation series (synthetic or provenance-marked input).
-- Storage scenario parameters and initial state abstraction.
-- EV availability, requested energy and charger-power inputs.
-- Site import-capacity assumption and time-slot definition.
+## Profile convention
+- Building load, EV load and PV generation inputs are finite, non-negative profile values.
+- Storage net profile is signed: positive values represent a modeled discharge contribution; negative values represent modeled charging demand.
+- The net-import accounting result per slot is `max(0, building + EV + storage_net - PV)`.
+- The response includes aggregate peak, average, energy and site-limit exceedance metrics.
 
-## Outputs (planned)
-- Net modeled site demand series.
-- Modeled PV contribution and storage scenario contribution.
-- EV schedule and unmet-energy metrics from the existing optimization path where compatible.
-- Scenario comparison and assumptions report.
+## Explicit model limitations
+This is profile accounting, not a power-flow or battery simulation. It does not model state of charge, battery capacity, round-trip efficiency, inverter limits, electrical dynamics, grid voltage, protection, or actual hardware. Profiles and limits are scenario assumptions, not measurements or engineering ratings. Results are advisory and must not be used to operate equipment.
 
-No real battery, PV inverter or charger actuation is supported. No safety/protection decisions are made by these scenarios.
+## Future work
+Synthetic profile generation, scenario comparison UI, constrained storage state simulation and explicit integration into optimizer inputs remain future stages and require validation. Existing optimizer logic is unchanged.
