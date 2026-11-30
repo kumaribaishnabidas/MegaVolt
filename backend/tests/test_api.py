@@ -523,3 +523,17 @@ def test_operations_health_reports_optional_integrations(client):
     assert payload["components"]["database"] == "healthy"
     assert payload["components"]["mqtt"] in {"disabled", "connected", "disconnected"}
     assert "ai_assistant" in payload["components"]
+
+
+def test_ai_simulation_analysis_requires_provider_key(client, monkeypatch):
+    monkeypatch.setattr(main_module, "AI_API_KEY", "")
+    response = client.post("/api/assistant/simulation/999/analysis", json={})
+    assert response.status_code == 503
+    assert "AI_API_KEY" in response.json()["detail"]
+
+
+def test_ai_simulation_analysis_returns_not_found_for_missing_run(client, monkeypatch):
+    monkeypatch.setattr(main_module, "AI_API_KEY", "test-provider-key")
+    response = client.post("/api/assistant/simulation/999999/analysis", json={})
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Simulation run not found."
