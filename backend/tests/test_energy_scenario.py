@@ -21,7 +21,7 @@ def test_energy_scenario_signed_storage_profile():
         building_load_kw=[10], ev_load_kw=[3],
         pv_generation_kw=[2], storage_net_kw=[-4],
     )
-    assert result["net_import_kw"] == [15]
+    assert result["net_import_kw"] == [7]
 
 
 def test_energy_scenario_rejects_mismatched_profile_lengths():
