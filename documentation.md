@@ -1275,3 +1275,20 @@ The Simulation results page now includes a slot-level EV charging timeline gener
 The timeline's slot formatting and row derivation are isolated in `frontend/src/utils/chargingTimeline.js` and covered by Node's built-in test runner in `frontend/tests/chargingTimeline.test.js`. Regression cases cover all supported slot resolutions, power-label formatting, active charging interval detection, per-EV delivered/unmet energy, unscheduled EV rows and missing result data.
 
 The frontend package now exposes `npm test`, and `.github/workflows/frontend-build.yml` runs the regression suite before `npm run build`. The repository's push-triggered workflow result must be inspected before calling these tests or the build passed in CI.
+
+
+## 36. Printable simulation report — 2026-11-30
+
+The Simulation results page now offers a **Print / Save PDF report** action. The report is assembled from the exact result object returned by the existing optimizer endpoint and includes:
+
+- Scenario label, generation timestamp, solver identity/status, site scheduling ceiling and slot resolution.
+- Aggregate performance metrics: unmanaged/coordinated peaks, peak difference, requested/delivered/unmet energy, completion rate and overload duration.
+- Per-EV delivered/unmet energy and the non-zero slot-level charging allocations.
+- Slot-level building demand, unmanaged demand, coordinated demand and configured site ceiling.
+- Data provenance and explicit model/safety limitations.
+
+The export uses the browser's native print dialog and A4 landscape print styling. The user can select **Save as PDF** in the browser or system print dialog. No third-party PDF framework, backend endpoint, database schema change or additional runtime dependency is introduced. The report is generated client-side and is not stored in PostgreSQL.
+
+The report labels the selected scenario as either a synthetic demonstration or user-managed saved scenario. It does not infer that user-supplied load values are measured telemetry. It explicitly states that the optimizer is not a charger controller or electrical protection system and that the production objective is not a global minimax peak objective.
+
+**Verification status:** implementation and documentation are committed. Browser print-dialog behaviour and the frontend build must be checked in the deployed/browser environment; a GitHub Actions run result is not yet available through the connector's push-run listing.
