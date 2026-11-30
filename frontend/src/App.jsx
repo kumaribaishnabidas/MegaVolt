@@ -41,6 +41,7 @@ function DashboardApp({ user, onLogout }) {
               <p className="text-sm font-semibold text-slate-200">EV Charging Load Coordination</p>
               <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering</p>
             </div>
+            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <><span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span><button type="button" onClick={onLogout} className="ml-1 text-slate-400 hover:text-white">Sign out</button></>}</div>
             <span className="environment-pill"><span className="status-dot" /> SOFTWARE PROTOTYPE</span>
           </div>
         </div>
