@@ -1083,3 +1083,12 @@ Each trial constructs one deterministic synthetic scenario and passes the exact 
 Production runtime is measured as end-to-end wall-clock time around the production optimizer call. Minimax runtime fields are the benchmark module's two solver-stage wall-clock measurements; they are not directly identical timing scopes. Compare runtime cautiously and always report solver statuses. A FEASIBLE result does not prove objective optimality.
 
 The runner is an experiment utility only. It does not alter the production scheduler, API, frontend or database. No benchmark output or performance conclusion is asserted in this documentation until the runner has been executed, its CSV reviewed, and the experiment repeated sufficiently to characterize variability. All generated scenarios are synthetic and must not be described as measured Bhubaneswar or Odisha site data.
+
+
+### 33.5 Grouped benchmark summary
+
+In addition to the raw trial-level CSV, the runner writes a companion file named `objective-comparison-summary.csv` beside it. This summary groups trials by EV fleet size and site limit and reports mean coordinated peaks, sample standard deviations, mean peak difference, delivered/unmet energy, mean runtime and runtime standard deviation. It also counts how many trials returned OPTIMAL status for each objective.
+
+For a single trial, sample standard deviation is written as zero because there is no repeated sample from which to estimate variability. Increase `--repeats` before interpreting dispersion. The summary does not replace the raw CSV: retain both files so every aggregate can be traced to its deterministic trial seeds and solver statuses.
+
+The production optimizer's reported wall-clock timing wraps its full function call, while minimax timing sums its two solver-stage measurements. These timing scopes are not perfectly identical; the summary is useful for exploratory comparison, not a controlled solver-runtime claim. Report this limitation alongside any academic table or chart.
