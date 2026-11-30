@@ -11,6 +11,14 @@ from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
 from app.demo import DEMO_SCENARIO
 Base.metadata.create_all(bind=engine)
+
+# Additive PostgreSQL schema updates keep existing installations compatible.
+with engine.begin() as connection:
+    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS arrival_slot INTEGER NOT NULL DEFAULT 17"))
+    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS departure_slot INTEGER NOT NULL DEFAULT 24"))
+    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS required_energy_kwh FLOAT NOT NULL DEFAULT 10.0"))
+    connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS priority FLOAT NOT NULL DEFAULT 1.0"))
+
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 
@@ -34,6 +42,9 @@ def readiness(db:Session=Depends(get_db)):
 def list_evs(db:Session=Depends(get_db)): return db.query(EV).order_by(EV.id).all()
 @app.post("/api/evs",response_model=EVRead,status_code=201)
 def create_ev(payload:EVCreate,db:Session=Depends(get_db)):
+    existing = db.query(EV).filter(EV.name == payload.name).first()
+    if existing:
+        raise HTTPException(409, "An EV with this name is already registered.")
     ev=EV(**payload.model_dump()); db.add(ev); db.commit(); db.refresh(ev); return ev
 @app.delete("/api/evs/{ev_id}")
 def delete_ev(ev_id:int,db:Session=Depends(get_db)):
@@ -65,6 +76,44 @@ def load_profile_analytics(db:Session=Depends(get_db)):
     return summarize_load_profile(values)
 @app.get("/api/demo/scenario")
 def get_demo_scenario(): return DEMO_SCENARIO
+
+@app.get("/api/simulation/registered-scenario")
+def get_registered_scenario(db:Session=Depends(get_db)):
+    evs = db.query(EV).order_by(EV.id).all()
+    profile = db.query(LoadPoint).order_by(LoadPoint.slot).all()
+    if not evs:
+        raise HTTPException(409, "Register at least one EV with its charging request before using site data.")
+    if not profile:
+        raise HTTPException(409, "Save a building load profile before using site data.")
+    horizon = len(profile)
+    names = [ev.name for ev in evs]
+    if len(names) != len(set(names)):
+        raise HTTPException(409, "EV names must be unique before scheduling.")
+    for ev in evs:
+        if not 0 <= ev.arrival_slot < ev.departure_slot <= horizon:
+            raise HTTPException(
+                422,
+                f"EV {ev.name} availability must fit within the saved profile horizon (0–{horizon} slots).",
+            )
+    config = db.query(SiteConfig).first()
+    return {
+        "site_limit_kw": config.site_limit_kw if config else 100.0,
+        "slot_minutes": 60,
+        "building_load_kw": [point.building_load_kw for point in profile],
+        "evs": [
+            {
+                "id": ev.name,
+                "arrival_slot": ev.arrival_slot,
+                "departure_slot": ev.departure_slot,
+                "required_energy_kwh": ev.required_energy_kwh,
+                "max_power_kw": ev.max_power_kw,
+                "priority": ev.priority,
+            }
+            for ev in evs
+        ],
+        "data_note": "User-managed EV charging requests and saved building-load profile; each saved slot is interpreted as one hour.",
+    }
+
 @app.post("/api/schedule/optimize")
 @app.post("/api/simulation/run")
 def simulate(payload:SimulationRequest):
