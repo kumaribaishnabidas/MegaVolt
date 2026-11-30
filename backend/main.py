@@ -83,6 +83,16 @@ def get_load_profile(db:Session=Depends(get_db)):
 def save_load_profile(payload:LoadProfileInput,db:Session=Depends(get_db)):
     try: summary=summarize_load_profile(payload.building_load_kw)
     except ValueError as exc: raise HTTPException(422,str(exc)) from exc
+    incompatible_ev = db.query(EV).filter(
+        EV.departure_slot > summary["slot_count"]
+    ).order_by(EV.departure_slot.desc()).first()
+    if incompatible_ev:
+        raise HTTPException(
+            409,
+            f"New profile has {summary['slot_count']} slots, but EV {incompatible_ev.name} "
+            f"requires availability through departure slot {incompatible_ev.departure_slot}. "
+            "Edit or remove that EV before shortening the profile.",
+        )
     db.query(LoadPoint).delete()
     db.add_all([LoadPoint(slot=i,building_load_kw=v) for i,v in enumerate(payload.building_load_kw)])
     db.commit(); return {"saved_slots":summary["slot_count"],"summary":summary}
