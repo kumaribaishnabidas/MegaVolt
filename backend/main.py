@@ -18,6 +18,7 @@ with engine.begin() as connection:
     connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS departure_slot INTEGER NOT NULL DEFAULT 24"))
     connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS required_energy_kwh FLOAT NOT NULL DEFAULT 10.0"))
     connection.execute(text("ALTER TABLE evs ADD COLUMN IF NOT EXISTS priority FLOAT NOT NULL DEFAULT 1.0"))
+    connection.execute(text("ALTER TABLE site_config ADD COLUMN IF NOT EXISTS slot_minutes INTEGER NOT NULL DEFAULT 60"))
 
 app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
@@ -53,13 +54,15 @@ def delete_ev(ev_id:int,db:Session=Depends(get_db)):
     db.delete(ev); db.commit(); return {"deleted":ev_id}
 @app.get("/api/site-config")
 def get_site_config(db:Session=Depends(get_db)):
-    config=db.query(SiteConfig).first(); return {"site_limit_kw":config.site_limit_kw if config else 100.0}
+    config=db.query(SiteConfig).first(); return {"site_limit_kw":config.site_limit_kw if config else 100.0,"slot_minutes":config.slot_minutes if config else 60}
 @app.put("/api/site-config")
 def update_site_config(payload:SiteConfigUpdate,db:Session=Depends(get_db)):
     config=db.query(SiteConfig).first()
-    if config is None: config=SiteConfig(site_limit_kw=payload.site_limit_kw); db.add(config)
-    else: config.site_limit_kw=payload.site_limit_kw
-    db.commit(); return {"site_limit_kw":config.site_limit_kw}
+    if config is None: config=SiteConfig(site_limit_kw=payload.site_limit_kw,slot_minutes=payload.slot_minutes); db.add(config)
+    else:
+        config.site_limit_kw=payload.site_limit_kw
+        config.slot_minutes=payload.slot_minutes
+    db.commit(); return {"site_limit_kw":config.site_limit_kw,"slot_minutes":config.slot_minutes}
 @app.get("/api/load-profile")
 def get_load_profile(db:Session=Depends(get_db)):
     return [{"slot":p.slot,"building_load_kw":p.building_load_kw} for p in db.query(LoadPoint).order_by(LoadPoint.slot).all()]
@@ -98,7 +101,7 @@ def get_registered_scenario(db:Session=Depends(get_db)):
     config = db.query(SiteConfig).first()
     return {
         "site_limit_kw": config.site_limit_kw if config else 100.0,
-        "slot_minutes": 60,
+        "slot_minutes": config.slot_minutes if config else 60,
         "building_load_kw": [point.building_load_kw for point in profile],
         "evs": [
             {
