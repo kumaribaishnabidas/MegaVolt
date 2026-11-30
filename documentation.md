@@ -1232,3 +1232,23 @@ The utilization calculation is a descriptive comparison of the saved building pr
 - The site limit remains an operator-configured scheduling ceiling. Dashboard capacity indicators do not establish a transformer rating or DISCOM-approved capacity.
 - Production browser interaction and visual acceptance should still be checked at desktop and mobile widths. A successful Vite build validates compilation, not every interactive browser state.
 - GitHub Actions frontend build and Docker integration must be checked for this milestone before describing the UI update as CI-verified.
+
+
+## 34. Persistent simulation history and comparison
+
+### 34.1 Capability
+
+Simulation results are now persisted in PostgreSQL after a successful optimizer run. Each record stores its creation timestamp, scenario type, solver status, configured site ceiling, slot duration, EV count, metrics and complete result payload. The API exposes a bounded history list, a single-run detail endpoint and deletion of an individual run.
+
+### 34.2 API
+
+- `GET /api/simulation/history?limit=20` — newest runs first; limit is 1–100.
+- `GET /api/simulation/history/{run_id}` — full stored result for one run.
+- `DELETE /api/simulation/history/{run_id}` — delete one saved run.
+- `POST /api/simulation/run` and `POST /api/schedule/optimize` — retain their optimization response and additionally return `history_id` and `history_created_at` after successful persistence.
+
+The History page displays saved runs, opens a stored run for inspection, compares selected runs using their stored metrics, and permits deletion. Historical records are retained across application restarts because they are stored in PostgreSQL. No automatic retention policy is currently applied.
+
+### 34.3 Interpretation and limitations
+
+The current simulation endpoint labels runs `synthetic_scenario`; this includes runs using user-managed EV requests and saved building-load data because the API does not yet assert measurement provenance. The UI and report must therefore preserve the scenario's supplied data note and must not label all saved runs as measured operational history. Persisted outputs are simulation records, not charger telemetry, metered energy, or proof of physical delivery. PostgreSQL JSON storage is used for result snapshots; a formal Alembic migration workflow is not yet implemented, so production schema evolution still requires a controlled migration plan.
