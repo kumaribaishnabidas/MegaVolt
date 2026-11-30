@@ -74,3 +74,16 @@ def test_telemetry_readings_api_returns_recent_rows_and_status(client):
     assert status.status_code == 200
     assert "enabled" in status.json()
     assert "connected" in status.json()
+
+
+def test_telemetry_api_exposes_persisted_reading(client):
+    with SessionLocal() as db:
+        persist_telemetry_message(db, {
+            "device_id": "site-meter-api-test",
+            "device_type": "site_meter",
+            "power_kw": 9.25,
+        })
+    response = client.get("/api/telemetry/readings?limit=10")
+    assert response.status_code == 200
+    assert response.json()[0]["device_id"] == "site-meter-api-test"
+    assert response.json()[0]["power_kw"] == pytest.approx(9.25)
