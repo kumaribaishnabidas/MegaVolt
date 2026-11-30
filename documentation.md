@@ -1374,6 +1374,7 @@ Startup schema changes are now recorded in a PostgreSQL `schema_migrations` tabl
 1. `legacy_ev_charging_fields` — adds EV availability, requested energy and priority columns plus site slot resolution for older installations.
 2. `simulation_run_data_provenance` — adds a non-null provenance field to simulation records, defaulting existing rows to `unspecified`.
 3. `simulation_history_ordering_index` — adds a composite descending index for newest-first history retrieval.
+4. `telemetry_reading_device_time_index` — adds a composite device/timestamp index for telemetry lookup.
 
 The application first creates missing tables from SQLAlchemy metadata, then applies tracked migrations. This preserves the existing PostgreSQL database and avoids destructive table recreation. Migrations are additive; take a database backup before deployment and validate the migration path against a copy of any production database.
 
@@ -1467,6 +1468,12 @@ The Docker integration workflow now additionally:
 - restarts the API container and confirms the saved simulation history remains available in PostgreSQL.
 
 These checks are part of the push-triggered Docker workflow. They are not considered passed until the corresponding GitHub Actions run for the current commit completes successfully.
+
+### 41.3 Concurrent startup protection
+
+The migration runner now obtains a PostgreSQL transaction-scoped advisory lock before reading or applying migration versions. This serializes startup migration work across API replicas sharing the same database and releases the lock automatically when the migration transaction commits or rolls back. This is PostgreSQL-specific by design, consistent with the project's required database.
+
+A regression test reconstructs a representative legacy schema by removing migrated columns and indexes, clears the migration ledger, reapplies all four versions twice, and checks that the required columns, indexes and version records are restored without duplicate-version failures.
 
 ### 41.3 Current verification boundary
 
