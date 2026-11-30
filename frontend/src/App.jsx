@@ -5,10 +5,10 @@ import LoadProfile from "./pages/LoadProfile";
 import Simulation from "./pages/Simulation";
 
 const navigation = [
-  { id: "dashboard", label: "Dashboard", icon: "◫" },
-  { id: "evs", label: "EV Management", icon: "▣" },
-  { id: "load", label: "Load Profile", icon: "⌁" },
-  { id: "simulation", label: "Simulation", icon: "⏵" },
+  { id: "dashboard", label: "Overview", icon: "◫", hint: "Site status" },
+  { id: "evs", label: "EV fleet", icon: "▣", hint: "Vehicles & requests" },
+  { id: "load", label: "Load profile", icon: "⌁", hint: "Building demand" },
+  { id: "simulation", label: "Simulation", icon: "⏵", hint: "Run optimizer" },
 ];
 
 export default function App() {
@@ -16,25 +16,59 @@ export default function App() {
   const [latestSimulation, setLatestSimulation] = useState(null);
 
   return (
-    <main className="mx-auto min-h-screen max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-2xl text-cyan-300">ϟ</div>
-          <div><p className="text-xs font-bold tracking-[0.24em] text-cyan-300">SMART GRID • EV INFRASTRUCTURE</p><h1 className="text-3xl font-bold tracking-tight text-white">Mega<span className="text-cyan-300">Volt</span></h1></div>
+    <main className="app-shell min-h-screen">
+      <header className="app-header">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="brand-mark">ϟ</div>
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.25em] text-cyan-300">SMART GRID / EV INFRASTRUCTURE</p>
+              <h1 className="text-2xl font-bold tracking-tight text-white">Mega<span className="text-cyan-300">Volt</span></h1>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-semibold text-slate-200">EV Charging Load Coordination</p>
+              <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering</p>
+            </div>
+            <span className="environment-pill"><span className="status-dot" /> SOFTWARE PROTOTYPE</span>
+          </div>
         </div>
-        <div className="text-right"><p className="text-sm font-semibold text-slate-200">EV Charging Load Coordination</p><p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering</p></div>
       </header>
 
-      <nav className="mb-7 flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/70 p-2">
-        {navigation.map((item) => <button key={item.id} onClick={() => setActive(item.id)} className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium transition ${active === item.id ? "bg-cyan-300 text-slate-950 shadow-lg shadow-cyan-950/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><span aria-hidden="true">{item.icon}</span>{item.label}</button>)}
-      </nav>
+      <div className="mx-auto max-w-[1600px] px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+        <nav aria-label="Main navigation" className="nav-shell mb-7">
+          {navigation.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={active === item.id ? "page" : undefined}
+              onClick={() => setActive(item.id)}
+              className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}
+            >
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="min-w-0 text-left">
+                <span className="block text-sm font-semibold">{item.label}</span>
+                <span className="mt-0.5 hidden text-[11px] font-normal opacity-65 sm:block">{item.hint}</span>
+              </span>
+            </button>
+          ))}
+        </nav>
 
-      {active === "dashboard" && <Dashboard simulation={latestSimulation} />}
-      {active === "evs" && <EVManagement />}
-      {active === "load" && <LoadProfile />}
-      {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
+        <div className="page-content">
+          {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
+          {active === "evs" && <EVManagement />}
+          {active === "load" && <LoadProfile />}
+          {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
+        </div>
 
-      <footer className="mt-10 border-t border-white/10 py-6 text-center text-xs text-slate-500">MegaVolt · React.js · FastAPI · PostgreSQL · Google OR-Tools</footer>
+        <footer className="mt-12 border-t border-white/10 py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+            <span>MegaVolt · React.js · FastAPI · PostgreSQL · Google OR-Tools</span>
+            <span>Scheduling support only · No physical charger control</span>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 }
