@@ -156,3 +156,17 @@ def test_ev_request_must_fit_battery_and_valid_window(client):
     })
     assert too_much_energy.status_code == 422
     assert invalid_window.status_code == 422
+
+
+def test_registered_scenario_rejects_ev_window_outside_profile_horizon(client):
+    client.post("/api/evs", json={
+        "name": "APT-LATE",
+        "battery_capacity_kwh": 50,
+        "max_power_kw": 7.2,
+        "arrival_slot": 17,
+        "departure_slot": 24,
+        "required_energy_kwh": 10,
+    })
+    client.post("/api/load-profile", json={"building_load_kw": [10, 12, 14]})
+    response = client.get("/api/simulation/registered-scenario")
+    assert response.status_code == 422
