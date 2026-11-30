@@ -13,9 +13,10 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
 from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent
-from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,EnergyScenarioRequest,AssistantChatRequest,RescheduleRequest
+from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,EnergyScenarioRequest,TopologyValidationRequest,MonitoringSummaryRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
 from app.energy_scenario import calculate_energy_resource_scenario
+from app.monitoring_topology import validate_topology, summarize_simulated_monitoring
 from app.analytics import summarize_load_profile
 from app.forecasting import forecast_load_profile
 from app.demo import DEMO_SCENARIO
@@ -889,3 +890,23 @@ def energy_resource_scenario(payload: EnergyScenarioRequest):
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return {**result, "data_provenance": payload.data_provenance}
+
+
+@app.post("/api/model/topology/validate")
+def validate_software_topology(payload: TopologyValidationRequest):
+    """Validate conceptual hierarchy IDs and parent links only."""
+    try:
+        result = validate_topology([node.model_dump() for node in payload.nodes])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {**result, "provenance": "software_model", "limitations": ["Conceptual hierarchy only; not an electrical network model.", "No power-flow, protection or device-control capabilities."]}
+
+
+@app.post("/api/model/monitoring/summary")
+def simulated_monitoring_summary(payload: MonitoringSummaryRequest):
+    """Summarize supplied sample timestamps; no hardware connection is made."""
+    try:
+        result = summarize_simulated_monitoring([item.model_dump() for item in payload.observations], payload.stale_after_seconds)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return result
