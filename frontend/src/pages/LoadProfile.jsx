@@ -95,6 +95,7 @@ export default function LoadProfile() {
           <textarea className="field-input min-h-28 resize-y" value={input} onChange={(e) => setInput(e.target.value)} placeholder="38, 35, 33, 32, 32, 35…" />
         </label>
         <p className="text-xs text-slate-500">Enter one value per selected time slot. Separate values with commas or spaces. Slot indices start at zero; EV arrival/departure slots must fit within this profile.</p>
+        <p className="text-xs text-amber-300">Changing the slot duration changes the time represented by every registered EV arrival/departure slot. Review your EV requests whenever you change this setting.</p>
         <button className="primary-button" disabled={busy}>{busy ? "Saving…" : "Save profile and site settings"}</button>
       </form>
     </section>
