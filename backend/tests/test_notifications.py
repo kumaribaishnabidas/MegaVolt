@@ -59,6 +59,8 @@ def test_send_alert_handles_provider_failure_without_raising(monkeypatch):
 def test_notification_status_does_not_expose_provider_credentials(monkeypatch):
     monkeypatch.setattr(notifications, "ALERTS_ENABLED", True)
     monkeypatch.setattr(notifications, "RESEND_API_KEY", "private-api-key")
+    monkeypatch.setattr(notifications, "RESEND_FROM_EMAIL", "alerts@example.com")
+    monkeypatch.setattr(notifications, "ALERT_RECIPIENT_EMAIL", "operator@example.com")
     status = notifications.notification_status()
     assert status == {"enabled": True, "provider": "resend", "configured": True}
     assert "private-api-key" not in str(status)
