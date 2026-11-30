@@ -11,6 +11,7 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <math.h>
+#include <string.h>
 
 const char* WIFI_SSID = "REPLACE_WITH_WIFI_SSID";
 const char* WIFI_PASSWORD = "REPLACE_WITH_WIFI_PASSWORD";
