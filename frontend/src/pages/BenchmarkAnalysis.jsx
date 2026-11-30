@@ -15,6 +15,8 @@ const rawColumns = [
   ["minimax_status", "Minimax"],
   ["production_peak_kw", "Production peak"],
   ["minimax_peak_kw", "Minimax peak"],
+  ["production_energy_delivered_kwh", "Production delivered"],
+  ["minimax_energy_delivered_kwh", "Minimax delivered"],
   ["production_energy_unmet_kwh", "Production unmet"],
   ["minimax_energy_unmet_kwh", "Minimax unmet"],
   ["production_runtime_seconds", "Production s"],
@@ -129,10 +131,10 @@ export default function BenchmarkAnalysis() {
           <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Grouped research summary</h3><p className="muted mt-1">Mean values, sample standard deviations and optimality counts from the runner.</p></div>
           <div className="overflow-x-auto">
             <table className="data-table w-full text-xs">
-              <thead><tr><th>Profile</th><th>Availability</th><th>Priority</th><th>EVs</th><th>Ceiling kW</th><th>Trials</th><th>Production OPTIMAL</th><th>Minimax OPTIMAL</th><th>Production peak mean ± SD</th><th>Minimax peak mean ± SD</th><th>Peak difference mean</th><th>Production unmet mean</th><th>Minimax unmet mean</th></tr></thead>
+              <thead><tr><th>Profile</th><th>Availability</th><th>Priority</th><th>EVs</th><th>Ceiling kW</th><th>Trials</th><th>Production OPTIMAL</th><th>Minimax OPTIMAL</th><th>Production peak mean ± SD</th><th>Minimax peak mean ± SD</th><th>Peak difference mean</th><th>Production delivered mean</th><th>Minimax delivered mean</th><th>Production unmet mean</th><th>Minimax unmet mean</th><th>Production runtime mean ± SD (s)</th><th>Minimax runtime mean ± SD (s)</th></tr></thead>
               <tbody>{summaryRows.map((row, index) => <tr key={index}>
                 <td>{row.scenario_profile}</td><td>{row.availability_mode}</td><td>{row.priority_mode}</td><td>{row.fleet_size}</td><td>{row.site_limit_kw}</td><td>{row.trial_count}</td><td>{row.production_optimal_trials}</td><td>{row.minimax_optimal_trials}</td>
-                <td>{row.mean_production_peak_kw} ± {row.production_peak_stddev_kw}</td><td>{row.mean_minimax_peak_kw} ± {row.minimax_peak_stddev_kw}</td><td>{row.mean_minimax_minus_production_peak_kw}</td><td>{row.mean_production_energy_unmet_kwh}</td><td>{row.mean_minimax_energy_unmet_kwh}</td>
+                <td>{row.mean_production_peak_kw} ± {row.production_peak_stddev_kw}</td><td>{row.mean_minimax_peak_kw} ± {row.minimax_peak_stddev_kw}</td><td>{row.mean_minimax_minus_production_peak_kw}</td><td>{row.mean_production_energy_delivered_kwh}</td><td>{row.mean_minimax_energy_delivered_kwh}</td><td>{row.mean_production_energy_unmet_kwh}</td><td>{row.mean_minimax_energy_unmet_kwh}</td><td>{row.mean_production_runtime_seconds} ± {row.production_runtime_stddev_seconds}</td><td>{row.mean_minimax_runtime_seconds} ± {row.minimax_runtime_stddev_seconds}</td>
               </tr>)}</tbody>
             </table>
           </div>
