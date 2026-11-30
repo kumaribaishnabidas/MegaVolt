@@ -226,8 +226,8 @@ def test_optimizer_allocation_summary_reports_unserved_ev():
 
 def test_coordination_analysis_identifies_overlapping_capacity_bottleneck():
     requests = [
-        ev(identifier="EV-A", arrival=0, departure=2, energy=2, power=2, priority=2),
-        ev(identifier="EV-B", arrival=0, departure=2, energy=2, power=2, priority=1),
+        ev(identifier="EV-A", arrival=0, departure=2, energy=4, power=2, priority=2),
+        ev(identifier="EV-B", arrival=0, departure=2, energy=4, power=2, priority=1),
     ]
     result = optimize_schedule(3, 60, [0, 0], requests)
     analysis = result["coordination_analysis"]
@@ -235,8 +235,9 @@ def test_coordination_analysis_identifies_overlapping_capacity_bottleneck():
     assert analysis["bottleneck_slots"][0]["available_headroom_kw"] == pytest.approx(3)
     assert analysis["bottleneck_slots"][0]["concurrent_rated_power_kw"] == pytest.approx(4)
     assert set(analysis["bottleneck_slots"][0]["ev_ids"]) == {"EV-A", "EV-B"}
-    assert analysis["ev_diagnostics"]["EV-A"]["reason_code"] == "shared_capacity_or_priority_tradeoff"
+    assert analysis["ev_diagnostics"]["EV-A"]["reason_code"] == "fully_scheduled"
     assert analysis["ev_diagnostics"]["EV-B"]["reason_code"] == "shared_capacity_or_priority_tradeoff"
+    assert analysis["ev_diagnostics"]["EV-B"]["unmet_energy_kwh"] == pytest.approx(2)
 
 
 def test_coordination_analysis_distinguishes_short_charging_window():
