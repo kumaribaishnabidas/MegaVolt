@@ -719,3 +719,28 @@ The expanded Docker workflow successfully registered a test EV through the front
 ### Regression coverage
 - Added API tests for persisted field updates, duplicate-name conflicts, missing EV IDs, and invalid charging requests.
 - Backend, frontend, and Docker CI must pass on the resulting commit before this milestone is considered verified.
+
+
+## 27. EV editor edge-case hardening and CI verification — 2026-11-30
+
+### EV management correction
+- Deleting an EV that is currently open in the edit form now clears the edit state and resets the form.
+- This prevents a stale editor from submitting an update for a record that has already been deleted.
+- Existing delete confirmation, API error handling, and list refresh behavior are preserved.
+
+### Verification evidence for the preceding integrated release
+All three GitHub Actions workflows completed successfully for commit `155845ca672673763c4d625026d8cb13558f7944`:
+
+| Workflow | Result | Evidence |
+|---|---|---|
+| Backend/PostgreSQL tests | Passed | [Run 46384578767](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46384578767) |
+| React production build | Passed | [Run 46384578776](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46384578776) |
+| Docker Compose integration | Passed | [Run 46384579022](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46384579022) |
+
+The Docker integration run completed successfully with the expanded stack checks. The EV edit endpoint and frontend edit workflow are included in the verified release. The editor deletion edge-case correction in this section is a subsequent small frontend change; its own CI results must be checked separately.
+
+### Remaining acceptance work
+- Perform manual browser acceptance testing on desktop and mobile.
+- Confirm the full operator workflow with representative project data: register/update EVs, save site settings and building profile, run the registered-site optimizer, and review the resulting schedule.
+- Decide whether persistent simulation history is required for the hackathon deliverable before adding it.
+- Keep physical MQTT/ESP32 integration optional and clearly separate from the verified software-only demonstration.
