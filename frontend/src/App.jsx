@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, setAuthToken } from "./services/api";
 import Login from "./components/Login";
 import BrandLogo from "./components/BrandLogo";
@@ -30,6 +30,52 @@ const navigation = [
 function DashboardApp({ user, onLogout }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  const paletteInputRef = useRef(null);
+  const filteredNavigation = useMemo(() => navigation.filter((item) =>
+    `${item.label} ${item.hint}`.toLowerCase().includes(paletteQuery.trim().toLowerCase())
+  ), [paletteQuery]);
+
+  function choosePage(id) {
+    setActive(id);
+    setPaletteOpen(false);
+  }
+
+  useEffect(() => {
+    if (paletteOpen) paletteInputRef.current?.focus();
+    else {
+      setPaletteQuery("");
+      setPaletteIndex(0);
+    }
+  }, [paletteOpen]);
+
+  useEffect(() => {
+    function handleShortcut(event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+      if (!paletteOpen) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPaletteOpen(false);
+      } else if (event.key === "ArrowDown" && filteredNavigation.length) {
+        event.preventDefault();
+        setPaletteIndex((current) => (current + 1) % filteredNavigation.length);
+      } else if (event.key === "ArrowUp" && filteredNavigation.length) {
+        event.preventDefault();
+        setPaletteIndex((current) => (current - 1 + filteredNavigation.length) % filteredNavigation.length);
+      } else if (event.key === "Enter" && filteredNavigation[paletteIndex]) {
+        event.preventDefault();
+        choosePage(filteredNavigation[paletteIndex].id);
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [paletteOpen, filteredNavigation, paletteIndex]);
 
   useEffect(() => {
     if (typeof window.umami?.track === "function") {
@@ -50,12 +96,29 @@ function DashboardApp({ user, onLogout }) {
               <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering</p>
             </div>
             <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <><span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span><button type="button" onClick={onLogout} className="ml-1 text-slate-400 hover:text-white">Sign out</button></>}</div>
+            <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" aria-label="Open command palette">⌘K <span className="hidden sm:inline">Quick navigation</span></button>
             <span className="environment-pill"><span className="status-dot" /> SOFTWARE PROTOTYPE</span>
           </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-[1600px] px-4 pb-8 pt-6 sm:px-6 lg:px-8">
+        {paletteOpen && <div className="fixed inset-0 z-[70] flex items-start justify-center bg-slate-950/80 px-4 pt-[12vh] backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="command-palette-title" className="w-full max-w-xl overflow-hidden rounded-2xl border border-cyan-300/20 bg-slate-900 shadow-2xl shadow-black/50">
+            <div className="border-b border-white/10 p-4">
+              <h2 id="command-palette-title" className="mb-3 text-sm font-semibold text-white">Go to a MegaVolt page</h2>
+              <input ref={paletteInputRef} autoComplete="off" className="field-input" placeholder="Search pages and tools…" value={paletteQuery} onChange={(event) => { setPaletteQuery(event.target.value); setPaletteIndex(0); }} aria-label="Search navigation" />
+              <p className="mt-2 text-[11px] text-slate-500">Use ↑ ↓ to move · Enter to open · Esc to close</p>
+            </div>
+            <div className="max-h-[55vh] overflow-y-auto p-2">
+              {filteredNavigation.length ? filteredNavigation.map((item, index) => <button key={item.id} type="button" onClick={() => choosePage(item.id)} onMouseEnter={() => setPaletteIndex(index)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left ${paletteIndex === index ? "bg-cyan-300/10 text-cyan-100" : "text-slate-300 hover:bg-white/5"}`} aria-selected={paletteIndex === index}>
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-white/5 text-lg">{item.icon}</span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.label}</span><span className="block text-xs text-slate-500">{item.hint}</span></span>
+                {active === item.id && <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Current</span>}
+              </button>) : <p className="px-4 py-8 text-center text-sm text-slate-500">No pages match “{paletteQuery}”.</p>}
+            </div>
+          </section>
+        </div>}
         {user?.role === "viewer" && <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">Read-only access: you can inspect project data, but changes and simulation submissions are restricted.</div>}
 
         <nav aria-label="Main navigation" className="nav-shell mb-7">
@@ -65,7 +128,7 @@ function DashboardApp({ user, onLogout }) {
               type="button"
               aria-label={item.label}
               aria-current={active === item.id ? "page" : undefined}
-              onClick={() => setActive(item.id)}
+              onClick={() => choosePage(item.id)}
               className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}
             >
               <span className="nav-icon" aria-hidden="true">{item.icon}</span>
