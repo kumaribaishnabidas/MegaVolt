@@ -1535,3 +1535,50 @@ An empty DSN disables reporting. Never commit real environment files or private 
 ### 42.4 Verification boundary
 
 The SDK wiring, environment examples and Docker configuration are committed. No Sentry project has been provisioned and no DSN has been supplied in this repository, so live event delivery is not yet enabled or verified. The application remains functional with both DSNs blank. Dependency installation, pytest, frontend tests/build and Docker build still require execution in CI or a local environment; source changes alone are not evidence that those checks passed.
+
+
+## 43. Role-based authentication and API authorization — 2026-11-30
+
+MegaVolt now includes an optional, environment-configured sign-in boundary for its existing React and FastAPI application. It does not introduce a new database table, identity-provider dependency or frontend framework.
+
+### 43.1 Authentication model
+
+- `MEGAVOLT_AUTH_ENABLED` controls the feature. It defaults to `false` to preserve the existing local demonstration workflow. Authentication is bypassed while it is false; this mode must not be treated as production access control.
+- When enabled, credentials are configured through environment variables for one bootstrap administrator, one operator and one viewer. Configure only the accounts needed by the deployment.
+- The backend issues an HMAC-SHA256 signed bearer token with an eight-hour expiry. `MEGAVOLT_AUTH_SECRET` must contain at least 32 characters and must be a deployment secret.
+- Passwords are compared against deployment-provided credentials; no password is stored in PostgreSQL. This initial implementation is intended for a small, controlled deployment and does not provide self-service registration, account recovery, multi-factor authentication, persistent user management or Google OAuth.
+- Tokens are held in frontend application memory and are not written to localStorage/sessionStorage. A browser refresh therefore requires signing in again. Sign out clears the browser's in-memory token; because tokens are stateless, a copied token remains valid until its expiry.
+
+### 43.2 Roles and permissions
+
+| Role | Read project data | Create/update/delete data | Run simulations |
+|---|---|---|---|
+| Viewer | Yes | No | No |
+| Operator | Yes | Yes | Yes |
+| Admin | Yes | Yes | Yes |
+
+The FastAPI middleware enforces the minimum role for every `/api/` route: GET/HEAD are viewer-level; mutating HTTP methods require operator-level access. Login and authentication-configuration discovery are public endpoints. Health checks remain available for container health probes. CORS preflight OPTIONS requests are allowed through to the CORS middleware.
+
+### 43.3 API endpoints
+
+- `GET /api/auth/config` — reports whether authentication is enabled and the token lifetime.
+- `POST /api/auth/login` — accepts `username` and `password`; returns a bearer token and assigned role.
+- `GET /api/auth/me` — returns the authenticated identity and role.
+- All other `/api/` endpoints are protected when authentication is enabled.
+
+The frontend displays a sign-in screen, role indicator and sign-out control. Viewer mode includes a read-only notice; the backend remains the actual authorization boundary and returns HTTP 403 for forbidden writes.
+
+### 43.4 Deployment configuration and security requirements
+
+Set the following in the deployment environment (for Docker Compose, the project-root `.env` file is read automatically):
+- `MEGAVOLT_AUTH_ENABLED=true`
+- `MEGAVOLT_AUTH_SECRET` — generate a cryptographically random secret of at least 32 characters.
+- `MEGAVOLT_ADMIN_USERNAME` and `MEGAVOLT_ADMIN_PASSWORD`
+- Optional `MEGAVOLT_OPERATOR_USERNAME` / `MEGAVOLT_OPERATOR_PASSWORD`
+- Optional `MEGAVOLT_VIEWER_USERNAME` / `MEGAVOLT_VIEWER_PASSWORD`
+
+Never commit real credentials or secrets. Use HTTPS in deployed environments, restrict API network exposure, apply login rate limiting at the reverse proxy/WAF, use strong unique passwords, rotate credentials/secrets during incident response, and configure allowed production frontend origins in CORS before exposing the service publicly. The current implementation has no built-in login rate limiter or token revocation list. For deployments requiring multiple managed users, SSO, MFA, centralized revocation or audit-grade identity lifecycle, integrate a dedicated identity provider rather than extending this bootstrap mechanism indefinitely.
+
+### 43.5 Verification boundary
+
+Source-level regression tests cover token issuance/verification, tamper rejection, role hierarchy, invalid login, unauthenticated API rejection, viewer write denial and administrator write access. These tests have been added but have not yet been executed in this development session. Authentication is not active until deployment credentials and a signing secret are configured and `MEGAVOLT_AUTH_ENABLED=true` is set.
