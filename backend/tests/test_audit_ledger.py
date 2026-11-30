@@ -172,3 +172,24 @@ def test_audit_router_requires_admin_when_authentication_enabled(audit_database,
 
     assert response.status_code == 200
     assert response.json()["valid"] is True
+
+def test_bounded_verification_detects_tampered_predecessor(audit_database):
+    with SessionLocal() as db:
+        first = append_audit_event(db, event_type="first")
+        second = append_audit_event(db, event_type="second")
+        db.commit()
+        db.execute(
+            text("UPDATE audit_ledger SET metadata_json = '{\\"tampered\\":true}' WHERE event_id = :event_id"),
+            {"event_id": first.event_id},
+        )
+        db.commit()
+        result = verify_scope(db, from_sequence=2, to_sequence=2)
+    assert result["valid"] is False
+    assert result["failure_type"] == "predecessor_hash_mismatch"
+
+
+def test_bounded_verification_reports_empty_requested_range(audit_database):
+    with SessionLocal() as db:
+        result = verify_scope(db, from_sequence=1, to_sequence=1)
+    assert result["valid"] is False
+    assert result["failure_type"] == "sequence_gap"
