@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#e5edf7;background:#07111f;font-synthesis:none}
+body{margin:0;min-width:320px;background:radial-gradient(circle at 80% 0%,#12304a 0,transparent 34%),#07111f}
+*{box-sizing:border-box}
+.panel{background:rgba(15,29,47,.88);border:1px solid rgba(148,163,184,.15);border-radius:18px}
