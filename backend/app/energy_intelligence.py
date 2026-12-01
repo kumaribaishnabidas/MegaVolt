@@ -230,3 +230,71 @@ def compare_research_schedules(
         "slot_count": len(baseline),
         "comparison_note": "Descriptive paired-input comparison only; validate equal energy delivery and constraints before claiming algorithm superiority.",
     }
+
+
+def analyze_saved_simulation(
+    result_json: dict,
+    site_limit_kw: float,
+    slot_minutes: int,
+    solar_generation_kw: Sequence[float] | None = None,
+    tariff_per_kwh: Sequence[float] | None = None,
+    carbon_intensity_kg_per_kwh: Sequence[float] | None = None,
+    battery_capacity_kwh: float = 0.0,
+    initial_battery_soc_kwh: float = 0.0,
+    battery_charge_limit_kw: float = 0.0,
+    battery_discharge_limit_kw: float = 0.0,
+    round_trip_efficiency: float = 0.90,
+) -> dict:
+    """Derive read-only energy insights from an existing saved optimizer result."""
+    if not isinstance(result_json, dict):
+        raise ValueError("Saved simulation result must be an object.")
+    building = _finite_non_negative(result_json.get("building_load_kw") or [], "Saved building load")
+    ev_power = result_json.get("total_ev_charge_kw")
+    if ev_power is None:
+        per_ev = result_json.get("ev_charge_kw") or {}
+        if not isinstance(per_ev, dict):
+            raise ValueError("Saved EV charging schedule is missing or invalid.")
+        ev_series = [_finite_non_negative(values, f"Saved EV schedule {ev_id}")
+                     for ev_id, values in per_ev.items()]
+        ev_power = [sum(values[index] for values in ev_series) for index in range(len(building))]
+    ev_power = _finite_non_negative(ev_power, "Saved total EV charging power")
+    if len(building) != len(ev_power):
+        raise ValueError("Saved building and EV charging profiles must have the same number of slots.")
+
+    delivered = result_json.get("ev_energy_delivered_kwh") or {}
+    unmet = result_json.get("ev_energy_unmet_kwh") or {}
+    if not isinstance(delivered, dict) or not isinstance(unmet, dict) or set(delivered) != set(unmet):
+        raise ValueError("Saved delivered and unmet energy maps must contain the same EV IDs.")
+    requested = {}
+    for ev_id in delivered:
+        values = (delivered[ev_id], unmet[ev_id])
+        if any(not isinstance(value, (int, float)) or not isfinite(value) or value < 0 for value in values):
+            raise ValueError(f"Saved energy values for {ev_id} must be finite and non-negative.")
+        requested[ev_id] = sum(values)
+
+    solar = list(solar_generation_kw) if solar_generation_kw is not None else [0.0] * len(building)
+    balance = simulate_site_energy_balance(
+        building, ev_power, solar, slot_minutes,
+        battery_capacity_kwh, initial_battery_soc_kwh,
+        battery_charge_limit_kw, battery_discharge_limit_kw,
+        round_trip_efficiency,
+    )
+    twin = build_site_digital_twin_snapshot(site_limit_kw, building, ev_power, solar)
+    economics = None
+    if (tariff_per_kwh is None) != (carbon_intensity_kg_per_kwh is None):
+        raise ValueError("Tariff and carbon-intensity assumptions must be supplied together.")
+    if tariff_per_kwh is not None and carbon_intensity_kg_per_kwh is not None:
+        economics = estimate_energy_cost_and_emissions(
+            ev_power, slot_minutes, tariff_per_kwh, carbon_intensity_kg_per_kwh
+        )
+    return {
+        "fairness": evaluate_charging_fairness(requested, delivered),
+        "energy_balance": balance,
+        "digital_twin": twin,
+        "economics": economics,
+        "economics_available": economics is not None,
+        "assumption_note": (
+            "Insights are calculated from the saved optimizer snapshot. Solar, battery, tariff and carbon inputs "
+            "are optional scenario assumptions; omitted solar is treated as zero and omitted economics are not estimated."
+        ),
+    }
