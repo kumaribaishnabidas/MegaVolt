@@ -62,3 +62,15 @@ After a successful matrix evaluation, the Energy Intelligence panel offers:
 - **JSON** — versioned as `megavolt.energy-sensitivity.v1`, preserving the full request assumptions, result combinations, export timestamp and interpretation flags.
 
 Exports are local downloads from the browser. They do not create database records or imply that scenario assumptions have been independently verified. Keep the input data and provenance with any report shared outside the project.
+
+
+## Persistent saved sensitivity experiments
+
+The API now provides an additive PostgreSQL-backed snapshot workflow:
+
+- `POST /api/energy/sensitivity-experiments`: accepts a name, description, provenance note and input object; recalculates the matrix server-side and saves only after successful validation.
+- `GET /api/energy/sensitivity-experiments?limit=50`: lists snapshots (limit 1–100).
+- `GET /api/energy/sensitivity-experiments/{id}`: retrieves an individual snapshot.
+- `POST /api/energy/sensitivity-experiments/compare`: returns selected saved snapshots side-by-side for descriptive comparison (2–50 IDs); does not claim causal or statistical significance.
+
+Schema migration 12 adds a dedicated table, separate from simulation runs and research schedule experiments. Snapshots preserve schema version, full input object, result, provenance note, name/description and timestamp. The Energy Sensitivity panel includes save, list refresh and snapshot/comparison JSON export controls. This persistence feature is code on the development branch and requires the normal migration/deployment process before it is available in hosted environments.
