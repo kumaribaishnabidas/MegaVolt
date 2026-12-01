@@ -135,6 +135,8 @@ def test_saved_simulation_analysis_derives_fairness_and_site_snapshot():
             "total_ev_charge_kw": [4, 2],
             "ev_energy_delivered_kwh": {"EV-A": 8, "EV-B": 4},
             "ev_energy_unmet_kwh": {"EV-A": 2, "EV-B": 1},
+            "uncontrolled_total_load_kw": [20, 24],
+            "coordinated_total_load_kw": [14, 14],
         },
         site_limit_kw=20,
         slot_minutes=60,
@@ -145,6 +147,8 @@ def test_saved_simulation_analysis_derives_fairness_and_site_snapshot():
     assert result["digital_twin"]["slot_count"] == 2
     assert result["economics"] is None
     assert result["economics_available"] is False
+    assert result["research_comparison"]["peak_reduction_kw"] == pytest.approx(10)
+    assert result["research_comparison"]["runtime_seconds"] is None
 
 
 def test_saved_simulation_analysis_computes_configured_economics():
