@@ -59,7 +59,7 @@ docker compose down
 
 For local development configuration, environment variables, troubleshooting, testing, and project details, see [the master documentation](./documentation.md).
 
-## How the project is organized
+## Architecture\n\nSee the [architecture overview](./docs/ARCHITECTURE.md) for a component map and request-flow diagram.\n\n## How the project is organized
 
 - `frontend/` — user interface and dashboard
 - `backend/` — API, data models, and scheduling logic
