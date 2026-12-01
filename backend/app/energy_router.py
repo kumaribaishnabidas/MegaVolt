@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import ResearchExperiment, SimulationRun
+from app.energy_sensitivity import evaluate_energy_sensitivity
 
 from app.energy_intelligence import (
     analyze_saved_simulation,
@@ -50,6 +51,12 @@ def site_digital_twin(payload: dict = Body(...)):
 @router.post("/research/compare")
 def research_comparison(payload: dict = Body(...)):
     return _run_calculation(compare_research_schedules, payload)
+
+
+@router.post("/scenario-sensitivity")
+def energy_scenario_sensitivity(payload: dict = Body(...)):
+    """Compare bounded solar, tariff and carbon assumptions without changing a schedule."""
+    return _run_calculation(evaluate_energy_sensitivity, payload)
 
 
 
