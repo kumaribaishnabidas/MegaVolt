@@ -308,6 +308,10 @@ html[data-theme="dark"] .ev-background-motion{opacity:.22;}
 @media(max-width:640px){.ev-background-car{width:112vw;max-height:30vh;}.ev-background-road{top:calc(50% + 19vw);}}
 @media(prefers-reduced-motion:reduce){.ev-background-motion{display:none}.page-content{animation:none}}
  
+.demo-shell,.auth-page{position:relative;isolation:isolate;}
+.demo-shell>.ev-background-motion,.auth-page>.ev-background-motion{z-index:0;}
+.demo-shell>*:not(.ev-background-motion),.auth-page>*:not(.ev-background-motion){position:relative;z-index:1;}
+
 /* Mobile workspace refinement: prevent header controls from spilling into multiple awkward rows */
 @media(max-width:720px){
  .app-shell{isolation:isolate;overflow-x:hidden;}
