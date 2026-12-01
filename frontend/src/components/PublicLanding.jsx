@@ -115,6 +115,7 @@ function LegalPage({ page, onBack }) {
 
 export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
   const [legalPage, setLegalPage] = useState(null);
+  const [contactPage, setContactPage] = useState(false);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
   const video = import.meta.env.VITE_PROTOTYPE_VIDEO_URL?.trim();
@@ -124,6 +125,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
   const previewSite = demoPreview?.sites?.find((site) => site.id === previewSiteId) || demoPreview?.sites?.[0];
   const previewLabels = Array.from({ length: previewSite?.baseline_kw?.length || 24 }, (_, index) => `${String(index).padStart(2, "0")}:00`);
   if (legalPage) return <LegalPage page={legalPage} onBack={() => setLegalPage(null)} />;
+  if (contactPage) return <ContactPage onBack={() => setContactPage(false)} />;
 
   return (
     <main className="landing-page">
@@ -135,7 +137,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
           <a href="#about">About the project</a>
           <a href="#documentation">Documentation</a>
           <a href="#video">Walkthrough</a>
-          <a href="#faq">Questions</a>
+          <a href="#faq">Questions</a>\n          <button type="button" className="landing-link-button" onClick={() => setContactPage(true)}>Contact</button>
         </nav>
         <div className="landing-nav-actions">
           <button type="button" className="landing-link-button" onClick={onLogin}>Sign in</button>
@@ -146,7 +148,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
           <summary aria-label="Open navigation">☰</summary>
           <nav aria-label="Main navigation">
             <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
-            <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
+            <a href="#video">Walkthrough</a><a href="#faq">Questions</a><button type="button" onClick={() => setContactPage(true)}>Contact</button>
             <button type="button" onClick={onLogin}>Sign in</button>
             <button type="button" onClick={onSignUp}>Sign up</button>
             <button type="button" onClick={onExplore}>Explore the demo</button>
@@ -316,7 +318,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
         <div className="landing-footer-brand"><BrandLogo className="landing-logo" /><strong>MegaVolt</strong><p>EV charging schedules made easier to understand.</p></div>
         <div><b>PRODUCT</b><a href="#home">Home</a><a href="#features">Features</a><button type="button" onClick={onExplore}>Explore demo</button><button type="button" onClick={onLogin}>Dashboard sign in</button></div>
         <div><b>RESOURCES</b><a href="#documentation">Documentation</a><a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/README.md" target="_blank" rel="noreferrer">User guide</a><a href="#video">Prototype video</a><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer">GitHub repository</a></div>
-        <div><b>PROJECT</b><a href="#about">About TX-ELE-03</a><a href="#how">Research approach</a><a href="#documentation">Technology stack</a><a href="mailto:megavolt2124@gmail.com">Contact</a></div>
+        <div><b>PROJECT</b><a href="#about">About TX-ELE-03</a><a href="#how">Research approach</a><a href="#documentation">Technology stack</a><button type="button" onClick={() => setContactPage(true)}>Contact</button></div>
         <div><b>LEGAL</b>
           <button type="button" onClick={() => setLegalPage("privacy")}>Privacy overview</button>
           <button type="button" onClick={() => setLegalPage("terms")}>Terms of use</button>
