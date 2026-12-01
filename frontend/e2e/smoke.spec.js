@@ -99,3 +99,47 @@ test("research experiments expose statistical details and downloadable reports",
   await page.getByRole("button", { name: "Export JSON" }).click();
   expect((await jsonDownload).suggestedFilename()).toBe("megavolt-experiment-7.json");
 });
+
+
+test("saved experiment comparison flags incompatible configurations and exports reports", async ({ page }) => {
+  const summary = (id, name) => ({
+    id, name, algorithm_version: "phase1-cp-sat-v1", data_provenance: "synthetic_demo",
+    source_run_ids: [id * 10, id * 10 + 1], run_count: 2,
+    created_at: "2026-12-01T10:00:00+00:00",
+    metrics: { distributions: { peak_reduction_kw: { mean: id === 7 ? 8 : 6 } } },
+  });
+  const detail = (id, siteLimit) => ({
+    ...summary(id, "Experiment " + id),
+    metrics: {
+      per_run: [{ run_id: id * 10, site_limit_kw: siteLimit, slot_minutes: 60, ev_count: 4 }],
+      distributions: {
+        peak_reduction_kw: { count: 1, mean: id === 7 ? 8 : 6 },
+        mean_fulfillment_percent: { count: 1, mean: 90 },
+      },
+    },
+  });
+  await page.route("**/api/simulation/history?limit=100", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/energy/research/experiments?limit=50", (route) => route.fulfill({
+    json: { count: 2, items: [summary(7, "Experiment 7"), summary(8, "Experiment 8")] },
+  }));
+  await page.route("**/api/energy/research/experiments/7", (route) => route.fulfill({ json: detail(7, 50) }));
+  await page.route("**/api/energy/research/experiments/8", (route) => route.fulfill({ json: detail(8, 60) }));
+
+  await openDashboard(page);
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("button", { name: "Benchmarks" }).click();
+  await page.getByLabel("First experiment").selectOption("7");
+  await page.getByLabel("Second experiment").selectOption("8");
+  await page.getByRole("button", { name: "Compare experiments" }).click();
+
+  await expect(page.getByText(/not directly comparable/i)).toBeVisible();
+  await expect(page.getByText(/Site limit, slot duration, or fleet size differs/i)).toBeVisible();
+  await expect(page.getByText("2.000")).toBeVisible();
+
+  const csvDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export comparison CSV" }).click();
+  expect((await csvDownload).suggestedFilename()).toBe("megavolt-research-comparison.csv");
+  const jsonDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export comparison JSON" }).click();
+  expect((await jsonDownload).suggestedFilename()).toBe("megavolt-research-comparison.json");
+});
