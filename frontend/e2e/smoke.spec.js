@@ -211,3 +211,28 @@ test("what-if studio varies charger power assumptions and exports scenario resul
   await page.getByRole("button", { name: "Export scenario CSV" }).click();
   expect((await download).suggestedFilename()).toBe("megavolt-what-if-scenarios.csv");
 });
+
+
+test("what-if studio runs a bounded multi-variable research matrix", async ({ page }) => {
+  const scenario = { site_limit_kw: 100, slot_minutes: 60, building_load_kw: [20, 30], evs: [
+    { id: "EV-1", arrival_slot: 0, departure_slot: 2, required_energy_kwh: 6, max_power_kw: 7.2, priority: 1 },
+    { id: "EV-2", arrival_slot: 0, departure_slot: 2, required_energy_kwh: 10, max_power_kw: 11, priority: 2 },
+  ] };
+  const requests = [];
+  await page.route("**/api/demo/scenario", (route) => route.fulfill({ json: scenario }));
+  await page.route("**/api/simulation/registered-scenario?soft=true", (route) => route.fulfill({ status: 404, json: { detail: "No saved site scenario" } }));
+  await page.route("**/api/simulation/run", async (route) => {
+    const body = route.request().postDataJSON(); requests.push(body);
+    await route.fulfill({ json: { status: "OPTIMAL", history_id: requests.length, metrics: { uncontrolled_peak_kw: 70, coordinated_peak_kw: Math.min(65, body.site_limit_kw), peak_reduction_kw: 5, total_energy_delivered_kwh: 12, total_energy_unmet_kwh: 4, completion_rate_percent: 75 } } });
+  });
+  await openDashboard(page);
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Compare scenarios" }).click();
+  await page.getByLabel("Run multi-variable comparison matrix").check();
+  await page.getByRole("button", { name: "Run 27-scenario matrix" }).click();
+  await expect.poll(() => requests.length, { timeout: 30000 }).toBe(27);
+  await expect(page.getByText("Scenario result matrix")).toBeVisible();
+  expect(new Set(requests.map((body) => body.site_limit_kw)).size).toBe(3);
+  expect(new Set(requests.map((body) => body.evs.length)).size).toBe(3);
+  expect(requests.every((body) => body.data_provenance === "synthetic_demo")).toBeTruthy();
+  expect(requests).toHaveLength(27);
+});
