@@ -37,6 +37,11 @@ def forecast_load_profile(values, horizon: int = 4) -> dict:
     x_all = np.arange(series.size, dtype=float)
     future_x = np.arange(series.size, series.size + horizon, dtype=float)
     future_trend = np.maximum(0.0, intercept + slope * future_x)
+    train_fitted = np.maximum(0.0, intercept + slope * x_train)
+    residual_spread = float(np.std(train - train_fitted, ddof=1)) if train.size > 2 else 0.0
+    interval_width = 1.28 * residual_spread
+    lower_band = np.maximum(0.0, future_trend - interval_width)
+    upper_band = future_trend + interval_width
     persistence_future = np.full(horizon, series[-1], dtype=float)
 
     return {
@@ -46,6 +51,14 @@ def forecast_load_profile(values, horizon: int = 4) -> dict:
         "holdout_slots": int(actual.size),
         "forecast_horizon_slots": int(horizon),
         "forecast_kw": [float(v) for v in future_trend],
+        "forecast_interval": {
+            "nominal_coverage_percent": 80,
+            "method": "heuristic_linear_fit_residual_band",
+            "residual_standard_deviation_kw": residual_spread,
+            "lower_kw": [float(v) for v in lower_band],
+            "upper_kw": [float(v) for v in upper_band],
+            "caveat": "This heuristic band is not a calibrated statistical prediction interval; validate with timestamped multi-day holdouts before operational interpretation.",
+        },
         "persistence_baseline_forecast_kw": [float(v) for v in persistence_future],
         "backtest": {
             "chronology": "train_on_earlier_slots_test_on_final_20_percent",
