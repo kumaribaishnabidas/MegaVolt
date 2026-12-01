@@ -115,7 +115,7 @@ export default function BenchmarkAnalysis() {
     const content = format === "json" ? JSON.stringify(payload, null, 2) : [
       ["metric", "left_mean", "right_mean", "right_minus_left", "comparable", "reasons"].join(","),
       ...comparisonResult.metrics.map((item) => [item.key, item.left ?? "", item.right ?? "", item.difference ?? "", comparisonResult.comparable, comparisonResult.reasons.join("; ")].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")),
-    ].join("\\n");
+    ].join("\n");
     const mime = format === "json" ? "application/json;charset=utf-8" : "text/csv;charset=utf-8";
     const url = URL.createObjectURL(new Blob([content], { type: mime }));
     const anchor = document.createElement("a");
