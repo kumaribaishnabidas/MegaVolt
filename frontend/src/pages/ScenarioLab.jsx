@@ -4,7 +4,7 @@ import LoadChart from "../components/LoadChart";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
 import { buildSiteLimitSweep } from "../utils/sensitivity";
-import { applyChargerPowerMultiplier, scenarioCsvCell } from "../utils/whatIfScenarios";
+import { applyChargerPowerMultiplier, scaleScenarioFleet, scenarioCsvCell } from "../utils/whatIfScenarios";
 
 const number = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 
@@ -16,6 +16,7 @@ export default function ScenarioLab() {
   const [stepKw, setStepKw] = useState("10");
   const [pointCount, setPointCount] = useState("5");
   const [chargerPowerMultiplier, setChargerPowerMultiplier] = useState("1");
+  const [fleetScaleFactor, setFleetScaleFactor] = useState("1");
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,7 +66,8 @@ export default function ScenarioLab() {
     let limits;
     try {
       limits = buildSiteLimitSweep(baseLimit, stepKw, Number(pointCount));
-      applyChargerPowerMultiplier(scenario, Number(chargerPowerMultiplier));
+      const scaled = scaleScenarioFleet(scenario, Number(fleetScaleFactor));
+      applyChargerPowerMultiplier(scaled, Number(chargerPowerMultiplier));
     } catch (err) {
       setError(err.message);
       return;
@@ -78,13 +80,14 @@ export default function ScenarioLab() {
     const next = [];
     try {
       for (const limit of limits) {
-        const transformed = applyChargerPowerMultiplier(scenario, Number(chargerPowerMultiplier));
+        const scaled = scaleScenarioFleet(scenario, Number(fleetScaleFactor));
+        const transformed = applyChargerPowerMultiplier(scaled, Number(chargerPowerMultiplier));
         const result = await api.post("/api/simulation/run", {
           ...transformed,
           site_limit_kw: limit,
           data_provenance: source === "demo" ? "synthetic_demo" : "user_supplied_unverified",
         });
-        next.push({ limit, chargerPowerMultiplier: Number(chargerPowerMultiplier), result });
+        next.push({ limit, chargerPowerMultiplier: Number(chargerPowerMultiplier), fleetScaleFactor: Number(fleetScaleFactor), fleetCount: transformed.evs.length, result });
         setResults([...next]);
         setCompleted(next.length);
       }
@@ -96,9 +99,9 @@ export default function ScenarioLab() {
   }
 
   function downloadScenarioCsv() {
-    const columns = ["site_limit_kw", "charger_power_multiplier", "ev_count", "solver_status", "uncontrolled_peak_kw", "coordinated_peak_kw", "peak_reduction_kw", "energy_delivered_kwh", "energy_unmet_kwh", "completion_rate_percent", "history_id"];
-    const rows = results.map(({ limit, chargerPowerMultiplier: factor, result }) => ({
-      site_limit_kw: limit, charger_power_multiplier: factor, ev_count: scenario?.evs.length, solver_status: result.status,
+    const columns = ["site_limit_kw", "fleet_scale_factor", "ev_count", "charger_power_multiplier", "solver_status", "uncontrolled_peak_kw", "coordinated_peak_kw", "peak_reduction_kw", "energy_delivered_kwh", "energy_unmet_kwh", "completion_rate_percent", "history_id"];
+    const rows = results.map(({ limit, chargerPowerMultiplier: factor, fleetScaleFactor: fleetFactor, fleetCount, result }) => ({
+      site_limit_kw: limit, fleet_scale_factor: fleetFactor, ev_count: fleetCount, charger_power_multiplier: factor, solver_status: result.status,
       uncontrolled_peak_kw: result.metrics.uncontrolled_peak_kw, coordinated_peak_kw: result.metrics.coordinated_peak_kw,
       peak_reduction_kw: result.metrics.peak_reduction_kw, energy_delivered_kwh: result.metrics.total_energy_delivered_kwh,
       energy_unmet_kwh: result.metrics.total_energy_unmet_kwh, completion_rate_percent: result.metrics.completion_rate_percent, history_id: result.history_id,
@@ -127,7 +130,7 @@ export default function ScenarioLab() {
           <button type="button" className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${source === "demo" ? "bg-cyan-300 text-slate-950" : "border border-white/10 text-slate-300"}`} onClick={() => changeSource("demo")}>Synthetic demo</button>
           <button type="button" disabled={!siteScenario} className={`rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-40 ${source === "site" ? "bg-cyan-300 text-slate-950" : "border border-white/10 text-slate-300"}`} onClick={() => changeSource("site")}>Saved site inputs</button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <label className="field-label">Centre site ceiling (kW)
             <input className="field-input mt-2 w-full" type="number" min="0.1" step="0.1" value={baseLimit} onChange={(event) => setBaseLimit(event.target.value)} />
           </label>
@@ -141,6 +144,14 @@ export default function ScenarioLab() {
               <option value="1">100% baseline rating</option>
               <option value="1.25">125% of request rating</option>
               <option value="1.5">150% of request rating</option>
+            </select>
+          </label>
+          <label className="field-label">Fleet size assumption
+            <select className="field-input mt-2 w-full" value={fleetScaleFactor} onChange={(event) => setFleetScaleFactor(event.target.value)}>
+              <option value="1">1× baseline fleet</option>
+              <option value="1.5">1.5× baseline fleet</option>
+              <option value="2">2× baseline fleet</option>
+              <option value="3">3× baseline fleet</option>
             </select>
           </label>
           <label className="field-label">Number of scenarios
@@ -157,7 +168,7 @@ export default function ScenarioLab() {
             {busy ? `Running ${completed}/${Number(pointCount)}…` : "Run sensitivity sweep"}
           </button>
         </div>
-        <Notice>Each run is saved as a simulation-history record. Charger-power multipliers are software what-if assumptions applied to EV request limits (capped at the API maximum of 350 kW); they do not change physical charger hardware, transformer ratings or establish a safe operating limit. For saved site inputs, these are derived scenarios, not measured changes to the fleet.</Notice>
+        <Notice>Each run is saved as a simulation-history record. Fleet scaling deterministically replicates the supplied EV request pattern; it is a synthetic assumption, not a measured fleet count. Charger-power multipliers are software assumptions capped at the API maximum of 350 kW. Neither control changes physical hardware or establishes a safe operating limit. Saved site inputs remain unverified.</Notice>
       </section>
 
       {results.length > 0 && <>
@@ -187,9 +198,9 @@ export default function ScenarioLab() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5"><div><h3 className="font-semibold text-white">Scenario result matrix</h3><p className="muted mt-1">Every row is a separately persisted OR-Tools simulation.</p></div><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={downloadScenarioCsv}>Export scenario CSV</button></div>
           <div className="overflow-x-auto">
             <table className="data-table w-full text-sm">
-              <thead><tr><th>Site ceiling (kW)</th><th>Charger power factor</th><th>Solver status</th><th>Unmanaged peak</th><th>Coordinated peak</th><th>Peak reduction</th><th>Delivered (kWh)</th><th>Unmet (kWh)</th><th>Completion</th><th>History ID</th></tr></thead>
-              <tbody>{results.map(({ limit, chargerPowerMultiplier: factor, result }, index) => <tr key={`${limit}-${factor}-${index}`}>
-                <td>{number(limit, 1)}</td><td>{number(factor * 100, 0)}%</td><td>{result.status}</td>
+              <thead><tr><th>Site ceiling (kW)</th><th>Fleet size</th><th>Charger power factor</th><th>Solver status</th><th>Unmanaged peak</th><th>Coordinated peak</th><th>Peak reduction</th><th>Delivered (kWh)</th><th>Unmet (kWh)</th><th>Completion</th><th>History ID</th></tr></thead>
+              <tbody>{results.map(({ limit, chargerPowerMultiplier: factor, fleetCount, result }, index) => <tr key={`${limit}-${factor}-${index}`}>
+                <td>{number(limit, 1)}</td><td>{fleetCount} EVs</td><td>{number(factor * 100, 0)}%</td><td>{result.status}</td>
                 <td>{number(result.metrics.uncontrolled_peak_kw)}</td><td>{number(result.metrics.coordinated_peak_kw)}</td>
                 <td>{number(result.metrics.peak_reduction_kw)}</td><td>{number(result.metrics.total_energy_delivered_kwh)}</td>
                 <td>{number(result.metrics.total_energy_unmet_kwh)}</td><td>{number(result.metrics.completion_rate_percent, 1)}%</td>
