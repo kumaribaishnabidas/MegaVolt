@@ -331,7 +331,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
           <button type="button" onClick={() => setLegalPage("privacy")}>Data policy</button>
         </div>
       </footer>
-      <div className="landing-footer-bottom"><div className="landing-footer-locale"><span>Language</span> · English</div><div className="landing-footer-social"><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer" aria-label="GitHub">GH</a><a href="mailto:megavolt2124@gmail.com" aria-label="Email">Email</a><span>TX-ELE-03 · MegaVolt prototype</span></div><p>© 2026 MegaVolt · Educational prototype</p></div>
+      <div className="landing-footer-bottom"><div className="landing-footer-locale"><span>Language</span> · English</div><div className="landing-footer-social"><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer" aria-label="GitHub">GitHub</a><a href="mailto:megavolt2124@gmail.com" aria-label="Email">Email</a><span>TX-ELE-03 · MegaVolt prototype</span></div><p>© 2026 MegaVolt · Educational prototype</p></div>
     </main>
   );
 }
