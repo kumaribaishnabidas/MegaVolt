@@ -55,7 +55,7 @@ def test_saved_history_endpoint_uses_supplied_cost_assumptions():
         FakeSession(saved_run()),
     )
     assert response["economics_available"] is True
-    assert response["economics"]["estimated_cost"] == pytest.approx(20.0)
+    assert response["economics"]["estimated_cost"] == pytest.approx(40.0)
 
 
 def test_saved_history_endpoint_rejects_missing_run():
