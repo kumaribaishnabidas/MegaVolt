@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { api } from "../services/api";
+import { api, getSiteScenario } from "../services/api";
 import MetricCard from "../components/MetricCard";
 import LoadChart from "../components/LoadChart";
 import Notice from "../components/Notice";
 import ChargingTimeline from "../components/ChargingTimeline";
 import SimulationReport from "../components/SimulationReport";
+import ChargeSparkline from "../components/ChargeSparkline";
 
 function formatSlotLabel(index, slotMinutes = 60) {
   const totalMinutes = index * slotMinutes;
@@ -60,7 +61,7 @@ export default function Simulation({ onResult }) {
       }
 
       try {
-        const saved = await api.get("/api/simulation/registered-scenario");
+        const saved = await getSiteScenario();
         setSiteScenario(saved);
         setSiteScenarioMessage("");
       } catch (err) {
