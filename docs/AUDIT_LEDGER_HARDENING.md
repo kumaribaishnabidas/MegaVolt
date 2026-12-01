@@ -87,3 +87,8 @@ This inventory is based on the inspected API routes and telemetry persistence mo
 
 - Regression coverage injects an audit-append failure during EV creation and asserts that the EV domain row is not persisted and no `ev.created` ledger event remains.
 - This test exercises transaction rollback consistency for the route under test. It is not a substitute for coverage of every audited mutation endpoint or production database configuration.
+
+
+## Static review note: bounded predecessor anchor (pending code/test work)
+
+The current bounded verification path recalculates the immediate predecessor's payload hash and checks its genesis link only when that predecessor is sequence 1. For ranges starting after sequence 2, it does not recursively verify the predecessor's own linkage to the earlier chain. Therefore a valid result for a bounded range should be interpreted as internal consistency of the selected records relative to the immediate predecessor anchor, not proof that the anchor is connected to genesis. Follow-up work should verify the anchor path or use an independently retained checkpoint, with regression tests for tampering in predecessor links at multiple depths. This note is a static review observation; no tests were run in this session.
