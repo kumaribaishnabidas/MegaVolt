@@ -1,7 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, getRememberedSession, setAuthToken } from "./services/api";
-import Login from "./components/Login";
-import PublicLanding from "./components/PublicLanding";
 import BrandLogo from "./components/BrandLogo";
 import Dashboard from "./pages/Dashboard";
 import EVManagement from "./pages/EVManagement";
@@ -12,33 +8,18 @@ import ScenarioLab from "./pages/ScenarioLab";
 import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
 import OperationsCenter from "./pages/OperationsCenter";
-import AIAssistant from "./components/AIAssistant";
-import Forecasting from "./pages/Forecasting";
-import AnomalyCenter from "./pages/AnomalyCenter";
-import DemoWorkspace from "./pages/DemoWorkspace";
 import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
-import { LogoutPage, ProfilePage } from "./pages/AccountPages";
-
-const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/app", profile: "/profile", logout: "/logout" };
-
-function viewFromLocation() {
-  const rawPath = window.location.pathname;
-  const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/";
-  return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing";
-}
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing" },
   { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge" },
   { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day" },
-  { id: "forecast", label: "Load forecast", icon: "↗", hint: "What demand may look like" },
   { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule" },
   { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans" },
   { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things" },
   { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods" },
   { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data" },
-  { id: "anomalies", label: "Anomaly review", icon: "⚑", hint: "Readings that may need a look" },
   { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health" },
 ];
 
@@ -209,14 +190,12 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
           {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
           {active === "evs" && <EVManagement />}
           {active === "load" && <LoadProfile />}
-          {active === "forecast" && <Forecasting />}
-          {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
+                    {active === "simulation" && <Simulation onResult={setLatestSimulation} />}
           {active === "history" && <SimulationHistory />}
           {active === "scenario-lab" && <ScenarioLab />}
           {active === "benchmark" && <BenchmarkAnalysis />}
           {active === "telemetry" && <Telemetry />}
-          {active === "anomalies" && <AnomalyCenter />}
-          {active === "operations" && <OperationsCenter />}
+                    {active === "operations" && <OperationsCenter />}
           </div>
 
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />
