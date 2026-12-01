@@ -422,3 +422,12 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
  .ev-background-motion{z-index:0!important;opacity:.18!important;}
  .app-shell>*:not(.ev-background-motion){position:relative;z-index:1;}
 }
+
+/* Compact profile visualization and setup guidance */
+.getting-started{border-color:rgba(103,232,249,.28);background:linear-gradient(135deg,rgba(34,211,238,.08),rgba(15,23,42,.6) 60%);}
+.setup-steps{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;list-style:none;padding:0;font-size:.8rem;color:#94a3b8;}
+.setup-steps li{display:flex;align-items:center;gap:.5rem;}
+.setup-steps li span{display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:999px;border:1px solid rgba(148,163,184,.35);font-size:.7rem;font-weight:700;}
+.header-chip{display:inline-flex;align-items:center;gap:.4rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);border-radius:999px;padding:.45rem .8rem;font-size:.75rem;white-space:nowrap;}
+.workspace-main{padding-bottom:4.5rem;}
+.charge-sparkline svg{display:block;overflow:visible}.charge-sparkline-window{fill:rgba(148,163,184,.12)}.charge-sparkline-axis{stroke:rgba(148,163,184,.3);stroke-width:1}.charge-sparkline-bar{fill:#22d3ee}.charge-sparkline-label{fill:#64748b;font-size:8px;font-variant-numeric:tabular-nums}.fulfilment-bar{display:block;width:4.5rem;height:4px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}.fulfilment-bar>span{display:block;height:100%;border-radius:999px;background:#34d399;}
