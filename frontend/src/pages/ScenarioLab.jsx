@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../services/api";
+import { api, getSiteScenario } from "../services/api";
 import LoadChart from "../components/LoadChart";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
@@ -29,7 +29,7 @@ export default function ScenarioLab() {
         setError(err.message);
       }
       try {
-        const saved = await api.get("/api/simulation/registered-scenario");
+        const saved = await getSiteScenario();
         setSiteScenario(saved);
       } catch {
         setSiteScenario(null);
