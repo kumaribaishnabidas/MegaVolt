@@ -155,6 +155,14 @@ MIGRATIONS = (
             "ON research_experiments (created_at DESC)",
         ),
     ),
+    (
+        12,
+        "persistent_energy_sensitivity_experiments",
+        (
+            "CREATE TABLE IF NOT EXISTS energy_sensitivity_experiments (id SERIAL PRIMARY KEY, name VARCHAR(160) NOT NULL, description VARCHAR(1000) NOT NULL DEFAULT '', provenance VARCHAR(120) NOT NULL DEFAULT 'caller-supplied assumptions', schema_version VARCHAR(80) NOT NULL DEFAULT 'megavolt.energy-sensitivity.v1', input_json JSON NOT NULL, result_json JSON NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_energy_sensitivity_experiments_created_at ON energy_sensitivity_experiments (created_at DESC)",
+        ),
+    ),
 )
 
 
