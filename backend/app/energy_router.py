@@ -325,8 +325,16 @@ def compare_sensitivity_experiments(payload: dict = Body(...), db: Session = Dep
     if any(item is None for item in items):
         raise HTTPException(404, "One or more sensitivity experiments were not found.")
     snapshots = [_sensitivity_summary(item) for item in items]
-    compatible = all(item.schema_version == snapshots[0]["schema_version"] for item in items)
+    first = snapshots[0]
+    compatibility_checks = {
+        "schema_version": all(item["schema_version"] == first["schema_version"] for item in snapshots),
+        "slot_minutes": all(item["input"].get("slot_minutes") == first["input"].get("slot_minutes") for item in snapshots),
+        "series_length": all(len(item["input"].get("building_load_kw", [])) == len(first["input"].get("building_load_kw", [])) for item in snapshots),
+        "base_profiles": all(all(item["input"].get(key) == first["input"].get(key) for key in ("building_load_kw", "ev_charge_kw", "solar_generation_kw", "tariff_per_kwh", "carbon_intensity_kg_per_kwh")) for item in snapshots),
+    }
+    compatible = all(compatibility_checks.values())
     return {
         "items": snapshots, "schema_compatible": compatible,
-        "comparison_note": "Saved descriptive results are provided side by side. Scenario rows may represent different input assumptions; this comparison does not establish causality or statistical significance.",
+        "compatibility_checks": compatibility_checks,
+        "comparison_note": "Snapshots are returned side by side. A compatible flag means the stored schema, slot duration, series length and base profiles match; multiplier grids can still differ. This comparison does not establish causality or statistical significance.",
     }
