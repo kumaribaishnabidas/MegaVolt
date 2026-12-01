@@ -232,16 +232,160 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 }
 
 
-export default function App() {
+
+import { api, getRememberedSession, setAuthToken } from "./services/api";
+import Login from "./components/Login";
+import PublicLanding from "./components/PublicLanding";
+import DemoWorkspace from "./pages/DemoWorkspace";
+import { LogoutPage, ProfilePage } from "./pages/AccountPages";
+const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/app", profile: "/profile", logout: "/logout" };
+function viewFromLocation() { const rawPath = window.location.pathname; const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/"; return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing"; }
+function AuthenticatedApp() {
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem("megavolt-theme") === "light" ? "light" : "dark"; }
     catch { return "dark"; }
   });
+  const [checking, setChecking] = useState(true);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [googleAuth, setGoogleAuth] = useState({ enabled: false, clientId: null });
+  const [registrationEnabled, setRegistrationEnabled] = useState(false);
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [user, setUser] = useState(null);
+  const [configError, setConfigError] = useState("");
+  const [entryView, setEntryView] = useState(viewFromLocation);
+  const [connectionAttempt, setConnectionAttempt] = useState(0);
+
+  const navigateView = useCallback((view, replace = false) => {
+    const path = VIEW_PATHS[view] || VIEW_PATHS.landing;
+    if (window.location.pathname !== path) window.history[replace ? "replaceState" : "pushState"]({ view }, "", path);
+    setEntryView(view);
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => setEntryView(viewFromLocation());
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     try { localStorage.setItem("megavolt-theme", theme); } catch { /* Theme still works for this page. */ }
   }, [theme]);
+
   const toggleTheme = useCallback(() => setTheme((current) => current === "dark" ? "light" : "dark"), []);
-  return <DashboardApp user={null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => {}} onLogoutRoute={() => {}} />;
+
+  useEffect(() => {
+    let active = true;
+    const rememberedSession = getRememberedSession();
+    setChecking(true);
+    setConfigError("");
+    api.get("/api/auth/config").then(async (config) => {
+      if (!active) return;
+      setAuthRequired(Boolean(config.enabled));
+      setGoogleAuth({ enabled: Boolean(config.google_enabled), clientId: config.google_client_id || null });
+      setRegistrationEnabled(Boolean(config.registration_enabled));
+      setDemoEnabled(Boolean(config.demo_enabled));
+      if (!config.enabled) {
+        setAuthToken(null);
+        return;
+      }
+      if (!rememberedSession) return;
+      try {
+        const session = await api.get("/api/auth/me");
+        if (!active) return;
+        if (session.user) {
+          setUser(session.user);
+          navigateView("app", true);
+        } else {
+          setAuthToken(null);
+        }
+      } catch {
+        if (active) setAuthToken(null);
+      }
+    }).catch((error) => {
+      if (!active) return;
+      setConfigError(error.message);
+    }).finally(() => {
+      if (active) setChecking(false);
+    });
+    return () => { active = false; };
+  }, [connectionAttempt, navigateView]);
+
+  async function signIn(username, password, rememberMe) {
+    const result = await api.post("/api/auth/login", { username, password });
+    if (!result?.access_token || !result.user) {
+      throw new Error("Authentication is not enabled or the server did not issue a session.");
+    }
+    setAuthToken(result.access_token, {
+      remember: rememberMe,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
+    setUser(result.user);
+    navigateView("app");
+  }
+
+  async function signInWithGoogle(credential, rememberMe) {
+    const result = await api.post("/api/auth/google", { credential });
+    if (!result?.access_token || !result.user) {
+      throw new Error("Google sign-in couldn’t finish. Please try again.");
+    }
+    setAuthToken(result.access_token, {
+      remember: rememberMe,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
+    setUser(result.user);
+    navigateView("app");
+  }
+
+  async function registerAccount(username, password) {
+    const result = await api.post("/api/auth/register", { username, password });
+    if (!result?.access_token || !result.user) {
+      throw new Error("MegaVolt couldn’t create your account. Please try again.");
+    }
+    setAuthToken(result.access_token, {
+      remember: false,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
+    setUser(result.user);
+    navigateView("app");
+  }
+
+  async function signInAsDemo() {
+    const result = await api.post("/api/auth/demo", {});
+    if (!result?.access_token || !result.user) {
+      throw new Error("The demo session couldn’t start. Please try again.");
+    }
+    setAuthToken(result.access_token, {
+      remember: false,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
+    setUser(result.user);
+    navigateView("app");
+  }
+
+  function signOut() {
+    setAuthToken(null);
+    setUser(null);
+    navigateView("login");
+  }
+
+  if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
+  if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
+  const showAuth = ["login", "signup"].includes(entryView) || (authRequired && !user && ["app", "profile", "logout"].includes(entryView));
+  if (showAuth) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onModeChange={(mode) => navigateView(mode === "register" ? "signup" : "login")} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
+  if (entryView === "profile" && user) return <ProfilePage user={user} theme={theme} onToggleTheme={toggleTheme} onBack={() => navigateView("app")} onSignOut={() => navigateView("logout")} />;
+  if (entryView === "logout" && user) return <LogoutPage theme={theme} onToggleTheme={toggleTheme} onCancel={() => navigateView("app")} onConfirm={signOut} />;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={() => navigateView(authRequired ? "login" : "app")} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
+  if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onProfile={() => navigateView("profile")} onLogout={() => navigateView("logout")} theme={theme} onToggleTheme={toggleTheme} />;
+  return <DashboardApp user={authRequired ? user : null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => navigateView("profile")} onLogoutRoute={() => navigateView("logout")} />;
 }
+
+
+
+
+export default AuthenticatedApp;
