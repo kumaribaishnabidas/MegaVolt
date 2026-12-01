@@ -53,3 +53,12 @@ Example:
 ## Validation
 
 The pure calculation is covered by `backend/tests/test_energy_sensitivity.py`. Run the complete backend suite with `pytest -q` from `backend/`.
+
+## Research exports
+
+After a successful matrix evaluation, the Energy Intelligence panel offers:
+
+- **CSV** — includes a metadata row, every supplied input time slot, each evaluated scenario, and the assumption note. Cells are quoted and spreadsheet-formula prefixes are neutralized.
+- **JSON** — versioned as `megavolt.energy-sensitivity.v1`, preserving the full request assumptions, result combinations, export timestamp and interpretation flags.
+
+Exports are local downloads from the browser. They do not create database records or imply that scenario assumptions have been independently verified. Keep the input data and provenance with any report shared outside the project.
