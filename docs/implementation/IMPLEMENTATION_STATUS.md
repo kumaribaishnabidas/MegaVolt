@@ -7,21 +7,19 @@
 - Audit-ledger hardening is incremental; it lacks an external anchor and general tenant isolation is not established.
 
 ## Reference-diagram software tracks
-- **Energy resource profile accounting — initial API implemented:** building, EV, PV and signed-storage profile accounting with advisory metrics. No SOC or electrical dynamics.
-- **Remote monitoring summary — initial API implemented:** freshness classification for supplied sample observations. UI integrated in the Energy Models workspace; sample-based and no physical connections.
-- **Conceptual network topology — initial API implemented:** validates node IDs, parents and cycles. Workspace UI includes sample hierarchy editing/validation; synthetic aggregation remains planned.
+- **Energy resource profile accounting — API and workspace implemented:** building, EV, PV and signed-storage profile accounting with advisory metrics and net-import profile presentation. No SOC or electrical dynamics.
+- **Remote monitoring summary — API and workspace implemented:** freshness classification for supplied sample observations, with result status presentation. Sample-based and no physical connections.
+- **Conceptual network topology — API and workspace implemented:** validates node IDs, parents and cycles using editable JSON input. Synthetic aggregation remains planned.
 - No physical hardware control or integration is claimed.
 
 ## Validation
 CI must be checked on the latest branch commit. Do not claim tests ran locally unless they did.
 
 ## Remaining
-- Reconcile API inventory with OpenAPI.
-- UI integration for the new model endpoints.
-- Expand regression/API tests.
+- Reconcile API inventory with OpenAPI and verify endpoint coverage.
+- Add/expand frontend and API contract/regression tests.
+- Improve sample data generation and provenance-aware comparisons.
 - Continue docs and CI checks.
 
-
 ## Energy Models frontend validation refinement
-
-The Energy Models workspace includes profile input validation, calculated net-import profile bars, summary metric cards, and per-observation freshness status display. Frontend validation enforces equal profile lengths, non-empty finite entries and positive site-limit/staleness thresholds. These checks complement backend schema validation and do not change the optimizer.
+The workspace includes input validation, calculated net-import profile bars, summary metric cards, and per-observation freshness status display. Frontend validation enforces equal profile lengths, non-empty finite entries and positive site-limit/staleness thresholds. These checks complement backend schema validation and do not change the optimizer.
