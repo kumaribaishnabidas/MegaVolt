@@ -1,0 +1,38 @@
+import { test, expect } from "@playwright/test";
+
+test("dashboard loads and primary navigation is accessible", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle(/MegaVolt/i);
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(navigation).toBeVisible();
+  await expect(navigation.getByRole("button", { name: "Homepage" })).toHaveAttribute("aria-current", "page");
+  for (const label of ["Vehicle requests", "Building demand", "Charging plan", "Saved runs", "Compare scenarios", "Benchmarks", "Device readings", "System status"]) {
+    await navigation.getByRole("button", { name: label }).click();
+    await expect(navigation.getByRole("button", { name: label })).toHaveAttribute("aria-current", "page");
+  }
+});
+
+test("command palette supports navigation and Escape", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open command palette" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await page.getByRole("textbox", { name: "Search navigation" }).fill("charging plan");
+  await page.getByRole("button", { name: /Charging plan/ }).click();
+  await expect(page.getByRole("button", { name: "Charging plan" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Open command palette" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("mobile navigation can open and navigate", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: /Navigation menu/ });
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const nav = page.locator("#mobile-navigation");
+  await expect(nav).toBeVisible();
+  await nav.getByRole("button", { name: "Vehicle requests" }).click();
+  await expect(page.getByRole("button", { name: /Navigation menu/ })).toContainText("Vehicle requests");
+});
