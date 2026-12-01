@@ -32,7 +32,11 @@ export function compareResearchExperiments(left, right) {
 
   const reasons = [];
   for (const field of MATCH_FIELDS) {
-    if (!sameValue(left[field], right[field])) reasons.push(`Different ${field.replaceAll("_", " ")}.`);
+    if (left[field] == null || right[field] == null || left[field] === "" || right[field] === "") {
+      reasons.push(`Missing ${field.replaceAll("_", " ")} label.`);
+    } else if (!sameValue(left[field], right[field])) {
+      reasons.push(`Different ${field.replaceAll("_", " ")}.`);
+    }
   }
 
   const leftRuns = left.metrics?.per_run || [];
@@ -40,6 +44,10 @@ export function compareResearchExperiments(left, right) {
   const leftSignatures = [...new Set(leftRuns.map(runSignature))].sort();
   const rightSignatures = [...new Set(rightRuns.map(runSignature))].sort();
   if (!leftRuns.length || !rightRuns.length) reasons.push("One or both experiments have no per-run snapshots.");
+  const requiredRunFields = [...RUN_MATCH_FIELDS];
+  if ([...leftRuns, ...rightRuns].some((run) => requiredRunFields.some((field) => run?.[field] == null))) {
+    reasons.push("One or more source runs lack site limit, slot duration, or fleet-size metadata.");
+  }
   if (leftSignatures.length !== 1 || rightSignatures.length !== 1) reasons.push("An experiment contains mixed site limits, slot durations, or fleet sizes.");
   if (leftSignatures.length === 1 && rightSignatures.length === 1 && leftSignatures[0] !== rightSignatures[0]) {
     reasons.push("Site limit, slot duration, or fleet size differs between experiments.");
