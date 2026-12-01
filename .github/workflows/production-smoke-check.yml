@@ -1,0 +1,21 @@
+name: MegaVolt production smoke check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check frontend availability
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 10 --retry-all-errors https://megavolt-web.onrender.com/ -o /tmp/site.html
+          grep -qi "MegaVolt" /tmp/site.html
+      - name: Check backend readiness
+        run: |
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 20 --retry-all-errors https://megavolt-api.onrender.com/health/ready
