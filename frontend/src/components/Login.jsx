@@ -2,6 +2,7 @@ import { useState } from "react";
 import BrandLogo from "./BrandLogo";
 import GoogleSignInButton from "./GoogleSignInButton";
 import PasswordField from "./PasswordField";
+import ThemeToggle from "./ThemeToggle";
 
 function passwordIssues(password) {
   const issues = [];
@@ -12,7 +13,7 @@ function passwordIssues(password) {
   return issues;
 }
 
-export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = false, registrationEnabled = false, googleAuth, onGoogleLogin, onBack, initialMode = "login" }) {
+export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = false, registrationEnabled = false, googleAuth, onGoogleLogin, onBack, onModeChange, theme = "dark", onToggleTheme, initialMode = "login" }) {
   const [mode, setMode] = useState(initialMode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -35,6 +36,7 @@ export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = 
 
   function switchMode(nextMode) {
     setMode(nextMode);
+    onModeChange?.(nextMode);
     setPassword("");
     setConfirmPassword("");
     clearMessages();
@@ -125,6 +127,7 @@ export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = 
           <div className="auth-visual-stat"><span>TX-ELE-03</span><span>Electrical Engineering</span></div>
         </aside>
         <section className="auth-form-panel">
+          <div className="auth-panel-tools"><ThemeToggle theme={theme} onToggle={onToggleTheme} /></div>
           {!googleEnabled && <div className="auth-mode-switch" role="tablist" aria-label="Sign-in options">
             <button type="button" role="tab" aria-selected={!isRegistration} className={!isRegistration ? "active" : ""} onClick={() => switchMode("login")} disabled={authBusy}>Sign in</button>
             {canRegister && <button type="button" role="tab" aria-selected={isRegistration} className={isRegistration ? "active" : ""} onClick={() => switchMode("register")} disabled={authBusy}>Create account</button>}
@@ -170,3 +173,4 @@ export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = 
     </main>
   );
 }
+
