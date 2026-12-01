@@ -157,7 +157,7 @@ export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = 
             </div>
             <p className="demo-login-description">Open a seeded practice workspace without a personal account. Demo sites and records are isolated from production data and do not control real equipment.</p>
             <ul className="demo-login-details">
-              <li>Starts with the read-only EV Owner role; other demo roles stay within the demo tenant</li>
+              <li>Starts in the read-only EV Owner role; switch to one of five seeded roles from the dashboard</li>
               <li>Switch between apartment and IT park synthetic sites</li>
               <li>Session is kept only in this tab; a refresh signs you out</li>
             </ul>

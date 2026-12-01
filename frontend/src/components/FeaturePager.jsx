@@ -1,9 +1,9 @@
-export default function FeaturePager({ items, activeIndex, onNavigate }) {
+export default function FeaturePager({ items, activeIndex, onNavigate, label = "Feature page navigation" }) {
   if (!items?.length) return null;
   const previous = activeIndex > 0 ? items[activeIndex - 1] : null;
   const next = activeIndex < items.length - 1 ? items[activeIndex + 1] : null;
   return (
-    <nav className="feature-pager" aria-label="Feature page navigation">
+    <nav className="feature-pager" aria-label={label}>
       <button type="button" className="feature-pager-button" onClick={() => previous && onNavigate(previous.id)} disabled={!previous}>
         <span aria-hidden="true">←</span><span><small>Previous</small><strong>{previous?.label || "First feature"}</strong></span>
       </button>

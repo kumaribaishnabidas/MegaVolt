@@ -28,6 +28,13 @@ const fmt = (value, digits = 1) => Number.isFinite(Number(value)) ? Number(value
 const hourLabels = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
 const canOperate = (role) => ["platform_admin", "organization_admin", "facility_manager", "charging_operator"].includes(role);
 const canManageSite = (role) => ["platform_admin", "organization_admin", "facility_manager"].includes(role);
+const roleDescriptions = {
+  platform_admin: "Run demo schedules and update demo site settings. Platform-wide settings stay locked.",
+  organization_admin: "Run schedules and update settings for the selected demo site.",
+  facility_manager: "Manage the selected demo site's scheduling limit and run scenarios.",
+  charging_operator: "Run charging scenarios and review results. Site settings stay read-only.",
+  ev_owner: "Read-only view of vehicles, requests and saved demo results.",
+};
 
 function Panel({ title, children, note }) {
   return <section className="panel demo-panel"><div className="demo-panel-heading"><h3>{title}</h3>{note && <p>{note}</p>}</div>{children}</section>;
@@ -168,7 +175,7 @@ export default function DemoWorkspace({ user, onUserChange, onLogout }) {
         <div className="demo-brand"><BrandLogo className="h-14 w-auto" /><span>MegaVolt</span></div>
         <div className="demo-header-controls">
           <label>Site<select className="field-input" value={context?.active_site.id || ""} disabled={busy} onChange={(event) => changeSite(event.target.value)}>{context?.sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
-          <label>Explore as<select className="field-input" value={user?.username || ""} disabled={busy} onChange={(event) => changeRole(event.target.value)}>{context?.available_demo_identities.map((identity) => <option key={identity.username} value={identity.username}>{identity.display_name}</option>)}</select></label>
+          <label>Explore as<select className="field-input" aria-label="Explore as a seeded demo role" value={user?.username || ""} disabled={busy} onChange={(event) => changeRole(event.target.value)}>{context?.available_demo_identities.map((identity) => <option key={identity.username} value={identity.username}>{identity.display_name} — {identity.role.replaceAll("_", " ")}</option>)}</select></label>
           <div className="demo-role-chip"><span>{user?.display_name || user?.username}</span><strong>{(user?.role || "demo").replaceAll("_", " ")}</strong></div>
           <button type="button" className="secondary-button" onClick={() => setPage(0)}>Dashboard</button>
           <button type="button" className="secondary-button" onClick={onLogout}>Exit demo</button>
@@ -188,6 +195,7 @@ export default function DemoWorkspace({ user, onUserChange, onLogout }) {
       <div className="demo-content">
         <div className="demo-page-heading"><div><p className="eyebrow">FEATURE {String(page + 1).padStart(2, "0")} / {pages.length}</p><h2>{activePage.label}</h2><p>{activePage.hint} · {context?.data_label}</p></div><button type="button" className="secondary-button" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh demo data"}</button></div>
         {error && <div className="demo-error" role="alert">{error}<button type="button" onClick={() => setError("")}>Dismiss</button></div>}
+        <FeaturePager items={pages} activeIndex={page} label="Quick demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
 
         {page === 0 && <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -198,6 +206,19 @@ export default function DemoWorkspace({ user, onUserChange, onLogout }) {
           </div>
           <Panel title="Your guided path" note="Move through the features in order, or choose any stop from the navigation above.">
             <ol className="demo-guided-path">{pages.map((item, index) => <li key={item.id}><button type="button" onClick={() => setPage(index)}><span>{String(index + 1).padStart(2, "0")}</span><strong>{item.label}</strong><small>{item.hint}</small></button></li>)}</ol>
+          </Panel>
+          <Panel title="Explore the demo roles" note="Switching changes the seeded demo identity only. Every role stays inside this synthetic organization.">
+            <div className="demo-role-options">
+              {context?.available_demo_identities.map((identity, index) => {
+                const isCurrent = identity.username === user?.username;
+                return <button type="button" key={identity.username} className={`demo-role-option${isCurrent ? " demo-role-option-active" : ""}`} aria-pressed={isCurrent} disabled={busy || isCurrent} onClick={() => changeRole(identity.username)}>
+                  <span className="demo-role-option-top"><span>ROLE {String(index + 1).padStart(2, "0")}</span>{isCurrent && <strong>CURRENT ROLE</strong>}</span>
+                  <strong className="demo-role-option-name">{identity.display_name}</strong>
+                  <span className="demo-role-option-description">{roleDescriptions[identity.role] || "Explore the features available to this seeded demo identity."}</span>
+                  <span className="demo-role-option-action">{isCurrent ? "You are exploring this role" : busy ? "Switching role…" : "Explore as this role →"}</span>
+                </button>;
+              })}
+            </div>
           </Panel>
           <Panel title="Latest saved result" note="The charts and figures shown here are synthetic simulation outputs.">
             {analytics?.latest ? <div className="grid gap-5 lg:grid-cols-2"><div className="grid gap-3 sm:grid-cols-2"><p>Baseline peak <strong>{fmt(latestMetrics.uncontrolled_peak_kw)} kW</strong></p><p>Coordinated peak <strong>{fmt(latestMetrics.coordinated_peak_kw)} kW</strong></p><p>Energy delivered <strong>{fmt(latestMetrics.total_energy_delivered_kwh)} kWh</strong></p><p>Energy unmet <strong>{fmt(latestMetrics.total_energy_unmet_kwh)} kWh</strong></p></div><button type="button" className="primary-button self-center" onClick={() => setPage(7)}>Compare saved runs →</button></div> : <p className="muted">Run a sample scenario to create a result.</p>}
@@ -227,7 +248,7 @@ export default function DemoWorkspace({ user, onUserChange, onLogout }) {
 
         {page === 10 && <Panel title="Station discovery status" note="A real-time or verified station directory is not available in this prototype."><div className="demo-unavailable"><span aria-hidden="true">⌖</span><h3>EV station discovery is not connected yet.</h3><p>MegaVolt’s current demo focuses on site demand, charging requests and coordination. No external station listings or live availability are shown, so there’s no risk of mistaking an illustrative record for a confirmed public charger.</p></div></Panel>}
 
-        <FeaturePager items={pages} activeIndex={page} onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
+        <FeaturePager items={pages} activeIndex={page} label="Demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
       </div>
       <footer className="demo-footer">MegaVolt is a scheduling and simulation prototype. Demo results are synthetic; they do not control chargers or establish electrical safety.</footer>
     </main>
