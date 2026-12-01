@@ -143,3 +143,41 @@ test("saved experiment comparison flags incompatible configurations and exports 
   await page.getByRole("button", { name: "Export comparison JSON" }).click();
   expect((await jsonDownload).suggestedFilename()).toBe("megavolt-research-comparison.json");
 });
+
+
+test("research trend analysis groups matched experiments and exports chronological reports", async ({ page }) => {
+  const experiment = (id) => ({
+    id, name: "Trend trial " + id, algorithm_version: "phase1-cp-sat-v1",
+    data_provenance: "synthetic_demo", run_count: 2,
+    created_at: `2026-12-0${id}T10:00:00Z`,
+    metrics: {
+      per_run: [
+        { site_limit_kw: 50, slot_minutes: 60, ev_count: 4 },
+        { site_limit_kw: 50, slot_minutes: 60, ev_count: 4 },
+      ],
+      distributions: { peak_reduction_kw: { mean: id * 2 }, unmet_energy_kwh: { mean: id } },
+    },
+  });
+  const items = [experiment(1), experiment(2), experiment(3)];
+  await page.route("**/api/simulation/history?limit=100", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/energy/research/experiments?limit=50", (route) => route.fulfill({ json: { count: 3, items } }));
+  for (const item of items) {
+    await page.route(`**/api/energy/research/experiments/${item.id}`, (route) => route.fulfill({ json: item }));
+  }
+
+  await openDashboard(page);
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Benchmarks" }).click();
+  const trendSection = page.getByRole("region", { name: "Research trend analysis" });
+  for (const item of items) await trendSection.getByLabel(new RegExp("Trend trial " + item.id)).check();
+  await trendSection.getByRole("button", { name: "Analyze experiment trends" }).click();
+  await expect(trendSection.getByText("Matched configuration group 1")).toBeVisible();
+  await expect(trendSection.getByText("#1 · Trend trial 1")).toBeVisible();
+  await expect(trendSection.getByText("6.000")).toBeVisible();
+
+  const csvDownload = page.waitForEvent("download");
+  await trendSection.getByRole("button", { name: "Export trend CSV" }).click();
+  expect((await csvDownload).suggestedFilename()).toBe("megavolt-research-trends.csv");
+  const jsonDownload = page.waitForEvent("download");
+  await trendSection.getByRole("button", { name: "Export trend JSON" }).click();
+  expect((await jsonDownload).suggestedFilename()).toBe("megavolt-research-trends.json");
+});
