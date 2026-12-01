@@ -6,6 +6,7 @@ import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
 import { numericCell, parseCsv } from "../utils/csv";
 import { researchExperimentCsv, researchExperimentJson } from "../utils/researchExport";
+import { compareResearchExperiments } from "../utils/researchComparison";
 
 const rawColumns = [
   ["scenario_profile", "Profile"],
@@ -50,6 +51,11 @@ export default function BenchmarkAnalysis() {
   const [experimentBusy, setExperimentBusy] = useState(false);
   const [experimentError, setExperimentError] = useState("");
   const [experimentMessage, setExperimentMessage] = useState("");
+  const [comparisonLeftId, setComparisonLeftId] = useState("");
+  const [comparisonRightId, setComparisonRightId] = useState("");
+  const [comparisonResult, setComparisonResult] = useState(null);
+  const [comparisonBusy, setComparisonBusy] = useState(false);
+  const [comparisonError, setComparisonError] = useState("");
 
   async function refreshExperiments() {
     const [runs, history] = await Promise.all([
@@ -73,6 +79,48 @@ export default function BenchmarkAnalysis() {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "megavolt-experiment-" + experiment.id + "." + format;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function compareExperiments() {
+    if (!comparisonLeftId || !comparisonRightId) return;
+    setComparisonBusy(true);
+    setComparisonError("");
+    setComparisonResult(null);
+    try {
+      const [left, right] = await Promise.all([
+        api.get("/api/energy/research/experiments/" + comparisonLeftId),
+        api.get("/api/energy/research/experiments/" + comparisonRightId),
+      ]);
+      setComparisonResult(compareResearchExperiments(left, right));
+    } catch (err) {
+      setComparisonError(err.message);
+    } finally {
+      setComparisonBusy(false);
+    }
+  }
+
+  function downloadComparison(format) {
+    if (!comparisonResult) return;
+    const payload = {
+      schema: "megavolt.research-comparison.v1",
+      exported_at: new Date().toISOString(),
+      left_experiment_id: comparisonLeftId,
+      right_experiment_id: comparisonRightId,
+      ...comparisonResult,
+    };
+    const content = format === "json" ? JSON.stringify(payload, null, 2) : [
+      ["metric", "left_mean", "right_mean", "right_minus_left", "comparable", "reasons"].join(","),
+      ...comparisonResult.metrics.map((item) => [item.key, item.left ?? "", item.right ?? "", item.difference ?? "", comparisonResult.comparable, comparisonResult.reasons.join("; ")].map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")),
+    ].join("\\n");
+    const mime = format === "json" ? "application/json;charset=utf-8" : "text/csv;charset=utf-8";
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "megavolt-research-comparison." + format;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
@@ -180,6 +228,26 @@ export default function BenchmarkAnalysis() {
           {experimentBusy ? "Saving experiment…" : "Save multi-run experiment"}
         </button>
         <Notice>Experiment records preserve a metrics snapshot and source run IDs. Solver runtime remains unavailable when it was not stored by the original optimizer. Statistics are descriptive, not proof of algorithm superiority.</Notice>
+        {experiments.length >= 2 && <section className="space-y-4 rounded-xl border border-cyan-400/20 bg-cyan-400/[0.03] p-4" aria-label="Compare saved experiments">
+          <div><h4 className="font-semibold text-white">Compare saved experiments</h4><p className="muted mt-1">Compare persisted snapshots only. Configuration mismatches are surfaced before interpreting differences.</p></div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="field-label">First experiment
+              <select className="field-input mt-2 w-full" value={comparisonLeftId} onChange={(event) => { setComparisonLeftId(event.target.value); setComparisonResult(null); }}><option value="">Choose experiment</option>{experiments.map((item) => <option key={item.id} value={item.id}>#{item.id} · {item.name}</option>)}</select>
+            </label>
+            <label className="field-label">Second experiment
+              <select className="field-input mt-2 w-full" value={comparisonRightId} onChange={(event) => { setComparisonRightId(event.target.value); setComparisonResult(null); }}><option value="">Choose experiment</option>{experiments.map((item) => <option key={item.id} value={item.id}>#{item.id} · {item.name}</option>)}</select>
+            </label>
+          </div>
+          <button type="button" className="primary-button !px-4 !py-2 text-xs" onClick={compareExperiments} disabled={comparisonBusy || !comparisonLeftId || !comparisonRightId}>{comparisonBusy ? "Comparing…" : "Compare experiments"}</button>
+          {comparisonError && <Notice type="error">{comparisonError}</Notice>}
+          {comparisonResult && <div className="space-y-3" aria-live="polite">
+            {comparisonResult.comparable ? <Notice type="success">Configurations match: {comparisonResult.leftRunCount} source runs versus {comparisonResult.rightRunCount}. Differences below are descriptive only.</Notice> : <Notice type="warning">These experiments are not directly comparable. Review the reasons before interpreting any metric differences.</Notice>}
+            {comparisonResult.reasons.length > 0 && <ul className="list-disc space-y-1 pl-5 text-xs text-amber-200">{comparisonResult.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
+            <div className="overflow-x-auto"><table className="data-table w-full text-xs"><thead><tr><th>Metric</th><th>First mean</th><th>Second mean</th><th>Second − first</th></tr></thead><tbody>{comparisonResult.metrics.map((item) => <tr key={item.key}><td>{item.key.replaceAll("_", " ")}</td><td>{item.left == null ? "Unavailable" : item.left.toFixed(3)}</td><td>{item.right == null ? "Unavailable" : item.right.toFixed(3)}</td><td>{item.difference == null ? "Unavailable" : (item.difference > 0 ? "+" : "") + item.difference.toFixed(3)}</td></tr>)}</tbody></table></div>
+            <p className="text-xs text-slate-500">{comparisonResult.interpretation} Sample sizes: {comparisonResult.leftRunCount} and {comparisonResult.rightRunCount} source runs.</p>
+            <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadComparison("csv")}>Export comparison CSV</button><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadComparison("json")}>Export comparison JSON</button></div>
+          </div>}
+        </section>}
         {experiments.length > 0 && <div className="space-y-3 border-t border-white/10 pt-4">
           <h4 className="text-sm font-semibold text-white">Persistent experiment history</h4>
           {experiments.map((experiment) => (
