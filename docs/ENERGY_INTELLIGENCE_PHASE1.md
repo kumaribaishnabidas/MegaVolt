@@ -144,3 +144,8 @@ The comparison helper is intentionally separate from the saved-experiment API an
 ### Phase 1.5 — saved experiment comparison UI
 
 Benchmark Analysis now offers a comparison workspace for two persistent experiments. It fetches each full saved snapshot, checks configuration compatibility, and displays metric means with right-minus-left deltas. A mismatch warning and the exact reasons are shown when algorithm version, provenance, site limit, slot duration, fleet size, or required metadata are inconsistent or missing. Users can export the comparison snapshot as CSV or versioned JSON. The comparison is descriptive only and does not claim statistical significance or causality. Browser E2E coverage exercises a site-limit mismatch and both exports.
+
+
+### Phase 1.5 — multi-experiment trend analysis
+
+Benchmark Analysis supports selecting three or more persisted experiment snapshots and building chronological descriptive trend tables. Experiments are grouped only when algorithm version, provenance, site limit, slot duration and fleet size all match, and each source experiment has internally consistent configuration metadata. Groups with fewer than three experiments are not charted and are listed as excluded; missing configuration or timestamps are also reported explicitly. Metric values that are absent remain unavailable rather than being treated as zero. CSV and versioned JSON exports preserve configuration, experiment IDs, timestamps, sample counts and exclusion reasons. The trend view is descriptive only and does not calculate significance, correlation, confidence intervals or causal effects.
