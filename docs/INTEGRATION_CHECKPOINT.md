@@ -27,3 +27,19 @@ Review signals from the available patch:
 4. Review authorization, audit transactionality, schema/API changes, and frontend state.
 5. Run frontend tests/build, backend tests against PostgreSQL, and Docker integration.
 6. Publish validated commits to this staging branch, then decide on promotion.
+
+
+## Integration execution queue (updated 2026-12-01)
+
+The following queue prioritizes reviewability over rapid merging:
+
+1. **Establish reproducible validation:** obtain a clean checkout, install dependencies using lockfiles, and record toolchain versions.
+2. **Baseline:** run existing backend, frontend, and documentation checks before applying candidate patches; capture failures separately from new failures.
+3. **Audit ledger review:** test sequence gaps, malformed entries, predecessor links, genesis handling, truncated/bounded verification, tampering, and transaction rollback. Keep conclusions limited to what tests demonstrate; no external anchoring or general tenant-isolation claim.
+4. **Authorization regression:** test each affected route against allowed and disallowed roles and site scopes; include unauthenticated requests and mutations.
+5. **Energy Models UI:** inspect the actual diff, repair syntax/state issues, and validate the UI using synthetic profiles only. Avoid instructions or claims for physical commissioning or control.
+6. **Feature ZIP reconciliation:** apply cost/tariff, emissions, solar-profile, admin-management, and related changes individually; preserve contributor registration changes and resolve conflicts by review rather than wholesale replacement.
+7. **Verification:** run the relevant backend/frontend/docs checks and the available CI; record exact commands and results.
+8. **Promotion review:** prepare a concise change summary and unresolved-risk list. Main remains untouched until this gate is met.
+
+**Status:** this queue is planning documentation, not evidence that the listed implementation or validation has occurred.
