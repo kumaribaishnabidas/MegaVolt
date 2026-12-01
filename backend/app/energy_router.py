@@ -57,6 +57,8 @@ def analyze_saved_history(
     db: Session = Depends(get_db),
 ):
     """Analyse a persisted optimizer result without modifying its saved record."""
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Analysis payload must be a JSON object.")
     allowed = {
         "solar_generation_kw", "tariff_per_kwh", "carbon_intensity_kg_per_kwh",
         "battery_capacity_kwh", "initial_battery_soc_kwh",
