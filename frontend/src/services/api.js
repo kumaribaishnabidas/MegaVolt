@@ -77,6 +77,13 @@ async function request(path, options = {}) {
   return payload;
 }
 
+export async function getSiteScenario() {
+  const payload = await request("/api/simulation/registered-scenario?soft=true");
+  if (!payload?.ready) throw new Error(payload?.message || "Saved site data is not ready yet.");
+  const { ready: _ready, ...scenario } = payload;
+  return scenario;
+}
+
 export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: "POST", body: JSON.stringify(body) }),
