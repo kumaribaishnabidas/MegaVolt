@@ -9,7 +9,8 @@ import SimulationHistory from "./pages/SimulationHistory";
 import ScenarioLab from "./pages/ScenarioLab";
 import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
-import OperationsCenter from "./pages/OperationsCenter";\nimport LiveCoordination from "./pages/LiveCoordination";
+import OperationsCenter from "./pages/OperationsCenter";
+import LiveCoordination from "./pages/LiveCoordination";
 import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
 
