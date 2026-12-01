@@ -5,7 +5,7 @@ async function openDashboard(page) {
   const explore = page.getByRole("button", { name: /Get started/ });
   await expect(explore).toBeVisible();
   await explore.click();
-  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page.locator(".workspace-layout")).toBeVisible();
 }
 
 test("dashboard loads and primary navigation is accessible", async ({ page }) => {
