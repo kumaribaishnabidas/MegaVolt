@@ -318,7 +318,8 @@ def compare_sensitivity_experiments(payload: dict = Body(...), db: Session = Dep
     ids = payload.get("experiment_ids")
     if (not isinstance(ids, list) or not 2 <= len(ids) <= 50
         or any(not isinstance(i, int) or isinstance(i, bool) or i <= 0 for i in ids)
-        or len(set(ids)) != len(ids):
+        or len(set(ids)) != len(ids)):
+
         raise HTTPException(422, "Select 2 to 50 unique positive experiment IDs.")
     items = [db.get(EnergySensitivityExperiment, i) for i in ids]
     if any(item is None for item in items):
