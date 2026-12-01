@@ -129,7 +129,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
   if (legalPage) return <LegalPage page={legalPage} onBack={() => setLegalPage(null)} />;
 
   return (
-    <main className="landing-page">
+    <main className="landing-page">\n      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one">🚙</span><span className="ev-bg-car ev-bg-car-two">🚗</span><span className="ev-bg-car ev-bg-car-three">🚘</span><span className="ev-bg-road" /></div>
       <header className="landing-nav">
         <nav className="landing-links" aria-label="Main navigation">
           <a href="#home">Home</a>
