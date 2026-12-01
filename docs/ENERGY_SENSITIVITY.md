@@ -1,0 +1,55 @@
+# Energy Scenario Sensitivity
+
+## Purpose
+
+The `POST /api/energy/scenario-sensitivity` endpoint adds a bounded research calculation for independently varying solar generation, tariff and carbon-intensity assumptions. It runs in the energy-analysis layer and does not alter the CP-SAT optimizer, a saved simulation, or any charging schedule.
+
+## Request
+
+All time-series arrays must use the same slot count. The calculation requires:
+
+- `building_load_kw`
+- `ev_charge_kw`
+- `solar_generation_kw`
+- `slot_minutes` (15, 20, 30 or 60)
+- `tariff_per_kwh`
+- `carbon_intensity_kg_per_kwh`
+
+Optional factor arrays:
+
+- `solar_factors` (default `[0, 0.5, 1, 1.5]`)
+- `tariff_factors` (default `[0.8, 1, 1.2]`)
+- `carbon_factors` (default `[0.8, 1, 1.2]`)
+
+Optional battery assumptions use the same names and constraints as the site-balance endpoint.
+
+Example:
+
+```json
+{
+  "building_load_kw": [5, 5, 5],
+  "ev_charge_kw": [2, 2, 2],
+  "solar_generation_kw": [0, 3, 5],
+  "slot_minutes": 60,
+  "tariff_per_kwh": [5, 8, 10],
+  "carbon_intensity_kg_per_kwh": [0.5, 0.4, 0.3],
+  "solar_factors": [0, 0.5, 1, 1.5],
+  "tariff_factors": [0.8, 1, 1.2],
+  "carbon_factors": [0.8, 1, 1.2]
+}
+```
+
+## Guardrails and interpretation
+
+- Each factor array accepts 1–4 unique finite non-negative values.
+- The Cartesian product is capped at 64 combinations before calculations begin.
+- Every combination starts from the same supplied initial battery state; the rows are independent scenarios, not a sequential dispatch plan.
+- Solar, tariff and carbon factors are applied independently.
+- Grid cost and emissions are calculated from estimated grid import after the solar/battery energy balance, rather than from EV charging power alone.
+- All inputs are assumptions supplied by the caller. The endpoint does not retrieve live utility tariffs or grid factors.
+- Results are descriptive software estimates, not measured site data, utility bills, carbon-accounting statements or instructions to control physical equipment.
+- The optimizer schedule is not changed.
+
+## Validation
+
+The pure calculation is covered by `backend/tests/test_energy_sensitivity.py`. Run the complete backend suite with `pytest -q` from `backend/`.
