@@ -613,14 +613,18 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("research_experiments", "name"),
         ("research_experiments", "source_run_ids_json"),
         ("research_experiments", "metrics_json"),
+        ("energy_sensitivity_experiments", "name"),
+        ("energy_sensitivity_experiments", "input_json"),
+        ("energy_sensitivity_experiments", "result_json"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
+    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes
     assert "ix_telemetry_readings_received_at" in indexes
     assert "ix_demo_login_rate_limits_window" in indexes
     assert "ix_research_experiments_created_at" in indexes
+    assert "ix_energy_sensitivity_experiments_created_at" in indexes
 
 
 def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
