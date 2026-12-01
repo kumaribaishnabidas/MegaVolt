@@ -2343,7 +2343,7 @@ Verification after integration with the upstream judge-demo commit: `frontend/np
 - Replaced the process-local timestamp map with PostgreSQL-backed per-client counters, updated atomically using `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` so concurrent API workers cannot independently grant the same quota.
 - Client addresses are HMAC-SHA256 pseudonymized with the configured auth secret before persistence. Counters use 5-minute epoch windows, allow ten requests, return a `Retry-After` value on the eleventh request, and retain only a bounded number of old windows through periodic cleanup.
 - Added schema migration 10 and an HTTP test covering the ten accepted sign-ins, the rejected eleventh request, the response header, and that the stored key is not the raw client address.
-- Verification pending for this update: run PostgreSQL-backed backend CI, frontend tests/build, and Docker integration after commit. The limiter itself requires PostgreSQL; a storage failure returns 503 rather than silently disabling the limit.
+- Verification on commit `fb5d14b96bdac36ec7b32592bad1d140ecebd742`: PostgreSQL-backed backend CI passed (run [46572460057](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46572460057)); frontend tests/build passed (run [46572460062](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46572460062)); Docker integration passed (run [46572460029](https://github.com/kumaribaishnabidas/MegaVolt/actions/runs/46572460029)). The limiter itself requires PostgreSQL; a storage failure returns 503 rather than silently disabling the limit.
 
 
 ## Prototype submission walkthrough (software-only)
