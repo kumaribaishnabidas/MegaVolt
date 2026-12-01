@@ -171,7 +171,7 @@ test("research trend analysis groups matched experiments and exports chronologic
   for (const item of items) await trendSection.getByLabel(new RegExp("Trend trial " + item.id)).check();
   await trendSection.getByRole("button", { name: "Analyze experiment trends" }).click();
   await expect(trendSection.getByText("Matched configuration group 1")).toBeVisible();
-  await expect(trendSection.getByText("#1 · Trend trial 1")).toBeVisible();
+  await expect(trendSection.getByRole("cell", { name: "#1 · Trend trial 1" })).toBeVisible();
   await expect(trendSection.getByText("6.000")).toBeVisible();
 
   const csvDownload = page.waitForEvent("download");
