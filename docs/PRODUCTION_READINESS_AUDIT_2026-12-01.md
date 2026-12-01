@@ -35,7 +35,7 @@ Render metadata reports both services as live and not suspended. A live response
 
 ### Medium priority — browser E2E and accessibility
 
-Playwright smoke and Axe accessibility workflows are present in the repository. A current successful run against the latest `main` commit was not established in this review. The previously observed E2E failures should be rechecked against the current code rather than assumed to persist.
+Playwright smoke and Axe accessibility workflows are present in the repository. A current successful run against the latest `main` commit was not established in this review. However, the PR #5 feature branch (`20008006a349f33aaa8dd99748c0dfbdb9524768`) subsequently passed all five workflows: frontend build, browser E2E (including the Axe accessibility test), backend CI, Docker integration, and security checks. This validates that branch in CI; it does not mean those changes are deployed or that the same checks have run against `main`. The earlier E2E failures on prior commits were resolved on the PR branch.
 
 ### Medium priority — free hosting durability
 
