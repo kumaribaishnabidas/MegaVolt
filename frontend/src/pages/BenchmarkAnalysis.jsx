@@ -7,6 +7,7 @@ import Notice from "../components/Notice";
 import { numericCell, parseCsv } from "../utils/csv";
 import { researchExperimentCsv, researchExperimentJson } from "../utils/researchExport";
 import { compareResearchExperiments } from "../utils/researchComparison";
+import { analyzeResearchTrends, researchTrendCsv, researchTrendJson } from "../utils/researchTrends";
 
 const rawColumns = [
   ["scenario_profile", "Profile"],
@@ -56,6 +57,10 @@ export default function BenchmarkAnalysis() {
   const [comparisonResult, setComparisonResult] = useState(null);
   const [comparisonBusy, setComparisonBusy] = useState(false);
   const [comparisonError, setComparisonError] = useState("");
+  const [trendIds, setTrendIds] = useState([]);
+  const [trendResult, setTrendResult] = useState(null);
+  const [trendBusy, setTrendBusy] = useState(false);
+  const [trendError, setTrendError] = useState("");
 
   async function refreshExperiments() {
     const [runs, history] = await Promise.all([
@@ -101,6 +106,37 @@ export default function BenchmarkAnalysis() {
     } finally {
       setComparisonBusy(false);
     }
+  }
+
+  async function buildTrends() {
+    if (trendIds.length < 3) return;
+    setTrendBusy(true);
+    setTrendError("");
+    setTrendResult(null);
+    try {
+      const snapshots = await Promise.all(trendIds.map((id) =>
+        api.get("/api/energy/research/experiments/" + id)
+      ));
+      setTrendResult(analyzeResearchTrends(snapshots));
+    } catch (err) {
+      setTrendError(err.message);
+    } finally {
+      setTrendBusy(false);
+    }
+  }
+
+  function downloadTrends(format) {
+    if (!trendResult) return;
+    const content = format === "csv" ? researchTrendCsv(trendResult) : researchTrendJson(trendResult);
+    const mime = format === "csv" ? "text/csv;charset=utf-8" : "application/json;charset=utf-8";
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "megavolt-research-trends." + format;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
   }
 
   function downloadComparison(format) {
@@ -246,6 +282,27 @@ export default function BenchmarkAnalysis() {
             <div className="overflow-x-auto"><table className="data-table w-full text-xs"><thead><tr><th>Metric</th><th>First mean</th><th>Second mean</th><th>Second − first</th></tr></thead><tbody>{comparisonResult.metrics.map((item) => <tr key={item.key}><td>{item.key.replaceAll("_", " ")}</td><td>{item.left == null ? "Unavailable" : item.left.toFixed(3)}</td><td>{item.right == null ? "Unavailable" : item.right.toFixed(3)}</td><td>{item.difference == null ? "Unavailable" : (item.difference > 0 ? "+" : "") + item.difference.toFixed(3)}</td></tr>)}</tbody></table></div>
             <p className="text-xs text-slate-500">{comparisonResult.interpretation} Sample sizes: {comparisonResult.leftRunCount} and {comparisonResult.rightRunCount} source runs.</p>
             <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadComparison("csv")}>Export comparison CSV</button><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadComparison("json")}>Export comparison JSON</button></div>
+          </div>}
+        </section>}
+        {experiments.length >= 3 && <section className="space-y-4 rounded-xl border border-white/10 p-4" aria-label="Research trend analysis">
+          <div><h4 className="font-semibold text-white">Multi-experiment trend analysis</h4><p className="muted mt-1">Select at least three saved experiments. Trend lines are grouped only when algorithm version, provenance, site limit, slot duration and fleet size all match.</p></div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {experiments.map((item) => <label key={item.id} className="flex items-start gap-2 rounded-lg border border-white/10 p-3 text-xs text-slate-300">
+              <input type="checkbox" checked={trendIds.includes(item.id)} onChange={(event) => { setTrendIds((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id)); setTrendResult(null); }} />
+              <span>#{item.id} · {item.name}<span className="block text-slate-500">{item.algorithm_version} · {item.data_provenance}</span></span>
+            </label>)}
+          </div>
+          <div className="flex flex-wrap items-center gap-3"><span className="text-xs text-slate-500">{trendIds.length} selected · choose 3 or more</span><button type="button" className="primary-button !px-4 !py-2 text-xs" onClick={buildTrends} disabled={trendBusy || trendIds.length < 3}>{trendBusy ? "Building trends…" : "Analyze experiment trends"}</button></div>
+          {trendError && <Notice type="error">{trendError}</Notice>}
+          {trendResult && <div className="space-y-4" aria-live="polite">
+            <Notice>{trendResult.interpretation}</Notice>
+            {trendResult.groups.length === 0 && <Notice type="warning">No configuration group contains at least three compatible experiments. Review excluded records below.</Notice>}
+            {trendResult.groups.map((group, index) => <div key={index} className="space-y-3 rounded-lg border border-white/10 p-3">
+              <div><p className="text-sm font-semibold text-slate-100">Matched configuration group {index + 1}</p><p className="text-xs text-slate-500">{group.configuration.algorithm_version} · {group.configuration.data_provenance} · {group.configuration.site_limit_kw} kW · {group.configuration.slot_minutes}-minute slots · {group.configuration.ev_count} EVs</p></div>
+              <div className="overflow-x-auto"><table className="data-table w-full text-xs"><thead><tr><th>Experiment</th><th>Created</th><th>Runs</th>{group.metrics.map((metric) => <th key={metric}>{metric.replaceAll("_", " ")}</th>)}</tr></thead><tbody>{group.experiments.map((item) => <tr key={item.id}><td>#{item.id} · {item.name}</td><td>{new Date(item.created_at).toLocaleString()}</td><td>{item.run_count}</td>{group.metrics.map((metric) => <td key={metric}>{item.metrics[metric] == null ? "Unavailable" : item.metrics[metric].toFixed(3)}</td>)}</tr>)}</tbody></table></div>
+            </div>)}
+            {trendResult.excluded.length > 0 && <div className="space-y-2"><h5 className="text-sm font-semibold text-amber-200">Excluded or insufficiently matched experiments</h5>{trendResult.excluded.map((item, index) => <div key={index} className="rounded-lg bg-amber-400/[0.05] p-3 text-xs"><strong>#{item.id ?? "?"} · {item.name}</strong><ul className="mt-1 list-disc pl-5">{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>)}</div>}
+            <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadTrends("csv")}>Export trend CSV</button><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadTrends("json")}>Export trend JSON</button></div>
           </div>}
         </section>}
         {experiments.length > 0 && <div className="space-y-3 border-t border-white/10 pt-4">
