@@ -125,7 +125,7 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
           <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">Your recent chat stays in this tab until you close it. Clear it any time. AI can make mistakes; it won’t change schedules or operate equipment. Don’t enter passwords or private details.</p>
         </section>
       )}
-      <button type="button" className="ai-assistant-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={open ? "Close MegaVolt AI assistant" : "Open MegaVolt AI assistant"}>
+      <button type="button" className="ai-assistant-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} >
         <span aria-hidden="true">✦</span><span>{open ? "Close" : "Ask MegaVolt"}</span>
       </button>
     </div>
