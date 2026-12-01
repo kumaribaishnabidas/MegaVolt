@@ -289,3 +289,11 @@ html[data-theme="light"] .account-page{background:radial-gradient(ellipse at 80%
 @media(max-width:1023px){.workspace-layout{display:block}.workspace-layout .nav-shell{display:none!important}}
 @media(max-width:720px){.account-page-header{align-items:flex-start}.account-page-header .theme-toggle span:last-child{display:none}.account-details>div{grid-template-columns:1fr;gap:5px}}
 
+
+
+/* A small, non-interactive EV animation that travels across the site without covering controls. */
+.ev-motion-track{position:fixed;left:0;right:0;bottom:10px;height:34px;z-index:20;pointer-events:none;overflow:hidden;opacity:.8}
+.ev-motion-track::before{content:"";position:absolute;left:0;right:0;bottom:5px;height:1px;background:linear-gradient(90deg,transparent,#22d3ee55,transparent)}
+.ev-motion-car{position:absolute;left:-60px;bottom:3px;display:block;font-size:28px;line-height:1;filter:drop-shadow(0 3px 4px #0004);animation:ev-drive-across 24s linear infinite}
+@keyframes ev-drive-across{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 80px))}}
+@media(prefers-reduced-motion:reduce){.ev-motion-track{display:none}.page-content{animation:none}}
