@@ -287,12 +287,34 @@ def analyze_saved_simulation(
         economics = estimate_energy_cost_and_emissions(
             ev_power, slot_minutes, tariff_per_kwh, carbon_intensity_kg_per_kwh
         )
+    research = None
+    baseline_values = result_json.get("uncontrolled_total_load_kw")
+    candidate_values = result_json.get("coordinated_total_load_kw")
+    if baseline_values is not None and candidate_values is not None:
+        baseline = _finite_non_negative(baseline_values, "Saved unmanaged load")
+        candidate = _finite_non_negative(candidate_values, "Saved coordinated load")
+        _same_length(baseline=baseline, candidate=candidate)
+        baseline_peak = max(baseline)
+        candidate_peak = max(candidate)
+        peak_reduction = baseline_peak - candidate_peak
+        research = {
+            "baseline_peak_kw": baseline_peak,
+            "candidate_peak_kw": candidate_peak,
+            "peak_reduction_kw": peak_reduction,
+            "peak_reduction_percent": 100.0 * peak_reduction / baseline_peak if baseline_peak else 0.0,
+            "baseline_mean_kw": sum(baseline) / len(baseline),
+            "candidate_mean_kw": sum(candidate) / len(candidate),
+            "slot_count": len(baseline),
+            "runtime_seconds": None,
+            "comparison_note": "Derived from the saved unmanaged and coordinated load profiles. Solver runtime was not persisted in this run and is intentionally not inferred.",
+        }
     return {
         "fairness": evaluate_charging_fairness(requested, delivered),
         "energy_balance": balance,
         "digital_twin": twin,
         "economics": economics,
         "economics_available": economics is not None,
+        "research_comparison": research,
         "assumption_note": (
             "Insights are calculated from the saved optimizer snapshot. Solar, battery, tariff and carbon inputs "
             "are optional scenario assumptions; omitted solar is treated as zero and omitted economics are not estimated."
