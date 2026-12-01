@@ -15,7 +15,7 @@ Implemented in this increment:
 - Frontend workspace: Energy intelligence navigation page for entering aligned scenario series and viewing the calculations.
 - API endpoints under `/api/energy`: `/fairness`, `/economics`, `/site-balance`, `/digital-twin`, and `/research/compare`.
 
-## API input examples
+## Saved-run analysis\n\nUse `POST /api/energy/history/{run_id}/analysis` with an optional JSON object containing `solar_generation_kw`, `tariff_per_kwh`, `carbon_intensity_kg_per_kwh`, and battery parameters. The endpoint reads the existing `SimulationRun` snapshot and returns fairness, site-balance and digital-twin summaries. It does not update the saved record. Tariff and carbon arrays must be supplied together and must match the saved run slot count. If solar is omitted, the analysis assumes zero solar generation. If tariff and carbon assumptions are omitted, cost and emissions are not calculated.\n\n## API input examples
 
 All endpoints accept JSON objects with keys matching the corresponding calculation function in `backend/app/energy_intelligence.py`.
 
@@ -82,7 +82,7 @@ Run the backend suite from the backend directory:
 pytest -q
 ```
 
-The new pure-function tests cover fairness, cost and carbon arithmetic, battery state-of-charge bounds, digital-twin limit flags, research metrics and forecast interval shape. Full backend, frontend, browser and Docker integration workflows must pass before this branch is considered ready for review.
+The new pure-function tests cover fairness, cost and carbon arithmetic, battery state-of-charge bounds, digital-twin limit flags, research metrics, forecast interval shape and derived analysis of saved simulation snapshots. Full backend, frontend, browser and Docker integration workflows must pass before this branch is considered ready for review.
 
 ## Follow-up work
 
