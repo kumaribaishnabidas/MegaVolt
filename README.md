@@ -100,3 +100,7 @@ Interested in improving MegaVolt? Start with [CONTRIBUTING.md](./CONTRIBUTING.md
 MegaVolt is an academic software engineering prototype for smart EV charging load coordination. It combines optimization-based scheduling, load-profile planning, scenario analysis, and a web dashboard to explore how charging demand can be coordinated against a configurable site-import limit. Built with React, FastAPI, PostgreSQL, and Google OR-Tools, the project emphasizes transparent assumptions, reproducible setup, and software-only demonstrations—not control of physical charging equipment.
 
 *Built as a software engineering project for EV charging coordination and load planning.*
+
+## Temporary authentication UI status
+
+The login, sign-in and registration screens are temporarily removed from the active frontend flow. Backend authentication and authorization remain in place. See [`docs/AUTH_UI_TEMPORARILY_REMOVED.md`](docs/AUTH_UI_TEMPORARILY_REMOVED.md) and the preserved source in [`docs/auth-ui-temporary-backup/App-auth-enabled.jsx`](docs/auth-ui-temporary-backup/App-auth-enabled.jsx) for restoration notes.
