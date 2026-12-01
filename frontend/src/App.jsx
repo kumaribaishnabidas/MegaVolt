@@ -1,3 +1,5 @@
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import AIAssistant from "./components/AIAssistant";
 import BrandLogo from "./components/BrandLogo";
 import Dashboard from "./pages/Dashboard";
 import EVManagement from "./pages/EVManagement";
