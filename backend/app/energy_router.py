@@ -6,7 +6,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ResearchExperiment, SimulationRun
+from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment
 from app.energy_sensitivity import evaluate_energy_sensitivity
 
 from app.energy_intelligence import (
@@ -247,3 +247,85 @@ def get_research_experiment(experiment_id: int, db: Session = Depends(get_db)):
     if experiment is None:
         raise HTTPException(404, "Research experiment not found.")
     return _experiment_summary(experiment)
+
+
+# Persistent energy-sensitivity experiment snapshots. Inputs and result values are
+# retained together; these endpoints do not affect simulation schedules.
+def _sensitivity_summary(item: EnergySensitivityExperiment) -> dict:
+    return {
+        "id": item.id, "name": item.name, "description": item.description,
+        "provenance": item.provenance, "schema_version": item.schema_version,
+        "input": item.input_json, "result": item.result_json,
+        "created_at": item.created_at.isoformat(),
+    }
+
+
+@router.post("/sensitivity-experiments")
+def save_sensitivity_experiment(payload: dict = Body(...), db: Session = Depends(get_db)):
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Experiment payload must be a JSON object.")
+    allowed = {"name", "description", "provenance", "input"}
+    unexpected = set(payload) - allowed
+    if unexpected:
+        raise HTTPException(422, f"Unsupported experiment fields: {', '.join(sorted(unexpected))}")
+    name, description, provenance, input_payload = (
+        payload.get("name"), payload.get("description", ""),
+        payload.get("provenance", "caller-supplied assumptions"), payload.get("input")
+    )
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise HTTPException(422, "Experiment name must contain 1 to 160 characters.")
+    if not isinstance(description, str) or len(description) > 1000:
+        raise HTTPException(422, "Description must be 1000 characters or fewer.")
+    if not isinstance(provenance, str) or not provenance.strip() or len(provenance) > 120:
+        raise HTTPException(422, "Provenance must contain 1 to 120 characters.")
+    if not isinstance(input_payload, dict):
+        raise HTTPException(422, "input must be a JSON object.")
+    try:
+        result = evaluate_energy_sensitivity(**input_payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    item = EnergySensitivityExperiment(
+        name=name.strip(), description=description.strip(), provenance=provenance.strip(),
+        schema_version="megavolt.energy-sensitivity.v1",
+        input_json=input_payload, result_json=result,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _sensitivity_summary(item)
+
+
+@router.get("/sensitivity-experiments")
+def list_sensitivity_experiments(limit: int = Query(default=50, ge=1, le=100), db: Session = Depends(get_db)):
+    items = db.query(EnergySensitivityExperiment).order_by(
+        EnergySensitivityExperiment.created_at.desc(), EnergySensitivityExperiment.id.desc()
+    ).limit(limit).all()
+    return {"items": [_sensitivity_summary(item) for item in items], "count": len(items)}
+
+
+@router.get("/sensitivity-experiments/{experiment_id}")
+def get_sensitivity_experiment(experiment_id: int, db: Session = Depends(get_db)):
+    item = db.get(EnergySensitivityExperiment, experiment_id)
+    if item is None:
+        raise HTTPException(404, "Sensitivity experiment not found.")
+    return _sensitivity_summary(item)
+
+
+@router.post("/sensitivity-experiments/compare")
+def compare_sensitivity_experiments(payload: dict = Body(...), db: Session = Depends(get_db)):
+    if not isinstance(payload, dict) or set(payload) != {"experiment_ids"}:
+        raise HTTPException(422, "Provide only experiment_ids.")
+    ids = payload.get("experiment_ids")
+    if (not isinstance(ids, list) or not 2 <= len(ids) <= 50
+        or any(not isinstance(i, int) or isinstance(i, bool) or i <= 0 for i in ids)
+        or len(set(ids)) != len(ids):
+        raise HTTPException(422, "Select 2 to 50 unique positive experiment IDs.")
+    items = [db.get(EnergySensitivityExperiment, i) for i in ids]
+    if any(item is None for item in items):
+        raise HTTPException(404, "One or more sensitivity experiments were not found.")
+    snapshots = [_sensitivity_summary(item) for item in items]
+    compatible = all(item.schema_version == snapshots[0]["schema_version"] for item in items)
+    return {
+        "items": snapshots, "schema_compatible": compatible,
+        "comparison_note": "Saved descriptive results are provided side by side. Scenario rows may represent different input assumptions; this comparison does not establish causality or statistical significance.",
+    }
