@@ -74,3 +74,5 @@ The API now provides an additive PostgreSQL-backed snapshot workflow:
 - `POST /api/energy/sensitivity-experiments/compare`: returns selected saved snapshots side-by-side for descriptive comparison (2–50 IDs); does not claim causal or statistical significance.
 
 Schema migration 12 adds a dedicated table, separate from simulation runs and research schedule experiments. Snapshots preserve schema version, full input object, result, provenance note, name/description and timestamp. The Energy Sensitivity panel includes save, list refresh and snapshot/comparison JSON export controls. This persistence feature is code on the development branch and requires the normal migration/deployment process before it is available in hosted environments.
+
+Saved-snapshot comparison returns compatibility checks for schema, slot duration, slot-series length, and identical base profiles. Multiplier grids may differ while comparison remains compatible. The frontend provides per-record JSON snapshots and selected experiment comparison CSV/JSON exports (scenario-level rows).
