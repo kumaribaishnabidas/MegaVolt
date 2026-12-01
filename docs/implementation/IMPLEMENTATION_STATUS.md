@@ -23,3 +23,8 @@ CI must be checked on the latest branch commit. Do not claim tests ran locally u
 
 ## Energy Models frontend validation refinement
 The workspace includes input validation, calculated net-import profile bars, summary metric cards, and per-observation freshness status display. Frontend validation enforces equal profile lengths, non-empty finite entries and positive site-limit/staleness thresholds. These checks complement backend schema validation and do not change the optimizer.
+
+## Authentication and branding follow-up
+- The shared `BrandLogo` component references `frontend/public/megavolt-logo.svg`; verify this asset against the requested transparent logo before replacing it. The shared component is used across landing/auth/app surfaces, but visually check dashboard-specific views before declaring branding complete.
+- The Login UI contains a registration-mode placeholder. Registration is not enabled: frontend-only password checks are not account creation or authorization. Registration must be server-side, default to least privilege, validate inputs, use an approved password-hashing scheme, rate-limit requests, and reject public role/privilege elevation.
+- The registration ZIP patch referenced in the conversation is not currently available to inspect; do not reconstruct and claim it as the original patch.
