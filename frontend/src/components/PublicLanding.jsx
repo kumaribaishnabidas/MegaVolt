@@ -137,7 +137,8 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
           <a href="#about">About the project</a>
           <a href="#documentation">Documentation</a>
           <a href="#video">Walkthrough</a>
-          <a href="#faq">Questions</a>\n          <button type="button" className="landing-link-button" onClick={() => setContactPage(true)}>Contact</button>
+          <a href="#faq">Questions</a>
+          <button type="button" className="landing-link-button" onClick={() => setContactPage(true)}>Contact</button>
         </nav>
         <div className="landing-nav-actions">
           <button type="button" className="landing-link-button" onClick={onLogin}>Sign in</button>
