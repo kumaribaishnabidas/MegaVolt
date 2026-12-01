@@ -59,7 +59,11 @@ docker compose down
 
 For local development configuration, environment variables, troubleshooting, testing, and project details, see [the master documentation](./documentation.md).
 
-## Architecture\n\nSee the [architecture overview](./docs/ARCHITECTURE.md) for a component map and request-flow diagram.\n\n## How the project is organized
+## Architecture
+
+See the [architecture overview](./docs/ARCHITECTURE.md) for a component map and request-flow diagram.
+
+## How the project is organized
 
 - `frontend/` — user interface and dashboard
 - `backend/` — API, data models, and scheduling logic
@@ -84,6 +88,10 @@ For scope, assumptions, architecture, validation, and limitations, refer to [`do
 For a structured demonstration of the prototype, see the [submission walkthrough and integrity checklist](./documentation.md#prototype-submission-walkthrough-software-only).
 
 ---
+
+## Contributing
+
+Interested in improving MegaVolt? Start with [CONTRIBUTING.md](./CONTRIBUTING.md) for development expectations and validation guidance.
 
 ## About
 
