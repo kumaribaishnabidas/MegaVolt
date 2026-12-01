@@ -404,3 +404,21 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
 .landing-primary-actions a:hover,.landing-primary-actions button:hover{transform:translateY(-2px);}
 @media(max-width:600px){.landing-primary-actions{display:grid;grid-template-columns:1fr;width:100%;}.landing-primary-actions>*{width:100%;box-sizing:border-box;}}
 @media(prefers-reduced-motion:reduce){.landing-primary-actions>*{transition:none!important;}}
+
+/* Strongly enforced narrow-screen dashboard composition */
+@media screen and (max-width:767px){
+ .app-shell{overflow-x:clip!important;}
+ .app-header{overflow:visible!important;}
+ .app-header>.mx-auto{display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;width:100%!important;}
+ .app-header>.mx-auto>div:nth-child(2){display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;width:100%!important;}
+ .workspace-layout{display:block!important;}
+ .workspace-main{display:block!important;width:100%!important;max-width:100%!important;}
+ .workspace-main>.feature-pager{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;width:100%!important;box-sizing:border-box!important;margin:16px 0!important;padding:12px!important;}
+ .workspace-main>.feature-pager>p{order:0!important;text-align:center!important;white-space:normal!important;}
+ .workspace-main>.feature-pager>button{width:100%!important;max-width:100%!important;min-height:52px!important;box-sizing:border-box!important;justify-content:space-between!important;}
+ .page-content{display:flex!important;flex-direction:column!important;gap:14px!important;min-width:0!important;width:100%!important;}
+ .page-content>section,.page-content>div{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
+ .workspace-main .data-table-wrap,.workspace-main .overflow-x-auto{max-width:100%!important;overflow-x:auto!important;}
+ .ev-background-motion{z-index:0!important;opacity:.18!important;}
+ .app-shell>*:not(.ev-background-motion){position:relative;z-index:1;}
+}
