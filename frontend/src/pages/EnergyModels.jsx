@@ -9,8 +9,10 @@ const demoPV = "0, 1, 4, 7, 3, 0";
 const demoStorage = "0, 0, -2, 1, 0, 0";
 
 function parseProfile(value) {
-  const result = value.split(",").map((item) => Number(item.trim()));
-  if (!result.length || result.some((item) => !Number.isFinite(item))) throw new Error("Enter comma-separated finite numbers.");
+  const parts = value.split(",").map((item) => item.trim());
+  if (!parts.length || parts.some((item) => item === "")) throw new Error("Every profile slot must contain a number.");
+  const result = parts.map(Number);
+  if (result.some((item) => !Number.isFinite(item))) throw new Error("Enter comma-separated finite numbers.");
   return result;
 }
 
@@ -52,6 +54,8 @@ export default function EnergyModels() {
     let profiles;
     try { profiles = [parseProfile(building), parseProfile(ev), parseProfile(pv), parseProfile(storage)]; }
     catch (err) { setError(err.message); return; }
+    if (profiles.some((profile) => profile.length !== profiles[0].length)) { setError("All four profiles must contain the same number of slots."); return; }
+    if (!Number.isFinite(Number(limit)) || Number(limit) <= 0) { setError("Site limit must be a finite positive number."); return; }
     run(() => api.post("/api/energy/scenario", {
       site_limit_kw: Number(limit), slot_minutes: Number(slot),
       building_load_kw: profiles[0], ev_load_kw: profiles[1],
