@@ -45,3 +45,57 @@ test("mobile navigation can open and navigate", async ({ page }) => {
   await nav.getByRole("button", { name: "Vehicle requests" }).click();
   await expect(page.getByRole("button", { name: /Navigation menu/ })).toContainText("Vehicle requests");
 });
+
+
+test("research experiments expose statistical details and downloadable reports", async ({ page }) => {
+  await page.route("**/api/simulation/history?limit=100", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/energy/research/experiments?limit=50", (route) => route.fulfill({
+    json: {
+      count: 1,
+      items: [{
+        id: 7,
+        name: "Repeated evening trials",
+        description: "Synthetic repeatability test",
+        algorithm_version: "phase1-cp-sat-v1",
+        data_provenance: "synthetic_demo",
+        source_run_ids: [12, 15],
+        run_count: 2,
+        created_at: "2026-12-01T10:00:00+00:00",
+        metrics: {
+          per_run: [{
+            run_id: 12,
+            created_at: "2026-12-01T10:00:00+00:00",
+            solver_status: "OPTIMAL",
+            data_provenance: "synthetic_demo",
+            site_limit_kw: 50,
+            slot_minutes: 60,
+            ev_count: 4,
+            metrics: { peak_reduction_kw: 8, mean_fulfillment_percent: 90 },
+          }],
+          distributions: {
+            peak_reduction_kw: { count: 2, mean: 8.5, median: 8.5, sample_stddev: 0.7, min: 8, max: 9 },
+          },
+          runtime_seconds: null,
+        },
+      }],
+    },
+  }));
+
+  await openDashboard(page);
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("button", { name: "Benchmarks" }).click();
+  await expect(page.getByRole("heading", { name: "Saved multi-run experiments" })).toBeVisible();
+  await expect(page.getByText("Repeated evening trials")).toBeVisible();
+
+  await page.getByText("Inspect statistical details and source runs").click();
+  await expect(page.getByText("0.700")).toBeVisible();
+  await expect(page.getByText("Run #12")).toBeVisible();
+
+  const csvDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  expect((await csvDownload).suggestedFilename()).toBe("megavolt-experiment-7.csv");
+
+  const jsonDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  expect((await jsonDownload).suggestedFilename()).toBe("megavolt-experiment-7.json");
+});
