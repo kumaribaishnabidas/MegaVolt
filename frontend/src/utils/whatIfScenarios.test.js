@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyChargerPowerMultiplier, scenarioCsvCell, scaleScenarioFleet } from "./whatIfScenarios.js";
+import { applyChargerPowerMultiplier, buildMultiVariableMatrix, scenarioCsvCell, scaleScenarioFleet } from "./whatIfScenarios.js";
 
 const scenario = {
   site_limit_kw: 100,
@@ -50,3 +50,12 @@ test("rejects unsupported or over-limit fleet sizes", () => {
   assert.throws(() => scaleScenarioFleet({ evs: Array(200).fill(scenario.evs[0]) }, 3), /500 EV/);
 });
 
+
+test("builds a reproducible 3-variable matrix and enforces the run budget", () => {
+  const matrix = buildMultiVariableMatrix([80, 100, 120]);
+  assert.equal(matrix.length, 27);
+  assert.deepEqual(matrix[0], { limit: 80, chargerPowerMultiplier: 0.75, fleetScaleFactor: 1 });
+  assert.deepEqual(matrix.at(-1), { limit: 120, chargerPowerMultiplier: 1.25, fleetScaleFactor: 2 });
+  assert.throws(() => buildMultiVariableMatrix([80, 90, 100, 110]), /limit is 27/);
+  assert.throws(() => buildMultiVariableMatrix([]), /positive site ceiling/);
+});
