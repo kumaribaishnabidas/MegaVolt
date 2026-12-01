@@ -12,7 +12,7 @@ export function applyChargerPowerMultiplier(scenario, multiplier) {
     ...scenario,
     evs: scenario.evs.map((ev) => ({
       ...ev,
-      max_power_kw: Number((Number(ev.max_power_kw) * factor).toFixed(4)),
+      max_power_kw: Number(Math.min(350, Number(ev.max_power_kw) * factor).toFixed(4)),
     })),
   };
 }
