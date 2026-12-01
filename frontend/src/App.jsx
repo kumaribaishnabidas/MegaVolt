@@ -14,7 +14,7 @@ import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
 
 const navigation = [
-  { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
+  { id: "dashboard", label: "Homepage", icon: "◫", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
   { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
   { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
   { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
@@ -25,7 +25,7 @@ const navigation = [
   { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
 ];
 
-function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) {
+function IndiaClock() {\n  const [now, setNow] = useState(() => new Date());\n  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(timer); }, []);\n  return <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-right"><p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">India · IST</p><p className="text-sm font-semibold text-slate-200">{now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })}</p><p className="text-[11px] text-slate-500">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</p></div>;\n}\n\nfunction DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -113,7 +113,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
               <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering project</p>
             </div>
             <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span>}</div>
-            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            
             {user && <><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onProfile}>My profile</button><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onLogoutRoute}>Sign out</button></>}
             <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" aria-label="Open command palette">⌘K <span className="hidden sm:inline">Quick navigation</span></button>
             <span className="environment-pill"><span className="status-dot" /> Project prototype</span>
