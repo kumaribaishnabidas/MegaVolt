@@ -161,3 +161,16 @@ The transform changes only the request's maximum charging power; EV identity, ar
 ### Fleet-size sensitivity extension
 
 The What-if Simulation Studio adds deterministic fleet scaling at 1×, 1.5×, 2× and 3× the supplied EV request count. Added requests cycle through the existing request templates while receiving distinct synthetic IDs; arrival/departure windows, requested energy, per-request power before the separate charger multiplier, priority and other request attributes are preserved. The optimizer's existing 500-request API limit is enforced before any run. Result rows and CSV exports include the assumed fleet scale and resulting EV count. This is a synthetic replication experiment, not a forecast of real fleet composition or measured future demand; this control does not create or update fleet records. Unit and browser E2E tests cover deterministic scaling, bounds, and combined site-ceiling/charger-power/fleet-size runs.
+
+
+## Multi-variable What-if Simulation Studio
+
+The What-if Simulation Studio supports both its original single-variable site-ceiling sweep and a bounded multi-variable experiment mode. The latter executes a fixed 3 × 3 × 3 design:
+
+- Three site scheduling ceilings generated around the configured centre.
+- Three assumed charger-power factors: 75%, 100% and 125%.
+- Three synthetic fleet-size factors: 1×, 1.5× and 2×.
+
+This produces at most 27 independent optimizer calls and 27 saved simulation-history records per matrix. The site-ceiling, charger-power and fleet-size combinations are recorded in the result matrix and CSV export. The run budget is enforced in the pure matrix builder before any API call. Each run is still a separate persisted simulation; partial results remain available if a later run fails.
+
+The matrix is a deterministic sensitivity design, not a statistical factorial study with randomized trials. Fleet-size scaling duplicates the supplied request templates and labels them as synthetic scenario inputs. Charger-power factors transform per-request software inputs within the existing 350 kW API validation ceiling. The feature does not alter physical equipment, create live fleet records, or infer safe electrical limits. It does not yet vary tariff or solar assumptions because those belong to the separate energy-balance analysis layer rather than the CP-SAT simulation request.
