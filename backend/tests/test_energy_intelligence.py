@@ -124,3 +124,77 @@ def test_research_comparison_reports_peak_change_and_runtime():
 def test_research_comparison_rejects_negative_runtime():
     with pytest.raises(ValueError, match="runtime_seconds"):
         compare_research_schedules([1], [1], -0.1)
+
+
+def test_saved_simulation_analysis_derives_fairness_and_site_snapshot():
+    from app.energy_intelligence import analyze_saved_simulation
+
+    result = analyze_saved_simulation(
+        {
+            "building_load_kw": [10, 12],
+            "total_ev_charge_kw": [4, 2],
+            "ev_energy_delivered_kwh": {"EV-A": 8, "EV-B": 4},
+            "ev_energy_unmet_kwh": {"EV-A": 2, "EV-B": 1},
+        },
+        site_limit_kw=20,
+        slot_minutes=60,
+        solar_generation_kw=[2, 3],
+    )
+    assert result["fairness"]["mean_fulfillment_percent"] == pytest.approx(80.0)
+    assert result["energy_balance"]["total_grid_energy_kwh"] >= 0
+    assert result["digital_twin"]["slot_count"] == 2
+    assert result["economics"] is None
+    assert result["economics_available"] is False
+
+
+def test_saved_simulation_analysis_computes_configured_economics():
+    from app.energy_intelligence import analyze_saved_simulation
+
+    result = analyze_saved_simulation(
+        {
+            "building_load_kw": [10, 12],
+            "total_ev_charge_kw": [4, 2],
+            "ev_energy_delivered_kwh": {"EV-A": 8},
+            "ev_energy_unmet_kwh": {"EV-A": 2},
+        },
+        site_limit_kw=20,
+        slot_minutes=30,
+        tariff_per_kwh=[5, 10],
+        carbon_intensity_kg_per_kwh=[0.5, 0.25],
+    )
+    assert result["economics"]["total_energy_kwh"] == pytest.approx(3)
+    assert result["economics"]["estimated_cost"] == pytest.approx(20)
+    assert result["economics_available"] is True
+
+
+def test_saved_simulation_analysis_rejects_partial_economic_assumptions():
+    from app.energy_intelligence import analyze_saved_simulation
+
+    with pytest.raises(ValueError, match="supplied together"):
+        analyze_saved_simulation(
+            {
+                "building_load_kw": [10],
+                "total_ev_charge_kw": [2],
+                "ev_energy_delivered_kwh": {"EV-A": 1},
+                "ev_energy_unmet_kwh": {"EV-A": 1},
+            },
+            site_limit_kw=20,
+            slot_minutes=60,
+            tariff_per_kwh=[5],
+        )
+
+
+def test_saved_simulation_analysis_rejects_inconsistent_profiles():
+    from app.energy_intelligence import analyze_saved_simulation
+
+    with pytest.raises(ValueError, match="same number of slots"):
+        analyze_saved_simulation(
+            {
+                "building_load_kw": [10, 12],
+                "total_ev_charge_kw": [2],
+                "ev_energy_delivered_kwh": {},
+                "ev_energy_unmet_kwh": {},
+            },
+            site_limit_kw=20,
+            slot_minutes=60,
+        )
