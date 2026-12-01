@@ -1,0 +1,208 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.633
+Several vehicles can arrive home or finish work
+
+00:00:03.633 --> 00:00:06.204
+at the same time. If they all begin
+
+00:00:06.204 --> 00:00:09.951
+charging together, EV demand can overlap with the
+
+00:00:09.951 --> 00:00:14.338
+building’s own evening load. MegaVolt helps teams study
+
+00:00:14.338 --> 00:00:18.879
+that scheduling problem with explicit vehicle windows and
+
+00:00:18.879 --> 00:00:22.358
+a configurable site ceiling. It is a software
+
+00:00:22.358 --> 00:00:25.224
+prototype, not a charger controller.
+
+00:00:27.724 --> 00:00:31.120
+The workflow brings together a site profile,
+
+00:00:31.120 --> 00:00:34.338
+vehicle requests and a scheduling limit.
+
+00:00:34.338 --> 00:00:36.822
+Each request has an arrival time,
+
+00:00:36.822 --> 00:00:39.420
+a departure time, an energy target,
+
+00:00:39.420 --> 00:00:42.547
+a maximum charging power and a priority.
+
+00:00:42.547 --> 00:00:46.193
+Keeping those inputs visible makes it easier to
+
+00:00:46.193 --> 00:00:50.596
+understand why a schedule makes a particular trade-off.
+
+00:00:54.724 --> 00:00:58.739
+The judge environment opens in its own demonstration
+
+00:00:58.739 --> 00:01:03.757
+organization with two synthetic Bhubaneswar sites: a residential
+
+00:01:03.757 --> 00:01:06.192
+apartment and an IT park campus.
+
+00:01:06.192 --> 00:01:10.430
+Their fleets, load profiles, capacity settings and saved
+
+00:01:10.430 --> 00:01:15.631
+simulation histories are separate. Every location and measurement
+
+00:01:15.631 --> 00:01:19.516
+shown here is illustrative, not verified site data.
+
+00:01:22.016 --> 00:01:25.435
+The seeded fleet includes five electric cars,
+
+00:01:25.435 --> 00:01:28.770
+five two-wheelers and two three-wheelers.
+
+00:01:28.770 --> 00:01:32.815
+Their battery sizes and charging power limits differ,
+
+00:01:32.815 --> 00:01:35.765
+and each request has its own arrival and
+
+00:01:35.765 --> 00:01:39.726
+departure window. Evening examples cover six to ten
+
+00:01:39.726 --> 00:01:43.503
+PM, when coincident building and vehicle demand is
+
+00:01:43.503 --> 00:01:44.960
+useful to inspect.
+
+00:01:49.016 --> 00:01:53.603
+MegaVolt sends the scenario to its constrained scheduling
+
+00:01:53.603 --> 00:01:57.667
+model using OR-Tools CP-SAT. The model works within
+
+00:01:57.667 --> 00:02:01.382
+the supplied time windows, charger power limits,
+
+00:02:01.382 --> 00:02:05.560
+requested energy, priority weights and site ceiling.
+
+00:02:05.560 --> 00:02:08.771
+It returns a schedule plus any energy that
+
+00:02:08.771 --> 00:02:12.009
+could not fit. Nothing is sent to physical
+
+00:02:12.009 --> 00:02:13.688
+charging equipment.
+
+00:02:16.188 --> 00:02:18.941
+A judge can start with a saved evening
+
+00:02:18.941 --> 00:02:22.432
+scenario rather than entering a fleet by hand.
+
+00:02:22.432 --> 00:02:26.073
+The demo session is authenticated and limited to
+
+00:02:26.073 --> 00:02:30.718
+seeded demo identities. Role switching lets viewers inspect
+
+00:02:30.718 --> 00:02:35.314
+the owner, operator, facility, organization and platform demo
+
+00:02:35.314 --> 00:02:39.156
+roles, while their permissions stay inside the demo
+
+00:02:39.156 --> 00:02:39.804
+tenant.
+
+00:02:43.188 --> 00:02:46.117
+In the seeded apartment evening run,
+
+00:02:46.117 --> 00:02:51.181
+the uncoordinated synthetic curve peaks at 105.1 kilowatts.
+
+00:02:51.181 --> 00:02:55.151
+The coordinated curve peaks at the configured 95
+
+00:02:55.151 --> 00:03:00.211
+kilowatt ceiling, while all 93.5 kilowatt-hours requested in
+
+00:03:00.211 --> 00:03:04.985
+that scenario are delivered. These figures describe this
+
+00:03:04.985 --> 00:03:08.688
+optimizer run only; they are not measured grid
+
+00:03:08.688 --> 00:03:09.492
+results.
+
+00:03:11.992 --> 00:03:15.833
+The load analytics screen pairs the hourly building
+
+00:03:15.833 --> 00:03:19.411
+profile with the selected site ceiling and shows
+
+00:03:19.411 --> 00:03:23.366
+available headroom. You can compare the baseline and
+
+00:03:23.366 --> 00:03:27.839
+coordinated demand curves, then review energy delivered and
+
+00:03:27.839 --> 00:03:30.942
+unmet energy. For this apartment example,
+
+00:03:30.942 --> 00:03:34.717
+the evening building profile peaks at 82 kilowatts,
+
+00:03:34.717 --> 00:03:38.584
+leaving 13 kilowatts below its configured ceiling.
+
+00:03:41.084 --> 00:03:45.136
+Results depend on each site and each scenario.
+
+00:03:45.136 --> 00:03:47.636
+In one seeded campus peak run,
+
+00:03:47.636 --> 00:03:52.688
+the baseline reaches 202.9 kilowatts and the coordinated
+
+00:03:52.688 --> 00:03:56.740
+schedule reaches 202.0. The run still has four
+
+00:03:56.740 --> 00:04:01.101
+slots above its configured 210 kilowatt ceiling.
+
+00:04:01.101 --> 00:04:05.741
+Coordination does not guarantee a reduction or prove
+
+00:04:05.741 --> 00:04:09.380
+that electrical equipment is protected.
+
+00:04:11.880 --> 00:04:14.439
+Saved runs can be compared later.
+
+00:04:14.439 --> 00:04:18.508
+The demo assistant answers sample questions from the
+
+00:04:18.508 --> 00:04:23.481
+selected site’s actual synthetic simulation records and labels
+
+00:04:23.481 --> 00:04:28.233
+its answers as synthetic. Notifications are in-app examples,
+
+00:04:28.233 --> 00:04:31.787
+and station discovery is marked unavailable.
+
+00:04:31.787 --> 00:04:36.127
+MegaVolt’s contribution is a transparent way to explore
+
+00:04:36.127 --> 00:04:39.048
+capacity-aware charging schedules.

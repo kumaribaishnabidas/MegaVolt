@@ -2298,7 +2298,7 @@ This section supersedes earlier landing/auth notes where they describe demo acce
 ### 62.5 Public landing page, account creation and video
 - The public landing page now includes responsive navigation, actual seeded optimizer charts from the sanitized public `/api/demo/preview` endpoint, project details, ten capability cards with availability labels, benefits, FAQ, resources and legal links.
 - Sign Up opens the existing account creation form only when the API’s registration setting allows it. New accounts remain restricted to the backend’s viewer role. Google-only deployments continue to use Google sign-in.
-- The walkthrough video player uses `VITE_PROTOTYPE_VIDEO_URL`, `VITE_PROTOTYPE_VIDEO_POSTER` and `VITE_PROTOTYPE_VIDEO_CAPTIONS`. No final video asset is currently in the repository or claimed as available. The landing page links to `frontend/public/prototype-video-storyboard.md`, which contains the narration outline and recording checklist.
+- The walkthrough video player uses `VITE_PROTOTYPE_VIDEO_URL`, `VITE_PROTOTYPE_VIDEO_POSTER` and `VITE_PROTOTYPE_VIDEO_CAPTIONS`. The included walkthrough and its deterministic seeded-data generator are documented in section 63 below.
 - Contact: `megavolt2124@gmail.com`. Privacy, terms and security pages are in-page destinations; Data Policy links to the same current privacy content until a dedicated policy is written.
 
 ### 62.6 Verification status for this milestone
@@ -2367,3 +2367,12 @@ Use this reproducible walkthrough for the project demonstration. All values are 
 - [ ] Confirm sign-in/demo access and the core scheduling flow before presenting.
 - [ ] Do not expose credentials, tokens, or secrets in screenshots or recording.
 - [ ] If a feature or test has not been verified, label it as unverified rather than claiming it is complete.
+
+## 65. Narrated project walkthrough video
+
+- The landing page now serves a completed, narrated walkthrough from `frontend/public/megavolt-walkthrough.mp4` by default. The bundled poster and English captions are `megavolt-walkthrough-poster.jpg` and `megavolt-walkthrough.vtt` in the same public folder. The HTML5 player supports playback controls, captions and full screen. The three existing `VITE_PROTOTYPE_VIDEO_*` values can point to hosted replacement assets.
+- The 4-minute-42-second video has ten chapters covering the evening peak, system inputs, demo organization, vehicle windows, CP-SAT scheduling, scenario runs, baseline/coordinated curves, capacity headroom, site comparison, history and assistant. It uses original animated diagrams and charts generated from seeded optimizer output. It is not a screen recording; the landing page says so.
+- All values shown are labelled synthetic. The apartment and IT park examples are seeded software scenarios, not actual Bhubaneswar meter readings or verified station availability. The narration describes the configured capacity as a scheduling ceiling and does not claim physical charger control or grid protection.
+- To reproduce the assets, install `tools/video/requirements.txt` and run `python tools/video/generate_walkthrough.py` from the repository root. The generator creates a fresh in-memory database, seeds it through the project demo seed, and writes the MP4, poster and captions into `frontend/public/`; it does not mutate a deployment database.
+- `frontend/public/prototype-video-storyboard.md` contains the ten chapter names, asset paths and rebuild instructions. Replace the local assets only with a reviewed walkthrough and keep the synthetic-data and prototype limitations clear.
+- Verification for this video update is recorded after the frontend checks and deployment check below.

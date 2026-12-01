@@ -117,7 +117,9 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
   const [legalPage, setLegalPage] = useState(null);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
-  const video = import.meta.env.VITE_PROTOTYPE_VIDEO_URL?.trim();
+  const video = import.meta.env.VITE_PROTOTYPE_VIDEO_URL?.trim() || "/megavolt-walkthrough.mp4";
+  const videoPoster = import.meta.env.VITE_PROTOTYPE_VIDEO_POSTER?.trim() || "/megavolt-walkthrough-poster.jpg";
+  const videoCaptions = import.meta.env.VITE_PROTOTYPE_VIDEO_CAPTIONS?.trim() || "/megavolt-walkthrough.vtt";
   useEffect(() => {
     api.get("/api/demo/preview").then(setDemoPreview).catch(() => setDemoPreview(null));
   }, []);
@@ -257,21 +259,21 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
         </div>
         <div className="landing-video-frame">
           {video ? (
-            <video controls playsInline preload="metadata" poster={import.meta.env.VITE_PROTOTYPE_VIDEO_POSTER || undefined} aria-label="MegaVolt project walkthrough">
-              <source src={video} />
-              {import.meta.env.VITE_PROTOTYPE_VIDEO_CAPTIONS && <track kind="captions" src={import.meta.env.VITE_PROTOTYPE_VIDEO_CAPTIONS} srcLang="en" label="English" default />}
+            <video controls playsInline preload="metadata" poster={videoPoster} aria-label="MegaVolt project walkthrough">
+              <source src={video} type="video/mp4" />
+              <track kind="captions" src={videoCaptions} srcLang="en-IN" label="English" default />
               Your browser does not support embedded video.
             </video>
           ) : (
             <div className="landing-video-placeholder">
               <div className="landing-play-icon" aria-hidden="true">▶</div>
               <h3>The walkthrough is on its way</h3>
-              <p>A recording of the actual prototype will appear here. Until then, you can follow the <a href="/prototype-video-storyboard.md" target="_blank" rel="noreferrer">walkthrough outline</a>.</p>
+              <p>The narrated project walkthrough is included with the prototype. You can also follow the <a href="/prototype-video-storyboard.md" target="_blank" rel="noreferrer">scene notes and recording outline</a>.</p>
               <a className="landing-outline-button" href="/prototype-video-storyboard.md" target="_blank" rel="noreferrer">Read the walkthrough outline</a>
             </div>
           )}
         </div>
-        <p className="landing-video-meta">Planned chapters: project problem · site demand · architecture · vehicle requests · CP-SAT coordination · simulated time · demand comparison · analytics · assistant · project contribution.</p>
+        <p className="landing-video-meta">10 short chapters · English captions · Optimizer results use clearly labelled synthetic demo data. The video explains the prototype with animated diagrams and charts; it is not a screen recording.</p>
       </section>
 
       <section className="landing-section landing-stack">
@@ -290,7 +292,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
         <div className="landing-resource-grid">
           <a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/documentation.md" target="_blank" rel="noreferrer"><span>01</span><strong>Project documentation ↗</strong><small>Architecture, API, scheduling approach and limits.</small></a>
           <a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/README.md" target="_blank" rel="noreferrer"><span>02</span><strong>Get started ↗</strong><small>Run the project on your own computer.</small></a>
-          <a href="/prototype-video-storyboard.md" target="_blank" rel="noreferrer"><span>03</span><strong>Walkthrough outline ↗</strong><small>The planned scenes for the project video.</small></a>
+          <a href="/prototype-video-storyboard.md" target="_blank" rel="noreferrer"><span>03</span><strong>Walkthrough notes ↗</strong><small>Chapters, narration and demo data notes.</small></a>
         </div>
       </section>
 
