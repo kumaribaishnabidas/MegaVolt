@@ -292,27 +292,22 @@ html[data-theme="light"] .account-page{background:radial-gradient(ellipse at 80%
 
 
 
-/* Subtle full-app animated EV background: layered behind content and never interactive. */
-.app-shell{isolation:isolate;overflow:hidden}
-.ev-background-motion{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.16}
-.ev-bg-road{position:absolute;left:0;right:0;bottom:9%;height:2px;background:linear-gradient(90deg,transparent,#22d3ee88 18%,#22d3ee88 82%,transparent);opacity:.35}
-.ev-bg-car{position:absolute;display:block;font-size:clamp(30px,4vw,52px);filter:grayscale(.2) drop-shadow(0 3px 8px #0004);will-change:transform}
-.ev-bg-car-one{top:20%;left:-100px;animation:ev-background-drive 38s linear infinite}
-.ev-bg-car-two{top:57%;left:-100px;animation:ev-background-drive 48s linear infinite;animation-delay:-16s;opacity:.7}
-.ev-bg-car-three{top:82%;left:-100px;animation:ev-background-drive 44s linear infinite;animation-delay:-30s;opacity:.55}
-@keyframes ev-background-drive{from{transform:translateX(-10vw)}to{transform:translateX(calc(110vw + 100px))}}
-@media(prefers-reduced-motion:reduce){.ev-background-motion{display:none}.page-content{animation:none}}
-
-/* Shared EV motion layer across public landing and dashboard views */
-.ev-background-motion{z-index:2;opacity:.11;}
+/* One large electric vehicle animation shared by landing and workspace views. */
+.ev-background-motion{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;opacity:.16;}
+.ev-background-car{position:absolute;left:0;top:50%;width:min(78vw,760px);height:auto;max-height:42vh;transform:translate(-115%,-50%);filter:drop-shadow(0 18px 28px rgba(0,0,0,.32));will-change:transform;animation:ev-background-drive 34s linear infinite;}
+.ev-background-car svg{display:block;width:100%;height:auto;overflow:visible;}
+.ev-background-road{position:absolute;left:0;right:0;top:calc(50% + min(13vw,118px));height:2px;background:linear-gradient(90deg,transparent,#22d3ee88 18%,#22d3ee88 82%,transparent);opacity:.35;}
+@keyframes ev-background-drive{from{transform:translate(-115%,-50%)}to{transform:translate(125vw,-50%)}}
 .landing-page{position:relative;isolation:isolate;}
-.landing-page>.ev-background-motion{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
-.landing-page>.ev-background-motion .ev-bg-car{filter:grayscale(.25) drop-shadow(0 2px 8px #0002);}
-.landing-page>.ev-background-motion .ev-bg-car-one{top:14%;}
-.landing-page>.ev-background-motion .ev-bg-car-two{top:48%;}
-.landing-page>.ev-background-motion .ev-bg-car-three{top:76%;}
-html[data-theme="dark"] .ev-background-motion{opacity:.2;}
-
+.landing-page>.ev-background-motion{z-index:0;}
+.landing-page>.ev-background-motion~*{position:relative;z-index:1;}
+.app-shell{isolation:isolate;overflow:hidden;}
+.app-shell>.ev-background-motion{z-index:0;}
+.app-shell>*:not(.ev-background-motion){position:relative;z-index:1;}
+html[data-theme="dark"] .ev-background-motion{opacity:.22;}
+@media(max-width:640px){.ev-background-car{width:112vw;max-height:30vh;}.ev-background-road{top:calc(50% + 19vw);}}
+@media(prefers-reduced-motion:reduce){.ev-background-motion{display:none}.page-content{animation:none}}
+ 
 /* Mobile workspace refinement: prevent header controls from spilling into multiple awkward rows */
 @media(max-width:720px){
  .app-shell{isolation:isolate;overflow-x:hidden;}
