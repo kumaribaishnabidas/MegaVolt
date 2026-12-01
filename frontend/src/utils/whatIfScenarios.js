@@ -46,3 +46,26 @@ export function scenarioCsvCell(value) {
   if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
+
+const MULTIVARIABLE_CHARGER_FACTORS = [0.75, 1, 1.25];
+const MULTIVARIABLE_FLEET_FACTORS = [1, 1.5, 2];
+
+/** Create a bounded site-ceiling × charger-power × fleet-size experiment matrix. */
+export function buildMultiVariableMatrix(siteLimits, maxRuns = 27) {
+  if (!Array.isArray(siteLimits) || siteLimits.length === 0 || siteLimits.some((limit) => !Number.isFinite(Number(limit)) || Number(limit) <= 0)) {
+    throw new Error("At least one valid positive site ceiling is required.");
+  }
+  const combinations = siteLimits.flatMap((limit) =>
+    MULTIVARIABLE_CHARGER_FACTORS.flatMap((chargerPowerMultiplier) =>
+      MULTIVARIABLE_FLEET_FACTORS.map((fleetScaleFactor) => ({
+        limit: Number(limit),
+        chargerPowerMultiplier,
+        fleetScaleFactor,
+      }))
+    )
+  );
+  if (combinations.length > maxRuns) {
+    throw new Error(`This experiment would create ${combinations.length} saved runs; the limit is ${maxRuns}. Use fewer site-ceiling points.`);
+  }
+  return combinations;
+}
