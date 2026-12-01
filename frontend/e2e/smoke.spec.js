@@ -262,10 +262,10 @@ test("energy sensitivity matrix exports complete assumptions and scenario result
   await page.getByRole("button", { name: "Run sensitivity matrix" }).click();
   await expect(page.getByText("Solar factors must contain unique values.")).toBeVisible();
   await page.getByLabel("Solar multipliers").fill("0, 0.5, 1, 1.5");
-  await page.getByLabel("Building load (kW)").fill("28,,31,26");
+  await page.getByLabel("Building load (kW)").first().fill("28,,31,26");
   await page.getByRole("button", { name: "Run sensitivity matrix" }).click();
   await expect(page.getByText("Building load contains an empty value.")).toBeVisible();
-  await page.getByLabel("Building load (kW)").fill("28, 34, 31, 26");
+  await page.getByLabel("Building load (kW)").first().fill("28, 34, 31, 26");
   await page.getByRole("button", { name: "Run sensitivity matrix" }).click();
   await expect(page.getByText("1 scenarios evaluated")).toBeVisible();
   await expect(page.getByText("User-supplied scenario assumptions only.")).toBeVisible();
