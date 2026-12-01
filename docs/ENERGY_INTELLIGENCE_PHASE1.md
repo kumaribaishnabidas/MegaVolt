@@ -149,3 +149,10 @@ Benchmark Analysis now offers a comparison workspace for two persistent experime
 ### Phase 1.5 — multi-experiment trend analysis
 
 Benchmark Analysis supports selecting three or more persisted experiment snapshots and building chronological descriptive trend tables. Experiments are grouped only when algorithm version, provenance, site limit, slot duration and fleet size all match, and each source experiment has internally consistent configuration metadata. Groups with fewer than three experiments are not charted and are listed as excluded; missing configuration or timestamps are also reported explicitly. Metric values that are absent remain unavailable rather than being treated as zero. CSV and versioned JSON exports preserve configuration, experiment IDs, timestamps, sample counts and exclusion reasons. The trend view is descriptive only and does not calculate significance, correlation, confidence intervals or causal effects.
+
+
+## What-if Simulation Studio
+
+The existing site-limit sensitivity workbench is expanded with a per-EV charger-power assumption. Users can select 50%, 75%, 100%, 125% or 150% of each request's baseline max_power_kw, then run the existing 3/5/7-point site-ceiling sweep. Each case is submitted independently to the existing optimizer API and saved through the existing simulation-history path. The result matrix includes both scenario assumptions and optimizer metrics, and a browser-generated CSV export records each completed run and history ID.
+
+The transform changes only the request's maximum charging power; EV identity, arrival/departure window, requested energy, priority, building profile and slot duration remain unchanged. Values are capped at the API's existing 350 kW per-request validation ceiling. These are software what-if assumptions, not changes to installed charger hardware or measured fleet capability. Saved-site-derived cases remain unverified scenario transformations. The CSV quotes cells and prefixes spreadsheet formula-leading values. No new backend endpoint, database table or optimizer dependency is introduced.
