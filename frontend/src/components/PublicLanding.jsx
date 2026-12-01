@@ -42,7 +42,7 @@ const faq = [
   ["Are the example readings real?", "No. The built-in examples are synthetic. Use verified site data for real planning, and treat results as software simulations."],
   ["What does the site limit mean?", "It is a scheduling setting supplied for a scenario. It is not a transformer rating, sanctioned load or safety certification."],
   ["Can apartments and IT parks use the demo?", "The isolated judge demo includes a residential apartment and an IT park campus, each with separate synthetic profiles and simulation histories."],
-  ["How can a judge open the demo?", "Choose Explore Demo on the login page. It starts an authenticated demo session without registration."],
+  ["How can a judge open the demo?", "Choose Explore Demo on the login page to start an authenticated session without registration. It opens a synthetic demo tenant with site-scoped roles; it cannot access production records or operate real equipment."],
 ];
 
 const legalPages = {

@@ -2306,3 +2306,12 @@ This section supersedes earlier landing/auth notes where they describe demo acce
 - Backend: the demo/security and database-independent functional suites — 55 passed. Full backend collection requires PostgreSQL because schema startup uses PostgreSQL advisory locks; a temporary SQLite full-suite attempt was stopped during collection for that reason.
 - Docker integration: not run locally because the Docker CLI/runtime is unavailable. GitHub Actions workflows run frontend, backend-with-PostgreSQL and Docker integration checks after push; report their actual run status separately.
 - A passing build or unit suite does not verify a deployed Render update. The Render deployment and GitHub Actions status must be checked after the commit is pushed.
+
+
+## 63. Demo entry clarity and authentication concurrency — 2026-12-01
+
+The sign-in page now describes the isolated judge workspace before entry: it starts in the read-only EV Owner role, supports additional roles only inside the seeded demo tenant, uses synthetic apartment and IT park records, and does not control real equipment. The session is held in page memory and is not restored after a refresh. The landing FAQ now describes these isolation and role boundaries accurately.
+
+Fixed an authentication race in which a pending demo sign-in left the credential form, Google sign-in control and navigation usable. Login, registration, Google credential callbacks, demo entry, form controls, auth-mode switching and back navigation now share a mutual-exclusion state. This changes no role permissions, demo endpoint scope, tenant data, session-token format or account provisioning rules.
+
+Verification after integration with the upstream judge-demo commit: `frontend/npm test` passed (18 tests); `frontend/npm run build` passed with a non-blocking advisory that the main minified JavaScript chunk exceeds 500 kB; the seven database-independent backend suites, including demo environment tests, passed (55 tests). PostgreSQL-backed API and Docker integration verification were not run because neither a PostgreSQL server nor Docker is available in this sandbox.

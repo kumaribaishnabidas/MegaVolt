@@ -18,7 +18,7 @@ function loadGoogleIdentityServices() {
   return identityScriptPromise;
 }
 
-export default function GoogleSignInButton({ clientId, onCredential }) {
+export default function GoogleSignInButton({ clientId, onCredential, disabled = false }) {
   const buttonRef = useRef(null);
   const onCredentialRef = useRef(onCredential);
   const [message, setMessage] = useState("Loading Google sign-in…");
@@ -51,7 +51,7 @@ export default function GoogleSignInButton({ clientId, onCredential }) {
   }, [clientId]);
 
   return (
-    <div className="google-signin-wrap" aria-busy={Boolean(message)}>
+    <div className={`google-signin-wrap${disabled ? " is-disabled" : ""}`} aria-busy={Boolean(message)} aria-disabled={disabled}>
       <div ref={buttonRef} className="google-signin-button" />
       {message && <p className="google-signin-message" role="status">{message}</p>}
     </div>
