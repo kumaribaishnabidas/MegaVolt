@@ -1,7 +1,15 @@
 import { test, expect } from "@playwright/test";
 
-test("dashboard loads and primary navigation is accessible", async ({ page }) => {
+async function openDashboard(page) {
   await page.goto("/");
+  const explore = page.getByRole("button", { name: "Explore the demo" }).first();
+  await expect(explore).toBeVisible();
+  await explore.click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+}
+
+test("dashboard loads and primary navigation is accessible", async ({ page }) => {
+  await openDashboard(page);
   await expect(page).toHaveTitle(/MegaVolt/i);
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
   await expect(navigation).toBeVisible();
@@ -13,21 +21,21 @@ test("dashboard loads and primary navigation is accessible", async ({ page }) =>
 });
 
 test("command palette supports navigation and Escape", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open command palette" }).click();
+  await openDashboard(page);
+  await page.getByRole("button", { name: /Quick navigation/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await page.getByRole("textbox", { name: "Search navigation" }).fill("charging plan");
   await dialog.getByRole("button", { name: /Charging plan/ }).click();
   await expect(page.getByRole("button", { name: "Charging plan" })).toHaveAttribute("aria-current", "page");
-  await page.getByRole("button", { name: "Open command palette" }).click();
+  await page.getByRole("button", { name: /Quick navigation/ }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
 test("mobile navigation can open and navigate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await openDashboard(page);
   const trigger = page.getByRole("button", { name: /Navigation menu/ });
   await expect(trigger).toBeVisible();
   await trigger.click();
