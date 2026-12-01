@@ -63,6 +63,8 @@ For local development configuration, environment variables, troubleshooting, tes
 
 See the [architecture overview](./docs/ARCHITECTURE.md) for a component map and request-flow diagram.
 
+For repository description, topics, and Website-field setup, see the [GitHub profile metadata guide](./docs/REPOSITORY_PROFILE.md).
+
 ## How the project is organized
 
 - `frontend/` — user interface and dashboard
