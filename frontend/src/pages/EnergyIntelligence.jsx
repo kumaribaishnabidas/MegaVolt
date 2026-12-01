@@ -205,6 +205,10 @@ export default function EnergyIntelligence() {
           <MetricCard label="Estimated cost" value={savedAnalysis.economics ? savedAnalysis.economics.estimated_cost.toFixed(2) : "Not calculated"} detail="Requires tariff and carbon assumptions" />
           <MetricCard label="Estimated emissions" value={savedAnalysis.economics ? savedAnalysis.economics.estimated_emissions_kg_co2e.toFixed(2) : "Not calculated"} unit={savedAnalysis.economics ? "kg CO2e" : ""} />
         </div>
+        {savedAnalysis.research_comparison && <div className="grid gap-3 sm:grid-cols-2">
+          <MetricCard label="Saved-run peak reduction" value={savedAnalysis.research_comparison.peak_reduction_kw.toFixed(2)} unit="kW" detail={`${savedAnalysis.research_comparison.peak_reduction_percent.toFixed(1)}% vs unmanaged baseline`} />
+          <MetricCard label="Coordinated average load" value={savedAnalysis.research_comparison.candidate_mean_kw.toFixed(2)} unit="kW" detail="Derived from the saved coordinated profile" />
+        </div>}
         <p className="text-xs text-slate-500">Run #{savedAnalysis.run.id} · {savedAnalysis.run.data_provenance} · {savedAnalysis.run.status}. Saved record modified: {String(savedAnalysis.saved_record_modified)}.</p>
         <Notice>{savedAnalysis.assumption_note} These are software estimates, not measured site values.</Notice>
       </>}
@@ -247,7 +251,7 @@ export default function EnergyIntelligence() {
         <div className="grid gap-3 sm:grid-cols-3">
           <MetricCard label="Peak grid import" value={result.balance.peak_grid_import_kw.toFixed(2)} unit="kW" />
           <MetricCard label="Final battery state" value={result.balance.final_battery_soc_kwh.toFixed(2)} unit="kWh" />
-          <MetricCard label="Site limit exceedances" value={result.twin.estimated_over_limit_slots} unit="slots" />
+          <MetricCard label="Pre-battery limit exceedances" value={result.twin.estimated_over_limit_slots} unit="slots" />
         </div>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-white/10 text-slate-400"><th className="p-2">Slot</th><th className="p-2">Solar</th><th className="p-2">Battery charge</th><th className="p-2">Battery discharge</th><th className="p-2">Grid import</th><th className="p-2">Battery SOC</th></tr></thead><tbody>{result.balance.slots.map((row) => <tr key={row.slot} className="border-b border-white/5"><td className="p-2">{row.slot + 1}</td><td className="p-2">{row.solar_generation_kw.toFixed(2)} kW</td><td className="p-2">{row.battery_charge_kw.toFixed(2)} kW</td><td className="p-2">{row.battery_discharge_kw.toFixed(2)} kW</td><td className="p-2">{row.grid_import_kw.toFixed(2)} kW</td><td className="p-2">{row.battery_soc_kwh.toFixed(2)} kWh</td></tr>)}</tbody></table></div>
       </section>
