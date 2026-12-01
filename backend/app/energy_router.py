@@ -1,9 +1,12 @@
 """Read-only energy intelligence endpoints for scenario analysis."""
-from fastapi import APIRouter, Body, Depends, HTTPException
+from statistics import mean, median, stdev
+from math import isfinite
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import SimulationRun
+from app.models import ResearchExperiment, SimulationRun
 
 from app.energy_intelligence import (
     analyze_saved_simulation,
@@ -93,3 +96,147 @@ def analyze_saved_history(
         **analysis,
         "saved_record_modified": False,
     }
+
+
+def _experiment_summary(experiment: ResearchExperiment) -> dict:
+    return {
+        "id": experiment.id,
+        "name": experiment.name,
+        "description": experiment.description,
+        "algorithm_version": experiment.algorithm_version,
+        "data_provenance": experiment.data_provenance,
+        "source_run_ids": experiment.source_run_ids_json,
+        "run_count": len(experiment.source_run_ids_json),
+        "metrics": experiment.metrics_json,
+        "created_at": experiment.created_at.isoformat(),
+    }
+
+
+def _metric_distribution(values: list[float]) -> dict:
+    if not values:
+        return {"count": 0, "mean": None, "median": None, "sample_stddev": None, "min": None, "max": None}
+    return {
+        "count": len(values),
+        "mean": mean(values),
+        "median": median(values),
+        "sample_stddev": stdev(values) if len(values) > 1 else None,
+        "min": min(values),
+        "max": max(values),
+    }
+
+
+@router.post("/research/experiments")
+def create_research_experiment(payload: dict = Body(...), db: Session = Depends(get_db)):
+    """Persist a reproducible, read-only summary across existing simulation runs."""
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Experiment payload must be a JSON object.")
+    allowed = {"name", "description", "algorithm_version", "run_ids"}
+    unexpected = set(payload) - allowed
+    if unexpected:
+        raise HTTPException(422, f"Unsupported experiment fields: {', '.join(sorted(unexpected))}")
+
+    name = payload.get("name")
+    description = payload.get("description", "")
+    algorithm_version = payload.get("algorithm_version", "unspecified")
+    run_ids = payload.get("run_ids")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise HTTPException(422, "Experiment name must contain 1 to 160 characters.")
+    if not isinstance(description, str) or len(description) > 1000:
+        raise HTTPException(422, "Experiment description must be 1000 characters or fewer.")
+    if not isinstance(algorithm_version, str) or not algorithm_version.strip() or len(algorithm_version.strip()) > 80:
+        raise HTTPException(422, "Algorithm version must contain 1 to 80 characters.")
+    if (
+        not isinstance(run_ids, list)
+        or not 2 <= len(run_ids) <= 100
+        or any(not isinstance(run_id, int) or isinstance(run_id, bool) or run_id <= 0 for run_id in run_ids)
+        or len(set(run_ids)) != len(run_ids)
+    ):
+        raise HTTPException(422, "Select 2 to 100 unique positive saved run IDs.")
+
+    runs = []
+    for run_id in run_ids:
+        run = db.get(SimulationRun, run_id)
+        if run is None:
+            raise HTTPException(404, f"Saved simulation run {run_id} was not found.")
+        runs.append(run)
+
+    per_run = []
+    metric_values = {
+        "peak_reduction_kw": [],
+        "mean_fulfillment_percent": [],
+        "peak_grid_import_kw": [],
+        "unmet_energy_kwh": [],
+    }
+    try:
+        for run in runs:
+            analysis = analyze_saved_simulation(
+                result_json=run.result_json or {},
+                site_limit_kw=run.site_limit_kw,
+                slot_minutes=run.slot_minutes,
+            )
+            fairness = analysis["fairness"]
+            research = analysis["research_comparison"]
+            energy = analysis["energy_balance"]
+            delivered = (run.result_json or {}).get("ev_energy_delivered_kwh") or {}
+            unmet = (run.result_json or {}).get("ev_energy_unmet_kwh") or {}
+            values = {
+                "peak_reduction_kw": research.get("peak_reduction_kw") if research else None,
+                "mean_fulfillment_percent": fairness.get("mean_fulfillment_percent"),
+                "peak_grid_import_kw": energy.get("peak_grid_import_kw"),
+                "unmet_energy_kwh": sum(float(value) for value in unmet.values()),
+            }
+            for key, value in values.items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
+                    metric_values[key].append(float(value))
+            per_run.append({
+                "run_id": run.id,
+                "created_at": run.created_at.isoformat(),
+                "solver_status": run.solver_status,
+                "data_provenance": run.data_provenance,
+                "site_limit_kw": run.site_limit_kw,
+                "slot_minutes": run.slot_minutes,
+                "ev_count": run.ev_count,
+                "metrics": values,
+            })
+    except (TypeError, ValueError, KeyError) as exc:
+        raise HTTPException(422, f"Could not analyse one of the saved runs: {exc}") from exc
+
+    provenances = {run.data_provenance for run in runs}
+    experiment = ResearchExperiment(
+        name=name.strip(),
+        description=description.strip(),
+        algorithm_version=algorithm_version.strip(),
+        data_provenance=next(iter(provenances)) if len(provenances) == 1 else "mixed",
+        source_run_ids_json=list(run_ids),
+        metrics_json={
+            "run_count": len(runs),
+            "per_run": per_run,
+            "distributions": {key: _metric_distribution(values) for key, values in metric_values.items()},
+            "runtime_seconds": None,
+            "runtime_note": "Solver runtime is not persisted consistently in the source simulation records and is not estimated.",
+            "comparison_note": "Descriptive statistics across selected saved runs. Interpret results alongside solver status, data provenance, scenario settings and energy completion; this summary does not establish causal superiority.",
+        },
+    )
+    db.add(experiment)
+    db.commit()
+    db.refresh(experiment)
+    return _experiment_summary(experiment)
+
+
+@router.get("/research/experiments")
+def list_research_experiments(
+    limit: int = Query(default=50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    experiments = db.query(ResearchExperiment).order_by(
+        ResearchExperiment.created_at.desc(), ResearchExperiment.id.desc()
+    ).limit(limit).all()
+    return {"items": [_experiment_summary(item) for item in experiments], "count": len(experiments)}
+
+
+@router.get("/research/experiments/{experiment_id}")
+def get_research_experiment(experiment_id: int, db: Session = Depends(get_db)):
+    experiment = db.get(ResearchExperiment, experiment_id)
+    if experiment is None:
+        raise HTTPException(404, "Research experiment not found.")
+    return _experiment_summary(experiment)
