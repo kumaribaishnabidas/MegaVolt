@@ -4,6 +4,7 @@ import BrandLogo from "../components/BrandLogo";
 import FeaturePager from "../components/FeaturePager";
 import LoadChart from "../components/LoadChart";
 import ThemeToggle from "../components/ThemeToggle";
+import EVAnimation from "../components/EVAnimation";
 
 const pages = [
   { id: "overview", label: "Dashboard", hint: "Start here" },
@@ -171,6 +172,7 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
 
   return (
     <main className="demo-shell min-h-screen">
+      <EVAnimation />
       <div className="demo-banner"><strong>DEMO ENVIRONMENT</strong><span>All sites, people, vehicles, profiles and results are synthetic.</span></div>
       <header className="demo-header">
         <div className="demo-brand"><BrandLogo className="h-14 w-auto" /><span>MegaVolt</span></div>
@@ -249,7 +251,7 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
 
         {page === 9 && <div className="grid gap-5 lg:grid-cols-2"><Panel title="Demo notifications" note="Synthetic in-app examples only; no emails or external messages are sent."><div className="demo-message-list">{communications.notifications.map((item) => <article key={item.id}><span>DEMO NOTICE</span><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString()}</small></article>)}</div></Panel><Panel title="Site announcements" note="These announcements are scoped to the selected demo site."><div className="demo-message-list">{communications.announcements.map((item) => <article key={item.id}><span>SITE ANNOUNCEMENT</span><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString()}</small></article>)}</div></Panel></div>}
 
-        {page === 10 && <Panel title="Station discovery status" note="A real-time or verified station directory is not available in this prototype."><div className="demo-unavailable"><span aria-hidden="true">⌖</span><h3>EV station discovery is not connected yet.</h3><p>MegaVolt’s current demo focuses on site demand, charging requests and coordination. No external station listings or live availability are shown, so there’s no risk of mistaking an illustrative record for a confirmed public charger.</p></div></Panel>}
+        {page === 10 && <Panel title="Station discovery status" note="A real-time or verified station directory is not available in this prototype."><div className="demo-unavailable"><span aria-hidden="true">MAP</span><h3>EV station discovery is not connected yet.</h3><p>MegaVolt’s current demo focuses on site demand, charging requests and coordination. No external station listings or live availability are shown, so there’s no risk of mistaking an illustrative record for a confirmed public charger.</p></div></Panel>}
 
         <FeaturePager items={pages} activeIndex={page} label="Demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
       </div>
