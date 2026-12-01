@@ -128,7 +128,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
             <div className="ml-auto flex items-center justify-end"><ThemeToggle theme={theme} onToggle={onToggleTheme} /></div>
             
             {user && <><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onProfile}>My profile</button><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onLogoutRoute}>Sign out</button></>}
-            <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" aria-label="Open command palette">⌘K <span className="hidden sm:inline">Quick navigation</span></button>
+            <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" >⌘K <span className="hidden sm:inline">Quick navigation</span></button>
             <span className="environment-pill"><span className="status-dot" /> Project prototype</span>
           </div>
         </div>
@@ -176,7 +176,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
                 <button
                   key={item.id}
                   type="button"
-                  aria-label={item.label}
+                  
                   aria-current={active === item.id ? "page" : undefined}
                   onClick={() => selectPage(item.id, true)}
                   className={`mobile-nav-item ${active === item.id ? "mobile-nav-item-active" : ""}`}
