@@ -18,7 +18,7 @@ test("command palette supports navigation and Escape", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await page.getByRole("textbox", { name: "Search navigation" }).fill("charging plan");
-  await page.getByRole("button", { name: /Charging plan/ }).click();
+  await dialog.getByRole("button", { name: /Charging plan/ }).click();
   await expect(page.getByRole("button", { name: "Charging plan" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Open command palette" }).click();
   await page.keyboard.press("Escape");
