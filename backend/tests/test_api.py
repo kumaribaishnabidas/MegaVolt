@@ -133,6 +133,87 @@ def test_demo_sign_in_issues_seeded_read_only_session_without_password(client, m
     assert client.get("/api/evs", headers=headers).status_code == 403
 
 
+def test_demo_account_workflow_is_isolated_across_http_boundaries(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("DEMO_MODE_ENABLED", "true")
+    monkeypatch.setattr(main_module, "_demo_login_attempts", {})
+    with SessionLocal() as db:
+        ensure_demo_seeded(db)
+
+    assert client.get("/api/demo/context").status_code == 401
+    login = client.post("/api/auth/demo", json={})
+    assert login.status_code == 200
+    owner = login.json()
+    assert owner["user"]["username"] == "demo-ev-owner"
+    assert owner["user"]["demo_mode"] is True
+    assert "password" not in owner
+    headers = {"Authorization": f"Bearer {owner['access_token']}"}
+
+    me = client.get("/api/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["user"]["organization_id"] == "megavolt-smart-infrastructure-demo"
+    context = client.get("/api/demo/context", headers=headers)
+    assert context.status_code == 200
+    assert len(context.json()["sites"]) == 2
+    assert len(context.json()["available_demo_identities"]) == 5
+    assert context.json()["data_label"].startswith("Synthetic")
+    assert client.get("/api/evs", headers=headers).status_code == 403
+    assert client.post("/api/demo/simulations", headers=headers, json={
+        "scenario_id": "residential-evening",
+    }).status_code == 403
+
+    denied_role = client.post("/api/demo/role", headers=headers, json={
+        "username": "real-admin@example.com",
+    })
+    assert denied_role.status_code == 404
+    role_switch = client.post("/api/demo/role", headers=headers, json={
+        "username": "demo-charging-operator",
+    })
+    assert role_switch.status_code == 200
+    operator_headers = {"Authorization": f"Bearer {role_switch.json()['access_token']}"}
+    assert role_switch.json()["user"]["role"] == "charging_operator"
+
+    scenarios = client.get("/api/demo/scenarios", headers=operator_headers)
+    assert scenarios.status_code == 200
+    scenario = next(item for item in scenarios.json() if item["id"] == "residential-evening")
+    run = client.post("/api/demo/simulations", headers=operator_headers, json={
+        "scenario_id": scenario["id"],
+    })
+    assert run.status_code == 200
+    run_data = run.json()
+    assert run_data["data_label"].startswith("Synthetic")
+    assert run_data["result"]["data_provenance"] == "synthetic_demo"
+    history = client.get("/api/demo/history", headers=operator_headers)
+    assert history.status_code == 200
+    assert any(item["id"] == run_data["id"] for item in history.json())
+    detail = client.get(f"/api/demo/history/{run_data['id']}", headers=operator_headers)
+    assert detail.status_code == 200
+    assert detail.json()["id"] == run_data["id"]
+    analytics = client.get("/api/demo/analytics", headers=operator_headers)
+    assert analytics.status_code == 200
+    assert analytics.json()["history_count"] == len(history.json())
+    assert analytics.json()["latest"]["id"] == run_data["id"]
+
+    other_site = next(site["id"] for site in context.json()["sites"]
+                      if site["id"] != context.json()["active_site"]["id"])
+    site_switch = client.post("/api/demo/site", headers=operator_headers, json={
+        "site_id": other_site,
+    })
+    assert site_switch.status_code == 200
+    campus_headers = {"Authorization": f"Bearer {site_switch.json()['access_token']}"}
+    campus_context = client.get("/api/demo/context", headers=campus_headers).json()
+    assert campus_context["active_site"]["id"] == other_site
+    assert client.get(f"/api/demo/history/{run_data['id']}", headers=campus_headers).status_code == 404
+    assert client.post("/api/demo/site", headers=campus_headers, json={
+        "site_id": "production-site",
+    }).status_code == 404
+
+    with SessionLocal() as db:
+        from app.models import EV
+        assert db.query(EV).count() == 0
+
+
 def test_demo_sign_in_is_disabled_by_default(client, monkeypatch):
     monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
     monkeypatch.setenv("DEMO_MODE_ENABLED", "false")

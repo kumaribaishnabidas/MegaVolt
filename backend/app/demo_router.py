@@ -301,11 +301,14 @@ def demo_analytics(request: Request, db: Session = Depends(get_db)):
         DemoLoadProfile.organization_id == identity["organization_id"],
         DemoLoadProfile.site_id == site.id,
     ).first()
-    rows = db.query(DemoSimulationRun).filter(
+    runs = db.query(DemoSimulationRun).filter(
         DemoSimulationRun.organization_id == identity["organization_id"],
         DemoSimulationRun.site_id == site.id,
-    ).order_by(DemoSimulationRun.created_at.desc(), DemoSimulationRun.id.desc()).all()
-    latest = rows[0] if rows else None
+    )
+    latest = runs.order_by(
+        DemoSimulationRun.created_at.desc(), DemoSimulationRun.id.desc()
+    ).first()
+    run_count = runs.count()
     peak = max(profile.values_json) if profile and profile.values_json else 0
     return {
         "site": {"id": site.id, "name": site.name, "site_limit_kw": site.site_limit_kw,
@@ -319,7 +322,7 @@ def demo_analytics(request: Request, db: Session = Depends(get_db)):
                     "ev_energy_delivered_kwh": (latest.result_json or {}).get("ev_energy_delivered_kwh", {}),
                     "ev_energy_unmet_kwh": (latest.result_json or {}).get("ev_energy_unmet_kwh", {})}
                    if latest else None),
-        "history_count": len(rows), "data_label": SYNTHETIC_LABEL,
+        "history_count": run_count, "data_label": SYNTHETIC_LABEL,
     }
 
 

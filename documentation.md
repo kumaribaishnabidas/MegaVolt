@@ -2315,3 +2315,25 @@ The sign-in page now describes the isolated judge workspace before entry: it sta
 Fixed an authentication race in which a pending demo sign-in left the credential form, Google sign-in control and navigation usable. Login, registration, Google credential callbacks, demo entry, form controls, auth-mode switching and back navigation now share a mutual-exclusion state. This changes no role permissions, demo endpoint scope, tenant data, session-token format or account provisioning rules.
 
 Verification after integration with the upstream judge-demo commit: `frontend/npm test` passed (18 tests); `frontend/npm run build` passed with a non-blocking advisory that the main minified JavaScript chunk exceeds 500 kB; the seven database-independent backend suites, including demo environment tests, passed (55 tests). PostgreSQL-backed API and Docker integration verification were not run because neither a PostgreSQL server nor Docker is available in this sandbox.
+
+
+## 64. Security, performance and demo workflow audit — 2026-12-01
+
+### 64.1 Audit scope and changes
+- Reviewed authentication/token handling, demo middleware and tenant scoping, seeded identities/sites, restoration controls, API query patterns, frontend demo workspace, deployment defaults, dependency manifests and CI workflows.
+- Added a FastAPI `TestClient` integration workflow that exercises demo sign-in, `/api/auth/me`, tenant/site context, role switching restricted to seeded identities, EV Owner read-only enforcement, operator simulation/history, analytics, site switching and cross-site/cross-tenant rejection. The test also verifies demo sessions cannot reach production EV routes and that the production EV table remains untouched.
+- Demo analytics now retrieves only the newest simulation row and a SQL-side count; it no longer materializes every saved result JSON object for a latest-result/count view.
+- The initial `pip-audit` scan reported two records for one unique pytest advisory (`PYSEC-2026-1845`, aliases `CVE-2025-71176` / `GHSA-6w46-j5rx-g56g`) against pytest 8.4.2. Raised the test dependency lower bound from `pytest>=8.0,<9.0` to `pytest>=9.0.3,<10.0`. Re-audit resolved pytest 9.2.0 and reported no known vulnerabilities. Initial `npm audit --json` reported zero vulnerabilities.
+
+### 64.2 Verification evidence
+- Frontend: `npm test` — 18 passed; `npm run build` — passed. Vite reports a non-blocking main JavaScript chunk size of 516.58 kB minified (158.71 kB gzip), slightly above its 500 kB advisory threshold.
+- Backend database-independent tests: `pytest -q tests/test_demo_environment.py tests/test_optimizer.py tests/test_security.py` — 39 passed.
+- Python dependencies: `pip-audit -r requirements.txt` after remediation — no known vulnerabilities. npm audit baseline — zero vulnerabilities.
+- The new TestClient workflow and PostgreSQL-backed full suite were not executable in this sandbox: no PostgreSQL is listening on localhost:5432, and Docker is unavailable. GitHub Actions PostgreSQL and Compose results must be checked after publication; no CI result is inferred from local checks.
+
+### 64.3 Residual risks and operating guidance
+- Authentication is disabled by default in the Compose and example configurations. Keep that setting restricted to isolated local development; any shared or publicly reachable deployment must enable authentication, configure a strong unique `MEGAVOLT_AUTH_SECRET`, and set explicit production CORS origins. Compose also publishes PostgreSQL and uses a development fallback password unless overridden; do not expose that configuration to an untrusted network.
+- The demo login limiter stores timestamps in process memory, so limits are per worker/replica and reset on restart. A multi-worker public deployment should use a shared rate-limit store and trusted proxy/client-IP configuration before relying on this as an abuse-control boundary.
+- The demo workspace currently performs a six-request parallel refresh and a 60-second context heartbeat. This is reasonable for its small fixed dataset; monitor request rate if the judge workspace is served at larger scale.
+- Split large frontend routes/charts into lazy chunks if future bundle growth or measured load-time data warrants it; the current size warning is a performance follow-up, not a failed build.
+- This was a source/configuration and dependency review, not a penetration test, deployment scan, or production load test. No claim of comprehensive security certification is made.
