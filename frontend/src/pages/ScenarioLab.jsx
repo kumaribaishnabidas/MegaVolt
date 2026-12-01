@@ -4,6 +4,7 @@ import LoadChart from "../components/LoadChart";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
 import { buildSiteLimitSweep } from "../utils/sensitivity";
+import { applyChargerPowerMultiplier, scenarioCsvCell } from "../utils/whatIfScenarios";
 
 const number = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 
@@ -14,6 +15,7 @@ export default function ScenarioLab() {
   const [baseLimit, setBaseLimit] = useState("100");
   const [stepKw, setStepKw] = useState("10");
   const [pointCount, setPointCount] = useState("5");
+  const [chargerPowerMultiplier, setChargerPowerMultiplier] = useState("1");
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,6 +65,7 @@ export default function ScenarioLab() {
     let limits;
     try {
       limits = buildSiteLimitSweep(baseLimit, stepKw, Number(pointCount));
+      applyChargerPowerMultiplier(scenario, Number(chargerPowerMultiplier));
     } catch (err) {
       setError(err.message);
       return;
@@ -75,12 +78,13 @@ export default function ScenarioLab() {
     const next = [];
     try {
       for (const limit of limits) {
+        const transformed = applyChargerPowerMultiplier(scenario, Number(chargerPowerMultiplier));
         const result = await api.post("/api/simulation/run", {
-          ...scenario,
+          ...transformed,
           site_limit_kw: limit,
           data_provenance: source === "demo" ? "synthetic_demo" : "user_supplied_unverified",
         });
-        next.push({ limit, result });
+        next.push({ limit, chargerPowerMultiplier: Number(chargerPowerMultiplier), result });
         setResults([...next]);
         setCompleted(next.length);
       }
@@ -91,30 +95,53 @@ export default function ScenarioLab() {
     }
   }
 
+  function downloadScenarioCsv() {
+    const columns = ["site_limit_kw", "charger_power_multiplier", "ev_count", "solver_status", "uncontrolled_peak_kw", "coordinated_peak_kw", "peak_reduction_kw", "energy_delivered_kwh", "energy_unmet_kwh", "completion_rate_percent", "history_id"];
+    const rows = results.map(({ limit, chargerPowerMultiplier: factor, result }) => ({
+      site_limit_kw: limit, charger_power_multiplier: factor, ev_count: scenario?.evs.length, solver_status: result.status,
+      uncontrolled_peak_kw: result.metrics.uncontrolled_peak_kw, coordinated_peak_kw: result.metrics.coordinated_peak_kw,
+      peak_reduction_kw: result.metrics.peak_reduction_kw, energy_delivered_kwh: result.metrics.total_energy_delivered_kwh,
+      energy_unmet_kwh: result.metrics.total_energy_unmet_kwh, completion_rate_percent: result.metrics.completion_rate_percent, history_id: result.history_id,
+    }));
+    const csv = [columns.join(","), ...rows.map((row) => columns.map((key) => scenarioCsvCell(row[key])).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "megavolt-what-if-scenarios.csv";
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <p className="eyebrow">RESEARCH WORKBENCH</p>
-        <h2 className="section-title">Scenario comparison & sensitivity</h2>
-        <p className="muted mt-1">Run a controlled site-import-ceiling sweep and compare the optimizer's response to each capacity assumption.</p>
+        <h2 className="section-title">What-if Simulation Studio</h2>
+        <p className="muted mt-1">Explore how site scheduling ceilings and assumed per-EV charger power affect the optimizer response.</p>
       </div>
       {error && <Notice type="error">{error}</Notice>}
 
       <section className="panel space-y-5 p-5 md:p-6">
         <div>
           <h3 className="font-semibold text-white">Experiment configuration</h3>
-          <p className="muted mt-1">The selected EV requests, building-load profile and slot resolution remain fixed across the sweep. Only the configured software scheduling ceiling changes.</p>
+          <p className="muted mt-1">The building profile, request windows, requested energy and priorities stay fixed. Each run changes the site scheduling ceiling while applying one selected charger-power assumption to every EV request.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${source === "demo" ? "bg-cyan-300 text-slate-950" : "border border-white/10 text-slate-300"}`} onClick={() => changeSource("demo")}>Synthetic demo</button>
           <button type="button" disabled={!siteScenario} className={`rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-40 ${source === "site" ? "bg-cyan-300 text-slate-950" : "border border-white/10 text-slate-300"}`} onClick={() => changeSource("site")}>Saved site inputs</button>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <label className="field-label">Centre site ceiling (kW)
             <input className="field-input mt-2 w-full" type="number" min="0.1" step="0.1" value={baseLimit} onChange={(event) => setBaseLimit(event.target.value)} />
           </label>
           <label className="field-label">Sweep increment (kW)
             <input className="field-input mt-2 w-full" type="number" min="0.1" step="0.1" value={stepKw} onChange={(event) => setStepKw(event.target.value)} />
+          </label>
+          <label className="field-label">Assumed charger power
+            <select className="field-input mt-2 w-full" value={chargerPowerMultiplier} onChange={(event) => setChargerPowerMultiplier(event.target.value)}>
+              <option value="0.5">50% of request rating</option>
+              <option value="0.75">75% of request rating</option>
+              <option value="1">100% baseline rating</option>
+              <option value="1.25">125% of request rating</option>
+              <option value="1.5">150% of request rating</option>
+            </select>
           </label>
           <label className="field-label">Number of scenarios
             <select className="field-input mt-2 w-full" value={pointCount} onChange={(event) => setPointCount(event.target.value)}>
@@ -130,7 +157,7 @@ export default function ScenarioLab() {
             {busy ? `Running ${completed}/${Number(pointCount)}…` : "Run sensitivity sweep"}
           </button>
         </div>
-        <Notice>Each run is saved as a simulation-history record. The sweep varies only the configured scheduling ceiling; it does not vary transformer ratings or establish a physical operating limit.</Notice>
+        <Notice>Each run is saved as a simulation-history record. Charger-power multipliers are software what-if assumptions applied to EV request limits (capped at the API maximum of 350 kW); they do not change physical charger hardware, transformer ratings or establish a safe operating limit. For saved site inputs, these are derived scenarios, not measured changes to the fleet.</Notice>
       </section>
 
       {results.length > 0 && <>
@@ -157,12 +184,12 @@ export default function ScenarioLab() {
         </section>
 
         <section className="panel overflow-hidden">
-          <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Scenario result matrix</h3><p className="muted mt-1">Every row is a separately persisted OR-Tools simulation.</p></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5"><div><h3 className="font-semibold text-white">Scenario result matrix</h3><p className="muted mt-1">Every row is a separately persisted OR-Tools simulation.</p></div><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={downloadScenarioCsv}>Export scenario CSV</button></div>
           <div className="overflow-x-auto">
             <table className="data-table w-full text-sm">
-              <thead><tr><th>Site ceiling (kW)</th><th>Solver status</th><th>Unmanaged peak</th><th>Coordinated peak</th><th>Peak reduction</th><th>Delivered (kWh)</th><th>Unmet (kWh)</th><th>Completion</th><th>History ID</th></tr></thead>
-              <tbody>{results.map(({ limit, result }) => <tr key={limit}>
-                <td>{number(limit, 1)}</td><td>{result.status}</td>
+              <thead><tr><th>Site ceiling (kW)</th><th>Charger power factor</th><th>Solver status</th><th>Unmanaged peak</th><th>Coordinated peak</th><th>Peak reduction</th><th>Delivered (kWh)</th><th>Unmet (kWh)</th><th>Completion</th><th>History ID</th></tr></thead>
+              <tbody>{results.map(({ limit, chargerPowerMultiplier: factor, result }, index) => <tr key={`${limit}-${factor}-${index}`}>
+                <td>{number(limit, 1)}</td><td>{number(factor * 100, 0)}%</td><td>{result.status}</td>
                 <td>{number(result.metrics.uncontrolled_peak_kw)}</td><td>{number(result.metrics.coordinated_peak_kw)}</td>
                 <td>{number(result.metrics.peak_reduction_kw)}</td><td>{number(result.metrics.total_energy_delivered_kwh)}</td>
                 <td>{number(result.metrics.total_energy_unmet_kwh)}</td><td>{number(result.metrics.completion_rate_percent, 1)}%</td>
