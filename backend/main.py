@@ -838,42 +838,75 @@ def load_profile_analytics(db:Session=Depends(get_db)):
 @app.get("/api/demo/scenario")
 def get_demo_scenario(): return DEMO_SCENARIO
 
-@app.get("/api/simulation/registered-scenario")
-def get_registered_scenario(db:Session=Depends(get_db)):
+class ScenarioNotReady(Exception):
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+
+def build_registered_scenario(db: Session):
     evs = db.query(EV).order_by(EV.id).all()
     profile = db.query(LoadPoint).order_by(LoadPoint.slot).all()
     if not evs:
-        raise HTTPException(409, "Register at least one EV with its charging request before using site data.")
+        raise ScenarioNotReady(409, "Register at least one EV with its charging request before using site data.")
     if not profile:
-        raise HTTPException(409, "Save a building load profile before using site data.")
+        raise ScenarioNotReady(409, "Save a building load profile before using site data.")
     horizon = len(profile)
     names = [ev.name for ev in evs]
     if len(names) != len(set(names)):
-        raise HTTPException(409, "EV names must be unique before scheduling.")
+        raise ScenarioNotReady(409, "EV names must be unique before scheduling.")
     for ev in evs:
         if not 0 <= ev.arrival_slot < ev.departure_slot <= horizon:
-            raise HTTPException(
-                422,
-                f"EV {ev.name} availability must fit within the saved profile horizon (0–{horizon} slots).",
-            )
+            raise ScenarioNotReady(422, f"EV {ev.name} availability must fit within the saved profile horizon (0–{horizon} slots).")
     config = db.query(SiteConfig).first()
     return {
         "site_limit_kw": config.site_limit_kw if config else 100.0,
         "slot_minutes": config.slot_minutes if config else 60,
         "building_load_kw": [point.building_load_kw for point in profile],
-        "evs": [
-            {
-                "id": ev.name,
-                "arrival_slot": ev.arrival_slot,
-                "departure_slot": ev.departure_slot,
-                "required_energy_kwh": ev.required_energy_kwh,
-                "max_power_kw": ev.max_power_kw,
-                "priority": ev.priority,
-            }
-            for ev in evs
-        ],
+        "evs": [{"id": ev.name, "arrival_slot": ev.arrival_slot, "departure_slot": ev.departure_slot,
+                  "required_energy_kwh": ev.required_energy_kwh, "max_power_kw": ev.max_power_kw, "priority": ev.priority}
+                 for ev in evs],
         "data_note": f"User-managed EV charging requests and saved building-load profile; each slot represents {config.slot_minutes if config else 60} minutes.",
     }
+
+@app.get("/api/simulation/registered-scenario")
+def get_registered_scenario(soft: bool = Query(default=False), db: Session = Depends(get_db)):
+    try:
+        scenario = build_registered_scenario(db)
+    except ScenarioNotReady as exc:
+        if soft:
+            return {"ready": False, "message": exc.message}
+        raise HTTPException(exc.status_code, exc.message) from exc
+    return {"ready": True, **scenario} if soft else scenario
+
+@app.post("/api/site/sample")
+def load_sample_site(db: Session = Depends(get_db)):
+    """Load the bundled synthetic scenario as saved site data for a quick first run."""
+    horizon = len(DEMO_SCENARIO["building_load_kw"])
+    blocking_ev = db.query(EV).filter(EV.departure_slot > horizon).first()
+    sample_names = {ev["id"] for ev in DEMO_SCENARIO["evs"]}
+    if blocking_ev and blocking_ev.name not in sample_names:
+        raise HTTPException(409, f"EV {blocking_ev.name} departs after slot {horizon}, which the sample profile does not cover. Edit or remove that EV first.")
+    config = db.query(SiteConfig).first()
+    if config is None:
+        config = SiteConfig(site_limit_kw=DEMO_SCENARIO["site_limit_kw"], slot_minutes=DEMO_SCENARIO["slot_minutes"])
+        db.add(config)
+    else:
+        config.site_limit_kw = DEMO_SCENARIO["site_limit_kw"]
+        config.slot_minutes = DEMO_SCENARIO["slot_minutes"]
+    db.query(LoadPoint).delete()
+    db.add_all([LoadPoint(slot=i, building_load_kw=v) for i, v in enumerate(DEMO_SCENARIO["building_load_kw"])])
+    for sample in DEMO_SCENARIO["evs"]:
+        values = {"battery_capacity_kwh": max(40.0, round(sample["required_energy_kwh"] * 2.5, 1)),
+                  "max_power_kw": sample["max_power_kw"], "arrival_slot": sample["arrival_slot"],
+                  "departure_slot": sample["departure_slot"], "required_energy_kwh": sample["required_energy_kwh"],
+                  "priority": sample["priority"]}
+        ev = db.query(EV).filter(EV.name == sample["id"]).first()
+        if ev is None: db.add(EV(name=sample["id"], **values))
+        else:
+            for field, value in values.items(): setattr(ev, field, value)
+    db.commit()
+    return {"evs": len(DEMO_SCENARIO["evs"]), "slots": horizon, "site_limit_kw": DEMO_SCENARIO["site_limit_kw"]}
 
 @app.get("/api/simulation/history")
 def list_simulation_history(limit: int = Query(default=20, ge=1, le=100), db: Session = Depends(get_db)):
