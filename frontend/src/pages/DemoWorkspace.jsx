@@ -3,6 +3,7 @@ import { api, setAuthToken } from "../services/api";
 import BrandLogo from "../components/BrandLogo";
 import FeaturePager from "../components/FeaturePager";
 import LoadChart from "../components/LoadChart";
+import ThemeToggle from "../components/ThemeToggle";
 
 const pages = [
   { id: "overview", label: "Dashboard", hint: "Start here" },
@@ -45,7 +46,7 @@ function SimpleTable({ columns, rows, empty = "No records to show." }) {
   return <div className="overflow-x-auto"><table className="data-table w-full text-sm"><thead><tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead><tbody>{rows.map((row) => <tr key={row.id}>{columns.map((column) => <td key={column.key}>{column.render ? column.render(row) : row[column.key] ?? "—"}</td>)}</tr>)}</tbody></table></div>;
 }
 
-export default function DemoWorkspace({ user, onUserChange, onLogout }) {
+export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout, theme = "dark", onToggleTheme }) {
   const [page, setPage] = useState(0);
   const [context, setContext] = useState(null);
   const [fleet, setFleet] = useState({ vehicles: [], chargers: [], owner_count: 0 });
@@ -177,8 +178,10 @@ export default function DemoWorkspace({ user, onUserChange, onLogout }) {
           <label>Site<select className="field-input" value={context?.active_site.id || ""} disabled={busy} onChange={(event) => changeSite(event.target.value)}>{context?.sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
           <label>Explore as<select className="field-input" aria-label="Explore as a seeded demo role" value={user?.username || ""} disabled={busy} onChange={(event) => changeRole(event.target.value)}>{context?.available_demo_identities.map((identity) => <option key={identity.username} value={identity.username}>{identity.display_name} — {identity.role.replaceAll("_", " ")}</option>)}</select></label>
           <div className="demo-role-chip"><span>{user?.display_name || user?.username}</span><strong>{(user?.role || "demo").replaceAll("_", " ")}</strong></div>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          <button type="button" className="secondary-button" onClick={onProfile}>My profile</button>
           <button type="button" className="secondary-button" onClick={() => setPage(0)}>Dashboard</button>
-          <button type="button" className="secondary-button" onClick={onLogout}>Exit demo</button>
+          <button type="button" className="secondary-button" onClick={onLogout}>Sign out</button>
         </div>
       </header>
 
@@ -254,3 +257,4 @@ export default function DemoWorkspace({ user, onUserChange, onLogout }) {
     </main>
   );
 }
+
