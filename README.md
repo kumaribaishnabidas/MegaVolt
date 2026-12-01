@@ -21,3 +21,7 @@ docker compose up --build
 - API documentation: http://localhost:8000/docs
 
 Synthetic demo data is for software demonstration only and is not measured local utility or building telemetry. Read the limitations in `documentation.md`.
+
+
+## Prototype demonstration
+See the [submission walkthrough and integrity checklist](./documentation.md#prototype-submission-walkthrough-software-only) in the master documentation for a suggested demo flow and honest scope/validation checklist.
