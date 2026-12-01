@@ -28,3 +28,9 @@ The workspace includes input validation, calculated net-import profile bars, sum
 - The shared `BrandLogo` component references `frontend/public/megavolt-logo.svg`; verify this asset against the requested transparent logo before replacing it. The shared component is used across landing/auth/app surfaces, but visually check dashboard-specific views before declaring branding complete.
 - The Login UI contains a registration-mode placeholder. Registration is not enabled: frontend-only password checks are not account creation or authorization. Registration must be server-side, default to least privilege, validate inputs, use an approved password-hashing scheme, rate-limit requests, and reject public role/privilege elevation.
 - The registration ZIP patch referenced in the conversation is not currently available to inspect; do not reconstruct and claim it as the original patch.
+
+
+## API role-review hardening (2026-12-01)
+- Authenticated viewer access is now limited from operational/history read endpoints: notification history, telemetry anomaly/device/readings views, operations health, and simulation-history routes require operator-level access.
+- The role restriction is enforced centrally in API middleware and applies when authentication is enabled. Authentication-disabled deployments remain outside this protection; configure and verify authentication before production use.
+- This change has not been locally executed or regression-tested in this session. Verify endpoint role coverage and run the backend suite before merging.
