@@ -549,7 +549,9 @@ def test_api_mutations_are_audited_without_storing_request_payloads(client):
     assert events[0]["entity_type"] == "ev"
     # Metadata uses a minimal allowlist; identifying EV name is recorded, but
     # full request payload fields are intentionally excluded.
-    assert events[0]["metadata"] == {"name": "AUDIT-EV-01"}\n    assert "battery_capacity_kwh" not in str(events[0]["metadata"])\n    assert "max_power_kw" not in str(events[0]["metadata"])
+    assert events[0]["metadata"] == {"name": "AUDIT-EV-01"}
+    assert "battery_capacity_kwh" not in str(events[0]["metadata"])
+    assert "max_power_kw" not in str(events[0]["metadata"])
     verified = client.get("/api/audit/verify?scope_key=__global__")
     assert verified.status_code == 200
     assert verified.json()["valid"] is True
