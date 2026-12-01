@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../services/api";
 import Notice from "../components/Notice";
+import { energySensitivityCsv, energySensitivityJson } from "../utils/energySensitivityExport";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -18,11 +19,31 @@ function numbers(value, label) {
   if (typeof value !== "string" || !value.trim()) {
     throw new Error(label + " is required.");
   }
-  const parsed = value.split(",").map((part) => Number(part.trim()));
+  const parts = value.split(",");
+  if (parts.some((part) => !part.trim())) throw new Error(label + " contains an empty value.");
+  const parsed = parts.map((part) => Number(part.trim()));
   if (!parsed.length || parsed.some((item) => !Number.isFinite(item) || item < 0)) {
     throw new Error(label + " must contain finite, non-negative comma-separated numbers.");
   }
   return parsed;
+}
+
+function factors(value, label) {
+  const parsed = numbers(value, label);
+  if (parsed.length > 4) throw new Error(label + " can contain at most four values.");
+  if (new Set(parsed).size !== parsed.length) throw new Error(label + " must contain unique values.");
+  return parsed;
+}
+
+function download(content, mime, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 function Field({ label, value, onChange, hint }) {
@@ -35,6 +56,7 @@ function Field({ label, value, onChange, hint }) {
 export default function EnergySensitivity() {
   const [values, setValues] = useState(initial);
   const [result, setResult] = useState(null);
+  const [lastPayload, setLastPayload] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -62,13 +84,14 @@ export default function EnergySensitivity() {
         slot_minutes: Number(values.slotMinutes),
         tariff_per_kwh: tariff,
         carbon_intensity_kg_per_kwh: carbon,
-        solar_factors: numbers(values.solarFactors, "Solar factors"),
-        tariff_factors: numbers(values.tariffFactors, "Tariff factors"),
-        carbon_factors: numbers(values.carbonFactors, "Carbon factors"),
+        solar_factors: factors(values.solarFactors, "Solar factors"),
+        tariff_factors: factors(values.tariffFactors, "Tariff factors"),
+        carbon_factors: factors(values.carbonFactors, "Carbon factors"),
       };
       const count = payload.solar_factors.length * payload.tariff_factors.length * payload.carbon_factors.length;
       if (count > 64) throw new Error("The sensitivity matrix is limited to 64 combinations.");
       const response = await api.post("/api/energy/scenario-sensitivity", payload);
+      setLastPayload(payload);
       setResult(response);
     } catch (err) {
       setError(err.message || "Energy sensitivity analysis could not be completed.");
@@ -104,9 +127,15 @@ export default function EnergySensitivity() {
       <button type="button" className="primary-button" disabled={busy} onClick={run}>{busy ? "Evaluating scenarios…" : "Run sensitivity matrix"}</button>
     </div>
     {result && <>
-      <div className="flex flex-wrap gap-3 text-sm text-slate-300">
-        <span>{result.combination_count} scenarios evaluated</span>
-        <span>Optimizer schedule modified: {String(result.optimizer_schedule_modified)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-3 text-sm text-slate-300">
+          <span>{result.combination_count} scenarios evaluated</span>
+          <span>Optimizer schedule modified: {String(result.optimizer_schedule_modified)}</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => download(energySensitivityCsv(lastPayload, result), "text/csv;charset=utf-8", "megavolt-energy-sensitivity.csv")}>Export CSV</button>
+          <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => download(energySensitivityJson(lastPayload, result), "application/json;charset=utf-8", "megavolt-energy-sensitivity.json")}>Export JSON</button>
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
