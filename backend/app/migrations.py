@@ -137,7 +137,7 @@ MIGRATIONS = (
             "CREATE INDEX IF NOT EXISTS ix_demo_login_rate_limits_window "
             "ON demo_login_rate_limits (window_id)",
         ),
-    ),,
+    ),
     (
         11,
         "persistent_research_experiment_history",
