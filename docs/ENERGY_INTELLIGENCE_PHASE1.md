@@ -39,6 +39,14 @@ Example request:
 }
 ```
 
+### Research report exports
+
+The Benchmark Analysis page can export each persisted experiment snapshot as:
+- CSV: one experiment metadata row, one row per recorded run metric, and one row per metric distribution. The CSV includes source IDs, provenance, solver status, site limit, slot duration, EV count, sample count, mean, median, sample standard deviation, minimum and maximum where available.
+- JSON: a versioned `megavolt.research-experiment.v1` envelope containing the complete stored experiment snapshot and export timestamp.
+
+Exports are generated locally in the browser from the API response; no additional backend endpoint or third-party reporting service is required. CSV values are quoted and spreadsheet formula-leading cells are prefixed to reduce formula-injection risk. A missing sample standard deviation (for example, one valid observation) remains blank/null rather than being represented as zero. Solver runtime remains unavailable if it was not persisted by the optimizer.
+
 ## API input examples
 
 All endpoints accept JSON objects with keys matching the corresponding calculation function in `backend/app/energy_intelligence.py`.
@@ -114,5 +122,5 @@ The new pure-function tests cover fairness, cost and carbon arithmetic, battery 
 2. Add timestamped multi-day forecast datasets and rolling-origin backtesting.
 3. Persist scenario assumptions and analysis outputs as versioned research runs.
 4. Add a scenario chart for solar, battery, grid import and site ceiling.
-5. Add reproducible multi-seed benchmark exports and uncertainty summaries.
+5. Expand benchmark exports with reproducible multi-seed comparison reports and uncertainty summaries across matched configurations.
 6. Extend the site representation with verified asset metadata only when authoritative source data is available.
