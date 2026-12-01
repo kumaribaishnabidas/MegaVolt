@@ -111,7 +111,7 @@ export function analyzeResearchTrends(experiments) {
 function csvCell(value) {
   if (value == null) return "";
   let text = String(value);
-  if (/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text)) text = "'" + text;
+  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
@@ -132,7 +132,7 @@ export function researchTrendCsv(result, exportedAt = new Date().toISOString()) 
   for (const item of result?.excluded || []) {
     rows.push({ record_type: "excluded_experiment", exported_at: exportedAt, experiment_id: item.id, experiment_name: item.name, excluded_reasons: item.reasons.join("; ") });
   }
-  return [columns.join(","), ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(","))].join("\\r\\n");
+  return [columns.join(","), ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(","))].join("\r\n");
 }
 
 export function researchTrendJson(result, exportedAt = new Date().toISOString()) {
