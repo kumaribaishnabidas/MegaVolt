@@ -59,9 +59,30 @@ export default function EnergySensitivity() {
   const [lastPayload, setLastPayload] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [experimentName, setExperimentName] = useState("Energy sensitivity study");
+  const [provenance, setProvenance] = useState("Illustrative caller-supplied assumptions");
+  const [savedExperiments, setSavedExperiments] = useState([]);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [selectedSaved, setSelectedSaved] = useState([]);
+  const [savedMessage, setSavedMessage] = useState("");
 
   function update(key, value) {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  async function refreshSaved() {
+    try { const response = await api.get("/api/energy/sensitivity-experiments"); setSavedExperiments(response.items || []); }
+    catch (err) { setError(err.message || "Saved experiments could not be loaded."); }
+  }
+
+  async function saveExperiment() {
+    if (!lastPayload || !result) return;
+    setSaveBusy(true); setSavedMessage(""); setError("");
+    try {
+      await api.post("/api/energy/sensitivity-experiments", { name: experimentName, provenance, input: lastPayload });
+      setSavedMessage("Experiment saved to research history."); await refreshSaved();
+    } catch (err) { setError(err.message || "Experiment could not be saved."); }
+    finally { setSaveBusy(false); }
   }
 
   async function run() {
@@ -107,6 +128,7 @@ export default function EnergySensitivity() {
       <p className="muted mt-1">Compare independent energy-balance assumptions without changing the optimizer schedule or saved simulation history.</p>
     </div>
     {error && <Notice type="error">{error}</Notice>}
+    {savedMessage && <Notice>{savedMessage}</Notice>}
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <Field label="Building load (kW)" value={values.building} onChange={(v) => update("building", v)} />
       <Field label="EV charging power (kW)" value={values.ev} onChange={(v) => update("ev", v)} />
@@ -134,7 +156,7 @@ export default function EnergySensitivity() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => download(energySensitivityCsv(lastPayload, result), "text/csv;charset=utf-8", "megavolt-energy-sensitivity.csv")}>Export CSV</button>
-          <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => download(energySensitivityJson(lastPayload, result), "application/json;charset=utf-8", "megavolt-energy-sensitivity.json")}>Export JSON</button>
+          <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => download(energySensitivityJson(lastPayload, result), "application/json;charset=utf-8", "megavolt-energy-sensitivity.json")}>Export JSON</button>\n          <button type="button" className="primary-button !px-3 !py-2 text-xs" disabled={saveBusy || !experimentName.trim()} onClick={saveExperiment}>{saveBusy ? "Saving…" : "Save experiment"}</button>
         </div>
       </div>
       <div className="overflow-x-auto">
