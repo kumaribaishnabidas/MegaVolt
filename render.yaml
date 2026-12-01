@@ -20,6 +20,8 @@ services:
           property: connectionString
       - key: MEGAVOLT_AUTH_ENABLED
         value: "true"
+      - key: MEGAVOLT_REGISTRATION_ENABLED
+        value: "true"
       - key: MEGAVOLT_AUTH_SECRET
         generateValue: true
       - key: MEGAVOLT_ADMIN_USERNAME

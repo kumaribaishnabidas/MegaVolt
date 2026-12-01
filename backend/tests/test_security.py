@@ -1,5 +1,5 @@
 import pytest
-from app.security import authenticate, has_role, issue_token, verify_token
+from app.security import authenticate, has_role, hash_password, issue_token, verify_password, verify_token
 
 
 def test_credentials_issue_and_verify_role_token(monkeypatch):
@@ -32,3 +32,10 @@ def test_operator_and_viewer_role_hierarchy():
     assert not has_role({"role": "operator"}, "admin")
     assert has_role({"role": "viewer"}, "viewer")
     assert not has_role({"role": "viewer"}, "operator")
+
+
+def test_registered_passwords_are_hashed_and_verified():
+    stored_hash = hash_password("SafePassword123")
+    assert stored_hash != "SafePassword123"
+    assert verify_password("SafePassword123", stored_hash)
+    assert not verify_password("wrong-password", stored_hash)

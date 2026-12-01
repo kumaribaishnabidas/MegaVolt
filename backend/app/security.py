@@ -13,6 +13,7 @@ import time
 ROLES = {"viewer", "operator", "admin"}
 ROLE_LEVEL = {"viewer": 0, "operator": 1, "admin": 2}
 TOKEN_TTL_SECONDS = 8 * 60 * 60
+PASSWORD_HASH_ITERATIONS = 310_000
 GOOGLE_ROLE_ENV = {
     "admin": "MEGAVOLT_GOOGLE_ADMIN_EMAILS",
     "operator": "MEGAVOLT_GOOGLE_OPERATOR_EMAILS",
@@ -22,6 +23,39 @@ GOOGLE_ROLE_ENV = {
 
 def auth_enabled() -> bool:
     return os.getenv("MEGAVOLT_AUTH_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def registration_enabled() -> bool:
+    return (
+        auth_enabled()
+        and not google_auth_enabled()
+        and os.getenv("MEGAVOLT_REGISTRATION_ENABLED", "false").strip().lower()
+        in {"1", "true", "yes", "on"}
+    )
+
+
+def hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt, PASSWORD_HASH_ITERATIONS
+    )
+    return f"pbkdf2_sha256${PASSWORD_HASH_ITERATIONS}${_b64encode(salt)}${_b64encode(digest)}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        algorithm, iterations, salt, expected = stored_hash.split("$", 3)
+        if algorithm != "pbkdf2_sha256":
+            return False
+        rounds = int(iterations)
+        if rounds < 100_000 or rounds > 1_000_000:
+            return False
+        actual = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), _b64decode(salt), rounds
+        )
+        return hmac.compare_digest(actual, _b64decode(expected))
+    except (ValueError, TypeError, UnicodeDecodeError):
+        return False
 
 
 def google_auth_enabled() -> bool:

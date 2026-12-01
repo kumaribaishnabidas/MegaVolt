@@ -230,6 +230,7 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [googleAuth, setGoogleAuth] = useState({ enabled: false, clientId: null });
+  const [registrationEnabled, setRegistrationEnabled] = useState(false);
   const [user, setUser] = useState(null);
   const [configError, setConfigError] = useState("");
   const [entryView, setEntryView] = useState("landing");
@@ -244,6 +245,7 @@ export default function App() {
       if (!active) return;
       setAuthRequired(Boolean(config.enabled));
       setGoogleAuth({ enabled: Boolean(config.google_enabled), clientId: config.google_client_id || null });
+      setRegistrationEnabled(Boolean(config.registration_enabled));
       if (!config.enabled) {
         setAuthToken(null);
         return;
@@ -296,10 +298,23 @@ export default function App() {
     setUser(result.user);
   }
 
+  async function registerAccount(username, password) {
+    const result = await api.post("/api/auth/register", { username, password });
+    if (!result?.access_token || !result.user) {
+      throw new Error("MegaVolt couldn’t create your account. Please try again.");
+    }
+    setAuthToken(result.access_token, {
+      remember: false,
+      user: result.user,
+      expiresIn: result.expires_in,
+    });
+    setUser(result.user);
+  }
+
   if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
   if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
-  if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
-  if (!authRequired && entryView === "login") return <Login onLogin={signIn} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
+  if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} onRegister={registerAccount} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
+  if (!authRequired && entryView === "login") return <Login onLogin={signIn} onRegister={registerAccount} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
   if (!user && entryView === "landing") return <><PublicLanding onLogin={() => setEntryView("login")} onExplore={() => setEntryView(authRequired ? "login" : "app")} /><AIAssistant requiresAuth={authRequired} onSignIn={() => setEntryView("login")} /></>;
   return <DashboardApp user={authRequired ? user : null} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
 }

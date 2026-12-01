@@ -12,7 +12,7 @@ function passwordIssues(password) {
   return issues;
 }
 
-export default function Login({ onLogin, googleAuth, onGoogleLogin, onBack }) {
+export default function Login({ onLogin, onRegister, registrationEnabled = false, googleAuth, onGoogleLogin, onBack }) {
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -23,6 +23,7 @@ export default function Login({ onLogin, googleAuth, onGoogleLogin, onBack }) {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const googleEnabled = Boolean(googleAuth?.enabled && googleAuth?.clientId);
+  const canRegister = Boolean(registrationEnabled && !googleEnabled);
   const isRegistration = mode === "register";
 
   function clearMessages() {
@@ -69,7 +70,7 @@ export default function Login({ onLogin, googleAuth, onGoogleLogin, onBack }) {
     }
   }
 
-  function submitRegistration(event) {
+  async function submitRegistration(event) {
     event.preventDefault();
     if (busy) return;
     const clean = username.trim();
@@ -86,8 +87,15 @@ export default function Login({ onLogin, googleAuth, onGoogleLogin, onBack }) {
       setError("Those passwords don’t match.");
       return;
     }
-    setError("");
-    setNotice("Account requests are handled by the MegaVolt project team. Please ask the project administrator for access.");
+    clearMessages();
+    setBusy(true);
+    try {
+      await onRegister(clean.toLowerCase(), password);
+    } catch (err) {
+      setError(err.message || "We couldn’t create your account. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -104,18 +112,18 @@ export default function Login({ onLogin, googleAuth, onGoogleLogin, onBack }) {
         <section className="auth-form-panel">
           {!googleEnabled && <div className="auth-mode-switch" role="tablist" aria-label="Sign-in options">
             <button type="button" role="tab" aria-selected={!isRegistration} className={!isRegistration ? "active" : ""} onClick={() => switchMode("login")}>Sign in</button>
-            <button type="button" role="tab" aria-selected={isRegistration} className={isRegistration ? "active" : ""} onClick={() => switchMode("register")}>Request access</button>
+            {canRegister && <button type="button" role="tab" aria-selected={isRegistration} className={isRegistration ? "active" : ""} onClick={() => switchMode("register")}>Create account</button>}
           </div>}
           <p className="landing-kicker">{isRegistration ? "PROJECT ACCESS" : "MEGAVOLT WORKSPACE"}</p>
-          <h2>{isRegistration ? "Request access." : "Welcome back."}</h2>
-          <p className="auth-subtitle">{googleEnabled ? "Continue with your approved Google account." : isRegistration ? "Ask the project team to add you to the workspace." : "Sign in with the details shared by your project administrator."}</p>
+          <h2>{isRegistration ? "Create your account." : "Welcome back."}</h2>
+          <p className="auth-subtitle">{googleEnabled ? "Continue with your approved Google account." : isRegistration ? "Choose a username and password to create a view-only account." : "Sign in with the details shared by your project administrator."}</p>
           {googleEnabled && !isRegistration && <div className="google-login-card" aria-busy={googleBusy}>
             <GoogleSignInButton clientId={googleAuth.clientId} onCredential={submitGoogleCredential} />
             <label className="remember-me"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} disabled={googleBusy} /><span><strong>Remember me on this device</strong><small>Keeps you signed in for up to 8 hours. MegaVolt saves a session token, not your Google password.</small></span></label>
           </div>}
           <form onSubmit={isRegistration ? submitRegistration : submitLogin} className="auth-form" aria-busy={busy}>
             {!googleEnabled && <>
-              <label className="field-label" htmlFor="megavolt-username">Email or username<input id="megavolt-username" name="username" className="field-input" autoComplete="username" value={username} onChange={(event) => { setUsername(event.target.value); clearMessages(); }} required maxLength={120} autoFocus disabled={busy} /></label>
+              <label className="field-label" htmlFor="megavolt-username">{isRegistration ? "Choose a username" : "Email or username"}<input id="megavolt-username" name="username" type="text" className="field-input" autoComplete="username" value={username} onChange={(event) => { setUsername(event.target.value); clearMessages(); }} required maxLength={120} autoFocus disabled={busy} /></label>
               <PasswordField label="Password" value={password} name="password" autoComplete={isRegistration ? "new-password" : "current-password"} disabled={busy} describedBy={error ? "megavolt-auth-error" : undefined} onChange={(event) => { setPassword(event.target.value); clearMessages(); }} />
               {!isRegistration && <label className="remember-me"><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} disabled={busy} /><span><strong>Remember me on this device</strong><small>Keeps you signed in for up to 8 hours. MegaVolt saves a session token, not your password.</small></span></label>}
               {isRegistration && <PasswordField label="Confirm password" value={confirmPassword} name="confirm-password" autoComplete="new-password" disabled={busy} onChange={(event) => { setConfirmPassword(event.target.value); clearMessages(); }} />}
@@ -123,10 +131,10 @@ export default function Login({ onLogin, googleAuth, onGoogleLogin, onBack }) {
             </>}
             {error && <p id="megavolt-auth-error" role="alert" aria-live="assertive" className="auth-error">{error}</p>}
             {notice && <p role="status" className="auth-notice">{notice}</p>}
-            {!googleEnabled && <button className="landing-button auth-submit" type="submit" disabled={busy}>{isRegistration ? "Request access →" : busy ? "Signing in…" : "Sign in →"}</button>}
+            {!googleEnabled && <button className="landing-button auth-submit" type="submit" disabled={busy}>{isRegistration ? busy ? "Creating account…" : "Create account →" : busy ? "Signing in…" : "Sign in →"}</button>}
           </form>
-          {!googleEnabled && <p className="auth-switch-copy">{isRegistration ? "Already have access?" : "New to the project?"} <button type="button" onClick={() => switchMode(isRegistration ? "login" : "register")}>{isRegistration ? "Back to sign in" : "Request access"}</button></p>}
-          <p className="auth-role-note">Access is approved by the project team. Viewer accounts can explore the workspace; operator and administrator access is managed by the team.</p>
+          {!googleEnabled && canRegister && <p className="auth-switch-copy">{isRegistration ? "Already have an account?" : "New to the project?"} <button type="button" onClick={() => switchMode(isRegistration ? "login" : "register")}>{isRegistration ? "Back to sign in" : "Create an account"}</button></p>}
+          <p className="auth-role-note">New accounts start with view-only access. Ask the project team if you need permission to change shared scenarios.</p>
         </section>
       </section>
     </main>

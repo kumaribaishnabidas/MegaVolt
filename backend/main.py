@@ -10,9 +10,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
-from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
@@ -21,7 +22,7 @@ from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
-from app.security import auth_enabled, authenticate, authenticate_google_credential, google_auth_enabled, has_role, issue_token, verify_token
+from app.security import auth_enabled, authenticate, authenticate_google_credential, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, verify_password, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
@@ -81,7 +82,7 @@ app.include_router(audit_router)
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
-    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/google"}
+    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/register", "/api/auth/google"}
     if request.method == "OPTIONS" or not path.startswith("/api/"):
         return await call_next(request)
 
@@ -312,12 +313,13 @@ def auth_config():
         "enabled": auth_enabled(),
         "google_enabled": auth_enabled() and google_auth_enabled(),
         "google_client_id": os.getenv("MEGAVOLT_GOOGLE_CLIENT_ID", "").strip() if auth_enabled() and google_auth_enabled() else None,
+        "registration_enabled": registration_enabled(),
         "token_ttl_seconds": 8 * 60 * 60,
     }
 
 
 @app.post("/api/auth/login")
-def auth_login(payload: dict = Body(...)):
+def auth_login(payload: dict = Body(...), db: Session = Depends(get_db)):
     if not auth_enabled():
         return {"enabled": False}
     if google_auth_enabled():
@@ -330,11 +332,63 @@ def auth_login(payload: dict = Body(...)):
         raise HTTPException(422, "Username or password exceeds the allowed length.")
     identity = authenticate(username, password)
     if identity is None:
+        account = db.query(UserAccount).filter(
+            UserAccount.username == username.strip().lower(), UserAccount.active.is_(True)
+        ).first()
+        if account and verify_password(password, account.password_hash):
+            identity = {"username": account.username, "role": account.role}
+    if identity is None:
         raise HTTPException(401, "Invalid username or password.")
     try:
         token = issue_token(identity)
     except RuntimeError as exc:
         raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
+    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+
+
+@app.post("/api/auth/register")
+def auth_register(payload: dict = Body(...), db: Session = Depends(get_db)):
+    if not registration_enabled():
+        raise HTTPException(403, "Account creation is not available. Ask the project team for access.")
+
+    username = payload.get("username")
+    password = payload.get("password")
+    if not isinstance(username, str) or not isinstance(password, str):
+        raise HTTPException(422, "Email and password are required.")
+    clean_username = username.strip().lower()
+    if not clean_username or len(clean_username) > 120 or any(char.isspace() for char in clean_username):
+        raise HTTPException(422, "Choose a username or email address without spaces (up to 120 characters).")
+    if len(password) < 8 or len(password) > 256:
+        raise HTTPException(422, "Choose a password between 8 and 256 characters.")
+    if not any(char.isupper() for char in password) or not any(char.islower() for char in password) or not any(char.isdigit() for char in password):
+        raise HTTPException(422, "Include an uppercase letter, a lowercase letter and a number.")
+
+    reserved_usernames = {
+        os.getenv(setting, "").strip().lower()
+        for setting in (
+            "MEGAVOLT_ADMIN_USERNAME",
+            "MEGAVOLT_OPERATOR_USERNAME",
+            "MEGAVOLT_VIEWER_USERNAME",
+        )
+        if os.getenv(setting, "").strip()
+    }
+    if clean_username in reserved_usernames:
+        raise HTTPException(409, "That email is already in use. Try signing in instead.")
+    if db.query(UserAccount).filter(UserAccount.username == clean_username).first():
+        raise HTTPException(409, "An account with that email already exists. Try signing in instead.")
+
+    identity = {"username": clean_username, "role": "viewer"}
+    try:
+        token = issue_token(identity)
+    except RuntimeError as exc:
+        raise HTTPException(503, "Sign-in is not configured correctly on the server.") from exc
+
+    db.add(UserAccount(username=clean_username, password_hash=hash_password(password), role="viewer"))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "An account with that email already exists. Try signing in instead.") from exc
     return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
 
 

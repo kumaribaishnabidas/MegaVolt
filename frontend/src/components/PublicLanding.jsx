@@ -40,7 +40,7 @@ const legalPages = {
     title: "Privacy overview",
     intro: "Here’s what MegaVolt handles when you use this project prototype.",
     sections: [
-      ["Information you enter", "Account details are used to sign you in. EV requests, building-load profiles and simulation results you submit are stored by the project service so the dashboard can show saved work."],
+      ["Information you enter", "Your chosen sign-in name and a one-way password hash are used to sign you in. EV requests, building-load profiles and simulation results you submit are stored by the project service so the dashboard can show saved work."],
       ["Google sign-in", "When Google sign-in is enabled, MegaVolt receives a verified sign-in credential and the account email needed to check whether access has been approved. MegaVolt does not receive your Google password."],
       ["Remember me", "If you choose Remember me, this browser keeps a sign-in token for up to eight hours. The password itself is not saved by MegaVolt. Sign out to clear the remembered session."],
       ["Example data and analytics", "Built-in charging examples are synthetic. Optional site analytics and error monitoring depend on the project’s deployment settings and browser privacy controls."],

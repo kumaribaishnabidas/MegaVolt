@@ -63,6 +63,54 @@ def test_authentication_enforces_viewer_and_operator_permissions(client, monkeyp
     })
     assert created.status_code == 201
 
+
+def test_registration_creates_viewer_account_that_can_sign_in(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("MEGAVOLT_REGISTRATION_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_CLIENT_ID", "")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_ADMIN_EMAILS", "")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_OPERATOR_EMAILS", "")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_VIEWER_EMAILS", "")
+
+    registration = client.post("/api/auth/register", json={
+        "username": "New.Viewer@example.com",
+        "password": "SafePassword123",
+    })
+    assert registration.status_code == 200
+    assert registration.json()["user"] == {
+        "username": "new.viewer@example.com", "role": "viewer",
+    }
+    assert "password" not in registration.json()
+
+    login = client.post("/api/auth/login", json={
+        "username": "NEW.VIEWER@example.com",
+        "password": "SafePassword123",
+    })
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert client.get("/api/auth/me", headers=headers).json()["user"]["role"] == "viewer"
+    assert client.post("/api/site-config", headers=headers, json={"site_limit_kw": 80}).status_code == 403
+    assert client.post("/api/auth/register", json={
+        "username": "new.viewer@example.com",
+        "password": "SafePassword123",
+    }).status_code == 409
+
+
+def test_registration_rejects_weak_passwords(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("MEGAVOLT_REGISTRATION_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_CLIENT_ID", "")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_ADMIN_EMAILS", "")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_OPERATOR_EMAILS", "")
+    monkeypatch.setenv("MEGAVOLT_GOOGLE_VIEWER_EMAILS", "")
+
+    response = client.post("/api/auth/register", json={
+        "username": "new.viewer@example.com", "password": "weak",
+    })
+    assert response.status_code == 422
+
 def test_health_and_database_readiness(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health/ready").json()["database"] == "connected"
