@@ -291,9 +291,14 @@ html[data-theme="light"] .account-page{background:radial-gradient(ellipse at 80%
 
 
 
-/* A small, non-interactive EV animation that travels across the site without covering controls. */
-.ev-motion-track{position:fixed;left:0;right:0;bottom:10px;height:34px;z-index:20;pointer-events:none;overflow:hidden;opacity:.8}
-.ev-motion-track::before{content:"";position:absolute;left:0;right:0;bottom:5px;height:1px;background:linear-gradient(90deg,transparent,#22d3ee55,transparent)}
-.ev-motion-car{position:absolute;left:-60px;bottom:3px;display:block;font-size:28px;line-height:1;filter:drop-shadow(0 3px 4px #0004);animation:ev-drive-across 24s linear infinite}
-@keyframes ev-drive-across{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 80px))}}
-@media(prefers-reduced-motion:reduce){.ev-motion-track{display:none}.page-content{animation:none}}
+
+/* Subtle full-app animated EV background: layered behind content and never interactive. */
+.app-shell{isolation:isolate;overflow:hidden}
+.ev-background-motion{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.16}
+.ev-bg-road{position:absolute;left:0;right:0;bottom:9%;height:2px;background:linear-gradient(90deg,transparent,#22d3ee88 18%,#22d3ee88 82%,transparent);opacity:.35}
+.ev-bg-car{position:absolute;display:block;font-size:clamp(30px,4vw,52px);filter:grayscale(.2) drop-shadow(0 3px 8px #0004);will-change:transform}
+.ev-bg-car-one{top:20%;left:-100px;animation:ev-background-drive 38s linear infinite}
+.ev-bg-car-two{top:57%;left:-100px;animation:ev-background-drive 48s linear infinite;animation-delay:-16s;opacity:.7}
+.ev-bg-car-three{top:82%;left:-100px;animation:ev-background-drive 44s linear infinite;animation-delay:-30s;opacity:.55}
+@keyframes ev-background-drive{from{transform:translateX(-10vw)}to{transform:translateX(calc(110vw + 100px))}}
+@media(prefers-reduced-motion:reduce){.ev-background-motion{display:none}.page-content{animation:none}}
