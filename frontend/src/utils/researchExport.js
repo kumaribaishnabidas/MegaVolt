@@ -8,7 +8,7 @@ const CSV_COLUMNS = [
 function csvValue(value) {
   if (value === null || value === undefined) return "";
   let text = String(value);
-  if ("=+@-".includes(text[0]) || text.charCodeAt(0) === 9 || text.charCodeAt(0) === 13) text = "\'" + text;
+  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "\'" + text;
   return `"${text.replace(/"/g, '""')}"`;
 }
 
