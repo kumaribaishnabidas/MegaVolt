@@ -318,7 +318,7 @@ export default function SimulationHistory() {
       </section>}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] p-4">
         <div><p className="text-sm font-semibold text-cyan-100">AI simulation analysis</p><p className="mt-1 text-xs text-slate-400">Interpret this saved run's actual metrics, load curves and unmet-energy trade-offs.</p></div>
-        <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={analysisBusy} onClick={() => analyzeRun(detail.id)}>{analysisBusy ? "Analyzing…" : "✦ Analyze this run"}</button>
+        <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={analysisBusy} onClick={() => analyzeRun(detail.id)}>{analysisBusy ? "Analyzing…" : "Analyze this run"}</button>
       </div>
       {analysis?.runId === detail.id && <section className="rounded-xl border border-cyan-300/20 bg-slate-950/40 p-4 md:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-white">AI interpretation · Run #{detail.id}</h4><span className="text-[11px] text-slate-500">{analysis.model}</span></div>
