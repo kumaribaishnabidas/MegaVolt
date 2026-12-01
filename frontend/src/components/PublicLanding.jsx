@@ -2,16 +2,17 @@ import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
 import ThemeToggle from "./ThemeToggle";
 import LoadChart from "./LoadChart";
+import EVAnimation from "./EVAnimation";
 import { api } from "../services/api";
 
 const features = [
-  ["⚡", "Smart EV charging coordination", "Allocate charging requests around building demand and a selected site ceiling.", "Ready in demo"],
+  ["EV", "Smart EV charging coordination", "Allocate charging requests around building demand and a selected site ceiling.", "Ready in demo"],
   ["◷", "Interactive simulated-time engine", "Set arrival and departure windows, then compare schedules across a 24-slot day.", "Ready to explore"],
-  ["⌂", "Multi-site infrastructure", "Switch between two synthetic sites with separate limits, fleets, profiles and run histories.", "Demo environment"],
+  ["SITE", "Multi-site infrastructure", "Switch between two synthetic sites with separate limits, fleets, profiles and run histories.", "Demo environment"],
   ["▣", "EV vehicle profiles", "Review car, two-wheeler and three-wheeler battery sizes and charger power limits.", "Ready to explore"],
-  ["⌁", "Electrical load analytics", "Inspect demand, capacity headroom, baseline and coordinated curves.", "Ready in demo"],
-  ["✦", "Dataset-backed assistant", "Ask questions about the selected demo site’s saved optimizer results.", "Demo guide"],
-  ["⌖", "EV station discovery", "Verified public locations and live availability are not connected yet.", "Not connected"],
+  ["LOAD", "Electrical load analytics", "Inspect demand, capacity headroom, baseline and coordinated curves.", "Ready in demo"],
+  ["AI", "Dataset-backed assistant", "Ask questions about the selected demo site’s saved optimizer results.", "Demo guide"],
+  ["MAP", "EV station discovery", "Verified public locations and live availability are not connected yet.", "Not connected"],
   ["◉", "Notifications and messaging", "Review synthetic in-app notices. External messages are off in the demo.", "Demo only"],
   ["▤", "Simulation history", "Review seeded optimizer runs, create new scenarios and compare the outcomes.", "Ready in demo"],
   ["◎", "Role-based access", "Explore five seeded demo roles with site-scoped permissions.", "Demo environment"],
@@ -129,7 +130,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
   if (legalPage) return <LegalPage page={legalPage} onBack={() => setLegalPage(null)} />;
 
   return (
-    <main className="landing-page">\n      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one">🚙</span><span className="ev-bg-car ev-bg-car-two">🚗</span><span className="ev-bg-car ev-bg-car-three">🚘</span><span className="ev-bg-road" /></div>
+    <main className="landing-page">\n      <EVAnimation />
       <header className="landing-nav">
         <nav className="landing-links" aria-label="Main navigation">
           <a href="#home">Home</a>
@@ -147,7 +148,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
           <button type="button" className="landing-button landing-button-small" onClick={onExplore}>Explore the demo</button>
         </div>
         <details className="landing-mobile-menu">
-          <summary aria-label="Open navigation">☰</summary>
+          <summary aria-label="Open navigation">Menu</summary>
           <nav aria-label="Main navigation">
             <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
             <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
@@ -330,7 +331,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
           <button type="button" onClick={() => setLegalPage("privacy")}>Data policy</button>
         </div>
       </footer>
-      <div className="landing-footer-bottom"><div className="landing-footer-locale"><span aria-hidden="true">◎</span> English <span aria-hidden="true">⌄</span></div><div className="landing-footer-social"><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer" aria-label="GitHub">GH</a><a href="mailto:megavolt2124@gmail.com" aria-label="Email">✉</a><span>TX-ELE-03 · MegaVolt prototype</span></div><p>© 2026 MegaVolt · Educational prototype</p></div>
+      <div className="landing-footer-bottom"><div className="landing-footer-locale"><span>Language</span> · English</div><div className="landing-footer-social"><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer" aria-label="GitHub">GH</a><a href="mailto:megavolt2124@gmail.com" aria-label="Email">Email</a><span>TX-ELE-03 · MegaVolt prototype</span></div><p>© 2026 MegaVolt · Educational prototype</p></div>
     </main>
   );
 }
