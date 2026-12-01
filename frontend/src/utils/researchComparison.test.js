@@ -57,3 +57,12 @@ test("same experiment cannot be compared against itself", () => {
   const item = experiment(1);
   assert.equal(compareResearchExperiments(item, item).comparable, false);
 });
+
+test("missing configuration metadata prevents a false compatibility match", () => {
+  const left = experiment(1, { algorithm_version: "", data_provenance: null, metrics: { per_run: [{ ev_count: 8 }], distributions: {} } });
+  const right = experiment(2, { algorithm_version: "", data_provenance: null, metrics: { per_run: [{ ev_count: 8 }], distributions: {} } });
+  const result = compareResearchExperiments(left, right);
+  assert.equal(result.comparable, false);
+  assert.ok(result.reasons.some((reason) => reason.includes("Missing algorithm version")));
+  assert.ok(result.reasons.some((reason) => reason.includes("lack site limit")));
+});
