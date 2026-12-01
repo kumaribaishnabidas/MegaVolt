@@ -169,9 +169,10 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
           <h1>Coordinate the charge.<br /><span>Understand the load.</span></h1>
           <h2>EV Charging Load Coordination System for Residential Apartments and IT Park Campuses</h2>
           <p className="landing-lead">During the evening peak, several EVs may ask for power at once. MegaVolt lets you compare those charging requests with building demand and test a coordinated schedule against the same scenario.</p>
-          <div className="landing-actions">
-            <button type="button" className="landing-button" onClick={onExplore}>Explore the demo →</button>
-            <a className="landing-outline-button" href="#video">Watch the prototype ↓</a>
+          <div className="landing-actions landing-primary-actions">
+            <button type="button" className="landing-button landing-get-started" onClick={onExplore}>Get started →</button>
+            <a className="landing-outline-button landing-learn-more" href="#features">Learn more ↓</a>
+            <a className="landing-outline-button landing-watch-prototype" href="#video">Watch prototype ▶</a>
           </div>
           <p className="landing-note">A student engineering project from Bhubaneswar, Odisha</p>
         </div>
