@@ -101,7 +101,7 @@ function IndiaClock() {\n  const [now, setNow] = useState(() => new Date());\n  
 
   return (
     <main className="app-shell min-h-screen">
-      <div className="ev-motion-track" aria-hidden="true"><span className="ev-motion-car">🚗</span></div>
+      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one">🚙</span><span className="ev-bg-car ev-bg-car-two">🚗</span><span className="ev-bg-car ev-bg-car-three">🚘</span><span className="ev-bg-road" /></div>
       <header className="app-header">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
