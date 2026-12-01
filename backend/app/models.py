@@ -77,9 +77,6 @@ class ResearchExperiment(Base):
     """Immutable summary of a reproducible group of saved simulation runs."""
 
     __tablename__ = "research_experiments"
-    __table_args__ = (
-        Index("ix_research_experiments_created_at", "created_at"),
-    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
