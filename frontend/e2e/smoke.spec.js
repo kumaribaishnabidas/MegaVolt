@@ -236,3 +236,37 @@ test("what-if studio runs a bounded multi-variable research matrix", async ({ pa
   expect(requests.every((body) => body.data_provenance === "synthetic_demo")).toBeTruthy();
   expect(requests).toHaveLength(27);
 });
+
+
+test("energy sensitivity matrix exports complete assumptions and scenario results", async ({ page }) => {
+  await page.route("**/api/simulation/history?limit=100", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/energy/scenario-sensitivity", async (route) => {
+    const payload = route.request().postDataJSON();
+    expect(payload.building_load_kw).toHaveLength(4);
+    expect(payload.solar_factors).toEqual([0, 0.5, 1, 1.5]);
+    await route.fulfill({ json: {
+      combination_count: 1,
+      combinations: [{
+        solar_factor: 1, tariff_factor: 1, carbon_factor: 1,
+        total_solar_energy_kwh: 26, total_grid_energy_kwh: 100,
+        peak_grid_import_kw: 40, estimated_grid_cost: 650,
+        estimated_grid_emissions_kg_co2e: 70, final_battery_soc_kwh: 0,
+      }],
+      assumption_note: "User-supplied scenario assumptions only.",
+      optimizer_schedule_modified: false,
+    }});
+  });
+  await openDashboard(page);
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Energy intelligence" }).click();
+  await page.getByRole("button", { name: "Run sensitivity matrix" }).click();
+  await expect(page.getByText("1 scenarios evaluated")).toBeVisible();
+  await expect(page.getByText("User-supplied scenario assumptions only.")).toBeVisible();
+
+  const csvDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  expect((await csvDownload).suggestedFilename()).toBe("megavolt-energy-sensitivity.csv");
+
+  const jsonDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export JSON" }).click();
+  expect((await jsonDownload).suggestedFilename()).toBe("megavolt-energy-sensitivity.json");
+});
