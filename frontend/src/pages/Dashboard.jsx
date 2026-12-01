@@ -20,6 +20,9 @@ export default function Dashboard({ simulation, onNavigate }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [seeding, setSeeding] = useState(false);
+  const [seedMessage, setSeedMessage] = useState("");
+  const [seedError, setSeedError] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -46,6 +49,17 @@ export default function Dashboard({ simulation, onNavigate }) {
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+  async function loadSampleSite() {
+    setSeeding(true); setSeedError(""); setSeedMessage("");
+    try {
+      const loaded = await api.post("/api/site/sample", {});
+      setSeedMessage(`Sample site loaded: ${loaded.evs} EV requests and a ${loaded.slots}-slot building profile.`);
+      await refresh();
+    } catch (err) { setSeedError(err.message); }
+    finally { setSeeding(false); }
+  }
+  const needsSetup = !loading && health === "ready" && (evCount === 0 || profile.length === 0);
+
 
   const metrics = simulation?.metrics;
   const profileStats = useMemo(() => {
@@ -93,6 +107,15 @@ export default function Dashboard({ simulation, onNavigate }) {
         </div>
       </div>
 
+
+      {needsSetup && <section className="panel getting-started p-5 md:p-6">
+        <p className="eyebrow">GETTING STARTED</p><h3 className="mt-2 text-lg font-semibold">Your site has no data yet</h3>
+        <p className="muted mt-1">Load a synthetic sample (6 EV requests and a 24-hour profile) or add your own data.</p>
+        <ol className="setup-steps mt-4"><li><span>1</span>Register EV requests</li><li><span>2</span>Save building load</li><li><span>3</span>Run the charging plan</li></ol>
+        <div className="mt-4 flex flex-wrap gap-3"><button type="button" className="primary-button" disabled={seeding} onClick={loadSampleSite}>{seeding ? "Loading sample…" : "Load sample site"}</button><button type="button" className="secondary-button" onClick={() => onNavigate(evCount === 0 ? "evs" : "load")}>Add my own data</button></div>
+      </section>}
+      {seedMessage && <Notice type="success">{seedMessage}</Notice>}
+      {seedError && <Notice type="error">{seedError}</Notice>}
       {error && <Notice type="error">Dashboard refresh failed: {error}. Check the backend connection and retry.</Notice>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
