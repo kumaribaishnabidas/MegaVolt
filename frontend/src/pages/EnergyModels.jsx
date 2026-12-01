@@ -67,7 +67,8 @@ export default function EnergyModels() {
     let parsed;
     try { parsed = JSON.parse(observations); if (!Array.isArray(parsed)) throw new Error("Observations must be a JSON array."); }
     catch (err) { setError(err.message); return; }
-    if (!Number.isFinite(Number(staleSeconds)) || Number(staleSeconds) < 1) { setError("Stale threshold must be at least one second."); return; }\n    run(() => api.post("/api/model/monitoring/summary", { stale_after_seconds: Number(staleSeconds), observations: parsed }));
+    if (!Number.isFinite(Number(staleSeconds)) || Number(staleSeconds) < 1) { setError("Stale threshold must be at least one second."); return; }
+    run(() => api.post("/api/model/monitoring/summary", { stale_after_seconds: Number(staleSeconds), observations: parsed }));
   }
   function validateTopology() {
     let parsed;
