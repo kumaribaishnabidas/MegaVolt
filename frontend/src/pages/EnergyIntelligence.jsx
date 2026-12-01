@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
@@ -41,6 +41,54 @@ export default function EnergyIntelligence() {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [savedRuns, setSavedRuns] = useState([]);
+  const [selectedSavedRun, setSelectedSavedRun] = useState("");
+  const [savedSolar, setSavedSolar] = useState("");
+  const [savedTariff, setSavedTariff] = useState("");
+  const [savedCarbon, setSavedCarbon] = useState("");
+  const [savedAnalysis, setSavedAnalysis] = useState(null);
+  const [savedBusy, setSavedBusy] = useState(false);
+  const [savedError, setSavedError] = useState("");
+
+  useEffect(() => {
+    api.get("/api/simulation/history?limit=100")
+      .then((records) => {
+        setSavedRuns(records);
+        if (records.length) setSelectedSavedRun(String(records[0].id));
+      })
+      .catch((err) => setSavedError(err.message || "Saved simulation history could not be loaded."));
+  }, []);
+
+  async function analyzeSavedRun() {
+    if (!selectedSavedRun) return;
+    setSavedBusy(true);
+    setSavedError("");
+    setSavedAnalysis(null);
+    try {
+      const record = await api.get(`/api/simulation/history/${selectedSavedRun}`);
+      const slotCount = record.result?.building_load_kw?.length || 0;
+      if (!slotCount) throw new Error("This saved run does not contain a complete building-load profile.");
+      const payload = {};
+      if (savedSolar.trim()) {
+        payload.solar_generation_kw = parseSeries(savedSolar, "Solar generation");
+        if (payload.solar_generation_kw.length !== slotCount) throw new Error(`Solar generation must contain ${slotCount} values for this saved run.`);
+      }
+      if (savedTariff.trim() || savedCarbon.trim()) {
+        if (!savedTariff.trim() || !savedCarbon.trim()) throw new Error("Provide both tariff and carbon-intensity assumptions, or leave both blank.");
+        payload.tariff_per_kwh = parseSeries(savedTariff, "Tariff");
+        payload.carbon_intensity_kg_per_kwh = parseSeries(savedCarbon, "Carbon intensity");
+        if (payload.tariff_per_kwh.length !== slotCount || payload.carbon_intensity_kg_per_kwh.length !== slotCount) {
+          throw new Error(`Tariff and carbon assumptions must each contain ${slotCount} values for this saved run.`);
+        }
+      }
+      const analysis = await api.post(`/api/energy/history/${selectedSavedRun}/analysis`, payload);
+      setSavedAnalysis(analysis);
+    } catch (err) {
+      setSavedError(err.message || "Saved-run analysis could not be completed.");
+    } finally {
+      setSavedBusy(false);
+    }
+  }
 
   function update(key, value) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -123,6 +171,45 @@ export default function EnergyIntelligence() {
     </header>
 
     {error && <Notice type="error">{error}</Notice>}
+
+    <section className="panel space-y-4 p-5 md:p-6">
+      <div>
+        <h3 className="font-semibold text-white">Analyse a saved optimizer run</h3>
+        <p className="muted mt-1">Reuse an existing PostgreSQL simulation result. The original record remains unchanged; optional scenario assumptions are applied only to this analysis.</p>
+      </div>
+      {savedError && <Notice type="error">{savedError}</Notice>}
+      {savedRuns.length ? <>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="field-label">Saved simulation
+            <select className="field-input mt-2 w-full" value={selectedSavedRun} onChange={(event) => { setSelectedSavedRun(event.target.value); setSavedAnalysis(null); }} aria-label="Select saved simulation">
+              {savedRuns.map((run) => <option key={run.id} value={String(run.id)}>Run #{run.id} · {run.status} · {run.ev_count} EVs · {new Date(run.created_at).toLocaleString()}</option>)}
+            </select>
+          </label>
+          <Field label="Solar generation per slot (kW, optional)" value={savedSolar} onChange={setSavedSolar} hint="Leave blank to model no solar generation. Match the saved run's slot count." />
+          <Field label="Tariff per slot (optional)" value={savedTariff} onChange={setSavedTariff} hint="Provide together with carbon intensity; values are scenario assumptions." />
+          <Field label="Carbon intensity per slot (kg CO2e/kWh, optional)" value={savedCarbon} onChange={setSavedCarbon} hint="Must have the same number of slots as the saved run." />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">Fairness is derived from saved delivered and unmet energy. Cost and emissions appear only when both assumption series are supplied.</p>
+          <button type="button" className="primary-button" disabled={savedBusy || !selectedSavedRun} onClick={analyzeSavedRun}>{savedBusy ? "Analysing saved run…" : "Analyse saved run"}</button>
+        </div>
+      </> : <p className="muted text-sm">No saved simulation runs are available yet. Run and save an optimizer scenario first.</p>}
+      {savedAnalysis && <>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard label="EV fairness index" value={savedAnalysis.fairness.jain_fairness_index.toFixed(3)} detail="Derived from saved energy fulfilment" />
+          <MetricCard label="Mean fulfilment" value={savedAnalysis.fairness.mean_fulfillment_percent.toFixed(1)} unit="%" />
+          <MetricCard label="Estimated grid energy" value={savedAnalysis.energy_balance.total_grid_energy_kwh.toFixed(2)} unit="kWh" />
+          <MetricCard label="Estimated peak grid import" value={savedAnalysis.energy_balance.peak_grid_import_kw.toFixed(2)} unit="kW" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <MetricCard label="Estimated cost" value={savedAnalysis.economics ? savedAnalysis.economics.estimated_cost.toFixed(2) : "Not calculated"} detail="Requires tariff and carbon assumptions" />
+          <MetricCard label="Estimated emissions" value={savedAnalysis.economics ? savedAnalysis.economics.estimated_emissions_kg_co2e.toFixed(2) : "Not calculated"} unit={savedAnalysis.economics ? "kg CO2e" : ""} />
+        </div>
+        <p className="text-xs text-slate-500">Run #{savedAnalysis.run.id} · {savedAnalysis.run.data_provenance} · {savedAnalysis.run.status}. Saved record modified: {String(savedAnalysis.saved_record_modified)}.</p>
+        <Notice>{savedAnalysis.assumption_note} These are software estimates, not measured site values.</Notice>
+      </>}
+    </section>
+
 
     <section className="panel space-y-5 p-5 md:p-6">
       <div><h3 className="font-semibold text-white">Scenario inputs</h3><p className="muted mt-1">Enter aligned comma-separated time slots. The starter values are illustrative, not measured site data.</p></div>
