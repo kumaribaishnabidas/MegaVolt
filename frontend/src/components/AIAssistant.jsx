@@ -126,7 +126,7 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
         </section>
       )}
       <button type="button" className="ai-assistant-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} >
-        <span aria-hidden="true">✦</span><span>{open ? "Close" : "Ask MegaVolt"}</span>
+        <span aria-hidden="true">AI</span><span>{open ? "Close" : "Ask MegaVolt"}</span>
       </button>
     </div>
   );
