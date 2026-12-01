@@ -27,10 +27,10 @@ class FakeDB:
 
 
 class FakeQuery:
-    def __init__(self, items): self.items = items
+    def __init__(self, items): self.items = items; self.limit_count = None
     def order_by(self, *args): return self
-    def limit(self, n): return self.items[:n]
-    def all(self): return self.items
+    def limit(self, n): self.limit_count = n; return self
+    def all(self): return self.items[:self.limit_count] if self.limit_count is not None else self.items
 
 
 def test_save_snapshot_recalculates_and_preserves_inputs():
