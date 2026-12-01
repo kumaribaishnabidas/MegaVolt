@@ -26,6 +26,11 @@ test("rejects unsupported multipliers and missing EV inputs", () => {
   assert.throws(() => applyChargerPowerMultiplier({ evs: [] }, 1), /at least one EV/);
 });
 
+test("caps transformed charger power at the API validation ceiling", () => {
+  const highPower = { evs: [{ id: "EV-HIGH", max_power_kw: 300 }] };
+  assert.equal(applyChargerPowerMultiplier(highPower, 1.5).evs[0].max_power_kw, 350);
+});
+
 test("CSV cells escape quotes and protect spreadsheet formula prefixes", () => {
   assert.equal(scenarioCsvCell('=1+1'), '"\'=1+1"');
   assert.equal(scenarioCsvCell('site "A"'), '"site ""A"""');
