@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
+import ThemeToggle from "./ThemeToggle";
 import LoadChart from "./LoadChart";
 import { api } from "../services/api";
 
@@ -113,7 +114,7 @@ function LegalPage({ page, onBack }) {
   );
 }
 
-export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
+export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "dark", onToggleTheme }) {
   const [legalPage, setLegalPage] = useState(null);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
@@ -140,6 +141,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
           <a href="#faq">Questions</a>
         </nav>
         <div className="landing-nav-actions">
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <button type="button" className="landing-link-button" onClick={onLogin}>Sign in</button>
           <button type="button" className="landing-link-button" onClick={onSignUp}>Sign Up</button>
           <button type="button" className="landing-button landing-button-small" onClick={onExplore}>Explore the demo</button>
@@ -149,6 +151,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
           <nav aria-label="Main navigation">
             <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
             <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <button type="button" onClick={onLogin}>Sign in</button>
             <button type="button" onClick={onSignUp}>Sign up</button>
             <button type="button" onClick={onExplore}>Explore the demo</button>
@@ -333,3 +336,4 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
 function Status({ children }) {
   return <span className="landing-status">{children}</span>;
 }
+
