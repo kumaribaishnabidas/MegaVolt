@@ -202,7 +202,7 @@ test("what-if studio varies charger power assumptions and exports scenario resul
   await page.getByLabel("Assumed charger power").selectOption("0.5");
   await page.getByRole("button", { name: "Run sensitivity sweep" }).click();
   await expect(page.getByText("Scenario result matrix")).toBeVisible();
-  expect(requests).toHaveLength(5);
+  await expect.poll(() => requests.length).toBe(5);
   expect(requests[0].evs.map((ev) => ev.max_power_kw)).toEqual([3.6, 5.5]);
   expect(requests.every((body) => body.data_provenance === "synthetic_demo")).toBeTruthy();
   const download = page.waitForEvent("download");
