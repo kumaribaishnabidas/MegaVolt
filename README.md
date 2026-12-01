@@ -1,27 +1,92 @@
-# MegaVolt
-**TX-ELE-03 — EV Charging Load Coordination System for Residential Apartments and IT Park Campuses**
+# MegaVolt ⚡
+### Smart EV Charging Load Coordination & Optimization
 
-MegaVolt coordinates EV charging under a configurable site import limit using the approved React + FastAPI + PostgreSQL + Google OR-Tools stack.
+**MegaVolt** is a software prototype for coordinating electric-vehicle charging across residential communities and IT-park campuses—while helping operators plan around a configurable site electricity-import limit.
 
-## Project documentation
-Read **[documentation.md](./documentation.md)** first. It is the single source of truth for:
-- Project scope and electrical constraints
-- Approved technology stack and system architecture
-- Repository structure and database design
-- Backend API contract and optimization approach
-- Frontend plan and optional IoT scope
-- Installation, Docker setup, testing, current status, and next actions
+Rather than treating every vehicle's charging request independently, MegaVolt brings charging schedules, site demand, and planning constraints into one workspace. The goal is to make charging coordination easier to understand, evaluate, and demonstrate.
 
-## Quick start
+> **Project:** TX-ELE-03 · EV Charging Load Coordination System  
+> **Status:** Prototype / academic engineering project
+
+---
+
+## What MegaVolt does
+
+- **Coordinated charging schedules** — uses optimization to plan EV charging against a configurable site-import limit.
+- **Load-profile planning** — provides a workspace for reviewing and working with site-load inputs.
+- **Simulation and results** — run software scenarios and review their outcomes.
+- **Operational overview** — explore schedules and the available project monitoring/analytics views.
+- **API-backed architecture** — React frontend, FastAPI backend, PostgreSQL persistence and Google OR-Tools optimization.
+- **Containerized setup** — start the project components together with Docker Compose.
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React |
+| API | FastAPI / Python |
+| Database | PostgreSQL |
+| Optimization | Google OR-Tools |
+| Deployment for local/demo use | Docker Compose |
+
+## Get started
+
+### Prerequisites
+- Docker and Docker Compose
+
+### Run the application
+Clone the repository and start the containers:
+
 ```bash
+git clone https://github.com/kumaribaishnabidas/MegaVolt.git
+cd MegaVolt
 docker compose up --build
 ```
-- Dashboard: http://localhost:5173
-- API: http://localhost:8000
-- API documentation: http://localhost:8000/docs
 
-Synthetic demo data is for software demonstration only and is not measured local utility or building telemetry. Read the limitations in `documentation.md`.
+Once the services are ready, open:
 
+| Service | Address |
+|---|---|
+| MegaVolt dashboard | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| API interactive documentation | http://localhost:8000/docs |
 
-## Prototype demonstration
-See the [submission walkthrough and integrity checklist](./documentation.md#prototype-submission-walkthrough-software-only) in the master documentation for a suggested demo flow and honest scope/validation checklist.
+To stop the services:
+
+```bash
+docker compose down
+```
+
+For local development configuration, environment variables, troubleshooting, testing, and project details, see [the master documentation](./documentation.md).
+
+## How the project is organized
+
+- `frontend/` — user interface and dashboard
+- `backend/` — API, data models, and scheduling logic
+- `docs/` — supporting technical and project documentation
+- `.github/workflows/` — automated repository checks
+
+Explore the [documentation index](./docs/DOCUMENTATION_INDEX.md) for topic-specific material, where available.
+
+## Scope and responsible use
+
+MegaVolt is an **advisory software prototype**, not a commissioned or validated electrical control system. Optimization outputs and demonstration data should not be interpreted as operational instructions.
+
+- Demo and synthetic data are not real, verified utility or building telemetry.
+- The prototype does not establish the safety or suitability of a physical installation.
+- It is not a replacement for electrical design, protection systems, site assessment, or qualified professional review.
+- Physical charging equipment is not commissioned or remotely controlled by the project.
+
+For scope, assumptions, architecture, validation, and limitations, refer to [`documentation.md`](./documentation.md).
+
+## Project walkthrough
+
+For a structured demonstration of the prototype, see the [submission walkthrough and integrity checklist](./documentation.md#prototype-submission-walkthrough-software-only).
+
+---
+
+## About
+
+MegaVolt explores how optimization and software interfaces can support more organized EV charging in shared facilities. The project is built as an engineering prototype, with emphasis on transparent assumptions, reproducible software setup, and clearly defined boundaries.
+
+*Built as a software engineering project for EV charging coordination and load planning.*
