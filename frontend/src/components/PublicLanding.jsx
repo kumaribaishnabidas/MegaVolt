@@ -330,6 +330,24 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
   );
 }
 
+function ContactPage({ onBack }) {
+  return (
+    <main className="landing-page legal-page">
+      <header className="landing-nav legal-nav">
+        <button type="button" className="legal-back" onClick={onBack}>← Back to MegaVolt</button>
+        <a className="landing-nav-brand" href="#home" onClick={(event) => { event.preventDefault(); onBack(); }} aria-label="MegaVolt home"><BrandLogo className="landing-logo" /><span>MegaVolt</span></a>
+      </header>
+      <article className="legal-document">
+        <p className="landing-kicker">PROJECT SUPPORT</p><h1>Contact MegaVolt</h1>
+        <p className="legal-intro">Questions, feedback, or issues with the prototype? Reach the project team using the contact details below.</p>
+        <section><h2>Email</h2><p><a href="mailto:megavolt2124@gmail.com">megavolt2124@gmail.com</a></p><p><a href="mailto:megavolt2124@gmail.com?subject=MegaVolt%20prototype%20feedback">Open a pre-addressed email</a></p></section>
+        <section><h2>Project repository</h2><p><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer">GitHub — MegaVolt ↗</a></p><p>For code issues or feature suggestions, use the repository’s Issues section.</p></section>
+        <section><h2>About</h2><p>MegaVolt is an academic software prototype for EV charging coordination and load scheduling. It does not operate physical chargers or provide electrical safety controls.</p></section>
+      </article>
+    </main>
+  );
+}
+
 function Status({ children }) {
   return <span className="landing-status">{children}</span>;
 }
