@@ -15,6 +15,9 @@ const initial = {
 };
 
 function numbers(value, label) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(label + " is required.");
+  }
   const parsed = value.split(",").map((part) => Number(part.trim()));
   if (!parsed.length || parsed.some((item) => !Number.isFinite(item) || item < 0)) {
     throw new Error(label + " must contain finite, non-negative comma-separated numbers.");
