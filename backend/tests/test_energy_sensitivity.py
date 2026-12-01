@@ -44,13 +44,18 @@ def test_tariff_factor_changes_estimated_grid_cost():
     )
 
 
-def test_sensitivity_rejects_more_than_64_combinations():
-    with pytest.raises(ValueError, match="64 combinations"):
-        evaluate_energy_sensitivity(**inputs(
-            solar_factors=[0, 1, 2, 3],
-            tariff_factors=[0, 1, 2, 3],
-            carbon_factors=[0, 1, 2, 3, 4],
-        ))
+def test_sensitivity_supports_exactly_64_combinations():
+    result = evaluate_energy_sensitivity(**inputs(
+        solar_factors=[0, 1, 2, 3],
+        tariff_factors=[0, 1, 2, 3],
+        carbon_factors=[0, 1, 2, 3],
+    ))
+    assert result["combination_count"] == 64
+
+
+def test_sensitivity_rejects_factor_lists_larger_than_four():
+    with pytest.raises(ValueError, match="1 to 4 values"):
+        evaluate_energy_sensitivity(**inputs(solar_factors=[0, 1, 2, 3, 4]))
 
 
 def test_sensitivity_rejects_duplicate_or_negative_factors():
