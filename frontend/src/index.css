@@ -333,3 +333,21 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
  .app-shell>header,.app-shell>.mx-auto{position:relative;z-index:1;}
 }
 @media(prefers-reduced-motion:reduce){.ev-bg-car{animation:none!important;transform:none!important;}}
+
+/* Reference-inspired full-width footer */
+.landing-footer{grid-template-columns:1.35fr repeat(4,minmax(120px,1fr));gap:clamp(20px,3vw,45px);padding:58px clamp(20px,7vw,110px) 34px;background:#24262b;color:#f1f3f5;}
+.landing-footer-brand{display:grid;align-content:start;gap:12px;}
+.landing-footer-brand strong{color:#f6f7f8;font-size:18px;}
+.landing-footer-brand p{max-width:250px;color:#aab0b8;line-height:1.7;}
+.landing-footer>div:not(.landing-footer-brand):not(.landing-footer-bottom){gap:17px;}
+.landing-footer b{color:#f4f5f6;font-size:12px;letter-spacing:.06em;}
+.landing-footer a,.landing-footer button{color:#c6cbd2;font-size:12px;line-height:1.5;}
+.landing-footer a:hover,.landing-footer button:hover{color:#fff;text-decoration:underline;}
+.landing-footer-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding:20px clamp(20px,7vw,110px) 28px;border-top:1px solid #45484e;background:#24262b;color:#aeb4bc;font-size:11px;}
+.landing-footer-bottom p{margin:0;}
+.landing-footer-locale{display:inline-flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #676b72;border-radius:5px;color:#f3f4f6;font-size:12px;}
+.landing-footer-social{display:flex;align-items:center;gap:20px;}
+.landing-footer-social a{display:grid;place-items:center;width:28px;height:28px;border:1px solid #70747a;border-radius:50%;color:#f2f4f6;text-decoration:none;font-weight:700;}
+.landing-footer-social span{color:#c5c9ce;}
+@media(max-width:900px){.landing-footer{grid-template-columns:repeat(2,minmax(0,1fr));}.landing-footer-brand{grid-column:1/-1;}}
+@media(max-width:600px){.landing-footer{grid-template-columns:repeat(2,minmax(0,1fr));padding:35px 20px;}.landing-footer-bottom{align-items:flex-start;flex-direction:column;padding:20px;}.landing-footer-social{flex-wrap:wrap;}}
