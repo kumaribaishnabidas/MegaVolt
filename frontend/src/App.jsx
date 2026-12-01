@@ -14,15 +14,15 @@ import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
 
 const navigation = [
-  { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing" },
-  { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge" },
-  { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day" },
-  { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule" },
-  { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans" },
-  { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things" },
-  { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods" },
-  { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data" },
-  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health" },
+  { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
+  { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
+  { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
+  { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
+  { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
+  { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
+  { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
+  { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
+  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
 ];
 
 function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) {
@@ -177,7 +177,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
         </div>
 
         <div className="workspace-layout">
-          <nav aria-label="Main navigation" className="nav-shell hidden lg:grid">
+          <nav aria-label="Main navigation" className="nav-shell hidden lg:grid"><div className="px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Workspace</p><p className="mt-1 text-xs text-slate-500">Navigate MegaVolt features</p></div>
             {navigation.map((item) => (
               <button key={item.id} type="button" aria-label={item.label} aria-current={active === item.id ? "page" : undefined} onClick={() => selectPage(item.id)} className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}>
                 <span className="nav-icon" aria-hidden="true">{item.icon}</span>
