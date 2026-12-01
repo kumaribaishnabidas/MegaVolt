@@ -366,3 +366,31 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
  .landing-footer-social{gap:12px;}
  .landing-footer-social span{flex-basis:100%;}
 }
+
+/* Mobile-first workspace refinement: layout-only changes, no feature or flow changes */
+@media(max-width:767px){
+ .app-header>.mx-auto{gap:14px!important;padding:16px!important;}
+ .app-header>.mx-auto>div:first-child{gap:10px!important;}
+ .app-header .brand-wordmark{font-size:clamp(22px,6vw,30px);}
+ .app-header>.mx-auto>div:nth-child(2){display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important;width:100%;}
+ .app-header>.mx-auto>div:nth-child(2)>*{max-width:100%;}
+ .app-header .environment-pill{font-size:10px;}
+ .mobile-nav-trigger{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:60px!important;}
+ .mobile-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
+ .mobile-nav-item{min-height:58px!important;}
+ .mobile-nav-item span:last-child{white-space:normal!important;overflow-wrap:anywhere!important;}
+ .workspace-layout{display:block!important;min-width:0!important;}
+ .workspace-layout .nav-shell{display:none!important;}
+ .workspace-main{min-width:0!important;width:100%!important;}
+ .feature-pager{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;}
+ .feature-pager>p{text-align:center!important;white-space:normal!important;}
+ .feature-pager-button{width:100%!important;justify-content:space-between!important;}
+ .workspace-main table{display:block;max-width:100%;overflow-x:auto;}
+ .workspace-main input,.workspace-main select,.workspace-main textarea{max-width:100%;}
+ .ev-background-motion{position:fixed!important;inset:0!important;pointer-events:none!important;}
+}
+@media(max-width:420px){
+ .mobile-nav-grid{grid-template-columns:1fr!important;}
+ .app-header>.mx-auto>div:nth-child(2){gap:6px!important;}
+ .workspace-main .section-title{font-size:1.25rem;}
+}
