@@ -4,6 +4,7 @@ import BrandLogo from "../components/BrandLogo";
 import FeaturePager from "../components/FeaturePager";
 import LoadChart from "../components/LoadChart";
 import ThemeToggle from "../components/ThemeToggle";
+import EVAnimation from "../components/EVAnimation";
 
 const pages = [
   { id: "overview", label: "Dashboard", hint: "Start here" },
@@ -171,6 +172,7 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
 
   return (
     <main className="demo-shell min-h-screen">
+      <EVAnimation />
       <div className="demo-banner"><strong>DEMO ENVIRONMENT</strong><span>All sites, people, vehicles, profiles and results are synthetic.</span></div>
       <header className="demo-header">
         <div className="demo-brand"><BrandLogo className="h-14 w-auto" /><span>MegaVolt</span></div>
