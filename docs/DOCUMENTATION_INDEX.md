@@ -8,9 +8,9 @@ This index organizes supporting engineering documents. Root `documentation.md` r
 - [Architecture decisions](architecture/ARCHITECTURE_DECISIONS.md)
 - [Optimizer model](architecture/OPTIMIZER_MODEL.md)
 - [Reference diagram mapping and implementation boundaries](architecture/REFERENCE_ARCHITECTURE_MAPPING.md)
-- [Energy-resource scenarios (planned)](architecture/ENERGY_RESOURCE_SCENARIOS.md)
-- [Remote monitoring software model (planned)](architecture/REMOTE_MONITORING_MODEL.md)
-- [Conceptual network topology (planned)](architecture/NETWORK_TOPOLOGY_MODEL.md)
+- [Energy-resource scenarios](architecture/ENERGY_RESOURCE_SCENARIOS.md)
+- [Remote monitoring software model](architecture/REMOTE_MONITORING_MODEL.md)
+- [Conceptual network topology](architecture/NETWORK_TOPOLOGY_MODEL.md)
 
 ## API and database
 - [API endpoint inventory](api/API_SPECIFICATION.md)
