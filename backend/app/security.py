@@ -10,8 +10,8 @@ import json
 import os
 import time
 
-ROLES = {"viewer", "operator", "admin"}
-ROLE_LEVEL = {"viewer": 0, "operator": 1, "admin": 2}
+ROLES = {"viewer", "operator", "admin", "platform_admin", "organization_admin", "facility_manager", "charging_operator", "ev_owner"}
+ROLE_LEVEL = {"viewer": 0, "ev_owner": 0, "operator": 1, "charging_operator": 1, "facility_manager": 1, "admin": 2, "organization_admin": 2, "platform_admin": 3}
 TOKEN_TTL_SECONDS = 8 * 60 * 60
 PASSWORD_HASH_ITERATIONS = 310_000
 GOOGLE_ROLE_ENV = {
@@ -35,7 +35,8 @@ def registration_enabled() -> bool:
 
 
 def demo_access_enabled() -> bool:
-    return auth_enabled() and os.getenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+    flag = os.getenv("DEMO_MODE_ENABLED", os.getenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "false"))
+    return auth_enabled() and flag.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def hash_password(password: str) -> str:
@@ -140,6 +141,13 @@ def issue_token(identity: dict) -> str:
         "iat": now,
         "exp": now + TOKEN_TTL_SECONDS,
     }
+    if identity.get("demo_mode") is True:
+        payload.update({
+            "demo_mode": True,
+            "organization_id": identity.get("organization_id"),
+            "site_id": identity.get("site_id"),
+            "display_name": identity.get("display_name"),
+        })
     signing_input = f"{_b64encode(json.dumps(header, separators=(',', ':')).encode())}.{_b64encode(json.dumps(payload, separators=(',', ':')).encode())}"
     signature = hmac.new(_secret(), signing_input.encode(), hashlib.sha256).digest()
     return f"{signing_input}.{_b64encode(signature)}"
@@ -163,7 +171,15 @@ def verify_token(token: str):
             return None
         if payload.get("role") not in ROLES or not isinstance(payload.get("sub"), str):
             return None
-        return {"username": payload["sub"], "role": payload["role"], "expires_at": payload["exp"]}
+        identity = {"username": payload["sub"], "role": payload["role"], "expires_at": payload["exp"]}
+        if payload.get("demo_mode") is True:
+            identity.update({
+                "demo_mode": True,
+                "organization_id": payload.get("organization_id"),
+                "site_id": payload.get("site_id"),
+                "display_name": payload.get("display_name"),
+            })
+        return identity
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, UnicodeDecodeError, RuntimeError):
         return None
 

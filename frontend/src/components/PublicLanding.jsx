@@ -1,13 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
+import LoadChart from "./LoadChart";
+import { api } from "../services/api";
 
 const features = [
-  ["Plan around the whole site", "See how building demand and EV charging requests fit under a chosen site limit.", "Ready to explore"],
-  ["Give every vehicle a fair window", "Set arrival time, departure time, charger power and the energy each vehicle needs.", "Ready to explore"],
-  ["Compare the before and after", "See an unmanaged baseline beside the coordinated schedule, including any energy that could not be delivered.", "Ready to explore"],
-  ["Keep a clear record", "Review saved simulations and compare results from earlier scenarios.", "Ready to explore"],
-  ["Understand the numbers", "Use load summaries and forecasts to make each scenario easier to interpret.", "Ready to explore"],
-  ["Ask about the project", "Get help understanding the model and saved results when the assistant is available.", "Sign-in required"],
+  ["⚡", "Smart EV charging coordination", "Allocate charging requests around building demand and a selected site ceiling.", "Ready in demo"],
+  ["◷", "Interactive simulated-time engine", "Set arrival and departure windows, then compare schedules across a 24-slot day.", "Ready to explore"],
+  ["⌂", "Multi-site infrastructure", "Switch between two synthetic sites with separate limits, fleets, profiles and run histories.", "Demo environment"],
+  ["▣", "EV vehicle profiles", "Review car, two-wheeler and three-wheeler battery sizes and charger power limits.", "Ready to explore"],
+  ["⌁", "Electrical load analytics", "Inspect demand, capacity headroom, baseline and coordinated curves.", "Ready in demo"],
+  ["✦", "Dataset-backed assistant", "Ask questions about the selected demo site’s saved optimizer results.", "Demo guide"],
+  ["⌖", "EV station discovery", "Verified public locations and live availability are not connected yet.", "Not connected"],
+  ["◉", "Notifications and messaging", "Review synthetic in-app notices. External messages are off in the demo.", "Demo only"],
+  ["▤", "Simulation history", "Review seeded optimizer runs, create new scenarios and compare the outcomes.", "Ready in demo"],
+  ["◎", "Role-based access", "Explore five seeded demo roles with site-scoped permissions.", "Demo environment"],
 ];
 
 const steps = [
@@ -28,10 +34,15 @@ const benefits = [
 
 const faq = [
   ["What is MegaVolt?", "MegaVolt is a software prototype for exploring how EV charging requests can be coordinated with a building’s demand."],
+  ["What problem does it explore?", "Several vehicles may request charging during the same evening peak. MegaVolt lets you test how their time windows, power limits and energy needs fit with a selected site ceiling."],
+  ["How does charging coordination work?", "The optimizer considers each request’s arrival and departure slots, charger power, requested energy and priority, then builds a schedule for the scenario."],
+  ["What does OR-Tools CP-SAT do?", "Google OR-Tools CP-SAT solves the project’s constrained scheduling model. Its results are simulations, not commands to charging equipment."],
+  ["What is simulated-time operation?", "The demo represents a day as hourly slots. Evening slots from 18:00 to 22:00 make coincident charging demand easier to inspect."],
   ["Does it control real chargers?", "No. MegaVolt creates and compares schedules. It does not send commands to chargers, trip breakers or provide electrical protection."],
   ["Are the example readings real?", "No. The built-in examples are synthetic. Use verified site data for real planning, and treat results as software simulations."],
   ["What does the site limit mean?", "It is a scheduling setting supplied for a scenario. It is not a transformer rating, sanctioned load or safety certification."],
-  ["Who can use the dashboard?", "The dashboard requires an account approved by the project administrator. Google sign-in is being configured for approved accounts."],
+  ["Can apartments and IT parks use the demo?", "The isolated judge demo includes a residential apartment and an IT park campus, each with separate synthetic profiles and simulation histories."],
+  ["How can a judge open the demo?", "Choose Explore Demo on the login page. It starts an authenticated demo session without registration."],
 ];
 
 const legalPages = {
@@ -102,9 +113,16 @@ function LegalPage({ page, onBack }) {
   );
 }
 
-export default function PublicLanding({ onExplore, onLogin }) {
+export default function PublicLanding({ onExplore, onLogin, onSignUp }) {
   const [legalPage, setLegalPage] = useState(null);
+  const [demoPreview, setDemoPreview] = useState(null);
+  const [previewSiteId, setPreviewSiteId] = useState("");
   const video = import.meta.env.VITE_PROTOTYPE_VIDEO_URL?.trim();
+  useEffect(() => {
+    api.get("/api/demo/preview").then(setDemoPreview).catch(() => setDemoPreview(null));
+  }, []);
+  const previewSite = demoPreview?.sites?.find((site) => site.id === previewSiteId) || demoPreview?.sites?.[0];
+  const previewLabels = Array.from({ length: previewSite?.baseline_kw?.length || 24 }, (_, index) => `${String(index).padStart(2, "0")}:00`);
   if (legalPage) return <LegalPage page={legalPage} onBack={() => setLegalPage(null)} />;
 
   return (
@@ -112,22 +130,25 @@ export default function PublicLanding({ onExplore, onLogin }) {
       <header className="landing-nav">
         <nav className="landing-links" aria-label="Main navigation">
           <a href="#home">Home</a>
-          <a href="#features">What it does</a>
+          <a href="#features">Features</a>
           <a href="#how">How it works</a>
           <a href="#about">About the project</a>
+          <a href="#documentation">Documentation</a>
           <a href="#video">Walkthrough</a>
           <a href="#faq">Questions</a>
         </nav>
         <div className="landing-nav-actions">
           <button type="button" className="landing-link-button" onClick={onLogin}>Sign in</button>
+          <button type="button" className="landing-link-button" onClick={onSignUp}>Sign Up</button>
           <button type="button" className="landing-button landing-button-small" onClick={onExplore}>Explore the demo</button>
         </div>
         <details className="landing-mobile-menu">
           <summary aria-label="Open navigation">☰</summary>
           <nav aria-label="Main navigation">
-            <a href="#features">What it does</a><a href="#how">How it works</a><a href="#about">About the project</a>
+            <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
             <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
             <button type="button" onClick={onLogin}>Sign in</button>
+            <button type="button" onClick={onSignUp}>Sign up</button>
             <button type="button" onClick={onExplore}>Explore the demo</button>
           </nav>
         </details>
@@ -141,11 +162,11 @@ export default function PublicLanding({ onExplore, onLogin }) {
         <div>
           <p className="landing-kicker">TX-ELE-03 · SMART GRID + EV CHARGING</p>
           <h1>Coordinate the charge.<br /><span>Understand the load.</span></h1>
-          <h2>One clearer view of building demand and EV charging requests.</h2>
-          <p className="landing-lead">MegaVolt helps you explore what happens when several vehicles need to charge at once. Set the site’s demand and charging limits, then compare a coordinated schedule with an unmanaged baseline.</p>
+          <h2>EV Charging Load Coordination System for Residential Apartments and IT Park Campuses</h2>
+          <p className="landing-lead">During the evening peak, several EVs may ask for power at once. MegaVolt lets you compare those charging requests with building demand and test a coordinated schedule against the same scenario.</p>
           <div className="landing-actions">
             <button type="button" className="landing-button" onClick={onExplore}>Explore the demo →</button>
-            <a className="landing-outline-button" href="#video">See how it works ↓</a>
+            <a className="landing-outline-button" href="#video">Watch the prototype ↓</a>
           </div>
           <p className="landing-note">A student engineering project from Bhubaneswar, Odisha</p>
         </div>
@@ -172,6 +193,27 @@ export default function PublicLanding({ onExplore, onLogin }) {
         <div><small>TEAM</small><strong>Electrical engineering · Software · Data</strong></div>
       </section>
 
+      <section className="landing-section landing-live-preview" id="preview">
+        <div className="landing-section-heading">
+          <p className="landing-kicker">REAL PROTOTYPE OUTPUT</p>
+          <h2>See the demo optimizer’s actual saved curves.</h2>
+          <p>This chart is loaded from the isolated synthetic demo runs. It is not a screen capture or live meter data.</p>
+        </div>
+        {previewSite ? <div className="landing-preview-frame">
+          <div className="landing-preview-summary">
+            <label>Demo site<select className="field-input" value={previewSite.id} onChange={(event) => setPreviewSiteId(event.target.value)}>{demoPreview.sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
+            <span>{previewSite.location}</span><span>{previewSite.status} optimizer run</span>
+            <strong>Baseline peak {Number(previewSite.metrics.uncontrolled_peak_kw || 0).toFixed(1)} kW</strong>
+            <strong>Coordinated peak {Number(previewSite.metrics.coordinated_peak_kw || 0).toFixed(1)} kW</strong>
+            <small className="demo-synthetic-tag">{demoPreview.data_label}</small>
+          </div>
+          <LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
+            { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "#fb7185" },
+            { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "#34d399" },
+          ]} />
+        </div> : <div className="landing-preview-frame"><p className="muted">The demo preview is getting ready. The public illustration above is labelled as an example; use Explore Demo to open the full prototype.</p></div>}
+      </section>
+
       <section className="landing-section" id="how">
         <div className="landing-section-heading">
           <p className="landing-kicker">HOW IT WORKS</p>
@@ -189,10 +231,11 @@ export default function PublicLanding({ onExplore, onLogin }) {
           <h2>What can fit, and what still needs attention?</h2>
           <p>Explore the parts of the project that are ready today, without confusing a simulation for live equipment control.</p>
         </div>
-        <div className="landing-feature-grid">{features.map(([title, copy, status]) => (
+        <div className="landing-feature-grid">{features.map(([icon, title, copy, status]) => (
           <article className="landing-feature" key={title}>
-            <div className="landing-feature-top"><span>MEGAVOLT</span><Status>{status}</Status></div>
+            <div className="landing-feature-top"><span className="landing-feature-icon" aria-hidden="true">{icon}</span><Status>{status}</Status></div>
             <h3>{title}</h3><p>{copy}</p>
+            {status !== "Not connected" && <button type="button" className="landing-feature-link" onClick={onExplore}>Explore in demo →</button>}
           </article>
         ))}</div>
       </section>
@@ -209,7 +252,7 @@ export default function PublicLanding({ onExplore, onLogin }) {
       <section className="landing-video-section" id="video">
         <div className="landing-section-heading">
           <p className="landing-kicker">PROJECT WALKTHROUGH</p>
-          <h2>Take a closer look at MegaVolt.</h2>
+          <h2>MegaVolt — Smart EV Charging Load Coordination System</h2>
           <p>See the charging requests, schedule and results in one guided tour.</p>
         </div>
         <div className="landing-video-frame">
@@ -228,7 +271,7 @@ export default function PublicLanding({ onExplore, onLogin }) {
             </div>
           )}
         </div>
-        <p className="landing-video-meta">We’ll label the demo data clearly and show the real prototype workflow.</p>
+        <p className="landing-video-meta">Planned chapters: project problem · site demand · architecture · vehicle requests · CP-SAT coordination · simulated time · demand comparison · analytics · assistant · project contribution.</p>
       </section>
 
       <section className="landing-section landing-stack">
@@ -262,19 +305,23 @@ export default function PublicLanding({ onExplore, onLogin }) {
         <p>Explore a scenario and inspect the results for yourself.</p>
         <div className="landing-actions">
           <button type="button" className="landing-button" onClick={onExplore}>Explore the demo →</button>
+          <button type="button" className="landing-outline-button" onClick={onSignUp}>Create account</button>
           <button type="button" className="landing-outline-button" onClick={onLogin}>Sign in</button>
+          <a className="landing-outline-button" href="#documentation">View documentation</a>
+          <a className="landing-outline-button" href="#video">Watch prototype video</a>
         </div>
       </section>
 
       <footer className="landing-footer">
         <div className="landing-footer-brand"><BrandLogo className="landing-logo" /><strong>MegaVolt</strong><p>EV charging schedules made easier to understand.</p></div>
-        <div><b>EXPLORE</b><a href="#home">Home</a><a href="#features">What it does</a><a href="#how">How it works</a><button type="button" onClick={onExplore}>Open the demo</button></div>
-        <div><b>PROJECT</b><a href="#about">About TX-ELE-03</a><a href="#faq">Questions</a><a href="mailto:megavolt2124@gmail.com">Contact the MegaVolt team</a><button type="button" onClick={onLogin}>Sign in</button></div>
-        <div><b>RESOURCES</b><a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/documentation.md" target="_blank" rel="noreferrer">Project documentation</a><a href="/prototype-video-storyboard.md" target="_blank" rel="noreferrer">Walkthrough outline</a><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer">GitHub repository</a></div>
-        <div><b>POLICIES</b>
+        <div><b>PRODUCT</b><a href="#home">Home</a><a href="#features">Features</a><button type="button" onClick={onExplore}>Explore demo</button><button type="button" onClick={onLogin}>Dashboard sign in</button></div>
+        <div><b>RESOURCES</b><a href="#documentation">Documentation</a><a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/README.md" target="_blank" rel="noreferrer">User guide</a><a href="#video">Prototype video</a><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer">GitHub repository</a></div>
+        <div><b>PROJECT</b><a href="#about">About TX-ELE-03</a><a href="#how">Research approach</a><a href="#documentation">Technology stack</a><a href="mailto:megavolt2124@gmail.com">Contact</a></div>
+        <div><b>LEGAL</b>
           <button type="button" onClick={() => setLegalPage("privacy")}>Privacy overview</button>
           <button type="button" onClick={() => setLegalPage("terms")}>Terms of use</button>
           <button type="button" onClick={() => setLegalPage("security")}>Security notes</button>
+          <button type="button" onClick={() => setLegalPage("privacy")}>Data policy</button>
         </div>
       </footer>
     </main>

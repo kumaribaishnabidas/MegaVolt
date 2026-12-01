@@ -1573,7 +1573,7 @@ The FastAPI middleware enforces the minimum role for every `/api/` route: GET/HE
 - `GET /api/auth/config` — reports whether authentication is enabled, whether Google sign-in is ready, the public Google client ID, and the token lifetime.
 - `POST /api/auth/login` — accepts `username` and `password`; returns a bearer token and assigned role.
 - `POST /api/auth/register` — when `MEGAVOLT_REGISTRATION_ENABLED=true`, creates a view-only account and signs it in. The sign-in name may be a username or email-style name; no email is sent or verified.
-- `POST /api/auth/demo` — when `MEGAVOLT_DEMO_ACCESS_ENABLED=true`, starts an eight-hour view-only session named `demo`; no reusable password is issued or stored.
+- `POST /api/auth/demo` — when `DEMO_MODE_ENABLED=true`, rate-limits public sign-in and issues an eight-hour signed session for the seeded `demo-ev-owner` identity. No shared password is created or stored.
 - `POST /api/auth/google` — accepts a Google Identity Services credential; the backend verifies its signature, audience, and approved email before issuing a bearer token.
 - `GET /api/auth/me` — returns the authenticated identity and role.
 - All other `/api/` endpoints are protected when authentication is enabled.
@@ -1586,7 +1586,7 @@ For Docker Compose, copy the root `.env.example` to `.env`, replace the example 
 - `MEGAVOLT_AUTH_ENABLED=true`
 - `MEGAVOLT_AUTH_SECRET` — generate a cryptographically random secret of at least 32 characters.
 - `MEGAVOLT_REGISTRATION_ENABLED=true` — allows new accounts with view-only access when Google sign-in is not configured. Set it to `false` to require project-created accounts.
-- `MEGAVOLT_DEMO_ACCESS_ENABLED=true` — shows the one-click public demo sign-in. Demo sessions have viewer permissions and last up to eight hours.
+- `DEMO_MODE_ENABLED=true` — enables the one-click judge demo, isolated demo tables, and startup seed-if-empty. It defaults to `false`; enable it deliberately in the deployment environment. Render's checked-in blueprint explicitly enables it for the public prototype.
 - Optional Google sign-in requires `MEGAVOLT_GOOGLE_CLIENT_ID` plus one or more comma-separated account lists: `MEGAVOLT_GOOGLE_ADMIN_EMAILS`, `MEGAVOLT_GOOGLE_OPERATOR_EMAILS`, and `MEGAVOLT_GOOGLE_VIEWER_EMAILS`. Configure the deployed site's exact HTTPS origin as an authorized JavaScript origin in Google Cloud. Keep role lists private and add only approved accounts.
 - `MEGAVOLT_ADMIN_USERNAME` and `MEGAVOLT_ADMIN_PASSWORD`
 - Optional `MEGAVOLT_OPERATOR_USERNAME` / `MEGAVOLT_OPERATOR_PASSWORD`
@@ -1596,12 +1596,71 @@ Never commit real credentials or secrets. Use HTTPS in deployed environments, re
 
 ### 43.5 Verification boundary
 
-Source-level regression tests cover token issuance/verification, tamper rejection, role hierarchy, invalid login, unauthenticated API rejection, viewer write denial and administrator write access. These tests have been added but have not yet been executed in this development session. Authentication is not active until deployment credentials and a signing secret are configured and `MEGAVOLT_AUTH_ENABLED=true` is set.
+Source-level regression tests cover token issuance/verification, tamper rejection, role hierarchy, invalid login, unauthenticated API rejection, viewer write denial and administrator write access. Authentication is not active until deployment credentials and a signing secret are configured and `MEGAVOLT_AUTH_ENABLED=true` is set.
 
 
 ### 43.6 Source inspection record
 
 The implementation was reviewed against 20 source-level checks covering HMAC token signing, expiry, constant-time credential comparison, token-size limits, API middleware, CORS preflight, login/config endpoints, role tests, frontend token transport, viewer messaging, Docker environment wiring, CORS configuration and documentation. All 20 checks passed during repository inspection. This is not execution of the Python test suite, frontend build or Docker integration tests.
+
+
+## 45. Judge-ready isolated demonstration environment
+
+The optional judge demo is a distinct tenant stored in `demo_*` tables. Demo tokens are HMAC-signed by the existing auth layer and carry a server-issued demo marker, organization ID and active site ID. The API middleware permits those tokens only on `/api/demo/*` and the identity endpoint. Requests from a demo session to regular project, operations, audit, notification, telemetry or production APIs are rejected.
+
+### 45.1 Demo organization and seeded records
+
+The deterministic organization is **MegaVolt Smart Infrastructure Demo**, with two Bhubaneswar-labelled synthetic sites: **Residential Apartment** and **IT Park Campus**. Each site has its own configured scheduling ceiling, 24-slot synthetic load profile, six vehicles, three illustrative charger records, four total preloaded scenarios across the two sites, and site-scoped simulation history.
+
+The seed includes 8 synthetic EV-owner profiles, 5 cars, 5 two-wheelers, 2 three-wheelers, 6 illustrative chargers, 2 load profiles, 4 scenarios, 5 optimizer-generated historical runs, 8 in-app demo notices and 3 site announcements. Evening loads include slots from 18:00 to 22:00. Runs are generated by the existing OR-Tools optimizer and are labelled `synthetic_demo`; they are not meter readings, verified equipment ratings or station availability.
+
+Five seeded identities are available in the role selector: Platform Administrator, Organization Administrator, Facility Manager, Charging Operator and EV Owner. The public one-click button starts as EV Owner. Role switching is available only to a token marked as a demo token and only among rows in the seeded demo identity table. Even the demo Platform Administrator is confined to demo routes and cannot change platform-wide or production settings.
+
+### 45.2 Demo API and data boundaries
+
+- `GET /api/demo/context` — current demo organization, active site, site list, role selector values, synthetic-data label and guided path.
+- `POST /api/demo/site` — issues a replacement signed demo token after validating that the requested site belongs to the demo organization.
+- `POST /api/demo/role` — issues a replacement signed token for one of the five seeded demo identities.
+- `GET /api/demo/fleet`, `/scenarios`, `/history`, `/analytics`, `/communications` — return only records filtered by the token's demo organization and active site.
+- `POST /api/demo/simulations` — runs the optimizer against the selected demo scenario and profile, then saves the run only in the demo history table. EV Owner is read-only; seeded operator and administrator roles can run it.
+- `PUT /api/demo/site-config` — lets the seeded organization-admin and facility-manager roles change only the selected demo site's scheduling ceiling.
+- `POST /api/demo/assistant` — answers the supplied judge prompts using the selected site's actual seeded/saved simulation records. It is a deterministic, local dataset guide and does not send the question or data to an external AI provider.
+
+Demo notices and announcements are in-app sample content only. The demo API has no email or external-messaging route, and demo sessions cannot reach the ordinary production notification APIs. Demo data is physically separate from legacy project tables rather than being mixed and filtered after the fact.
+
+### 45.3 Seed, idempotency and restoration
+
+When both authentication and `DEMO_MODE_ENABLED=true` are set, API startup calls the seed function. It creates the initial dataset only when the demo organization does not exist. It does not reset existing runs or edits on login or startup. The routine also runs through the explicit CLI:
+
+```powershell
+cd backend
+python scripts/seed_demo.py
+```
+
+An authorized platform maintainer can restore only demo records with:
+
+```powershell
+python scripts/seed_demo.py --restore
+```
+
+The restore command requires typing `RESTORE-DEMO`; it removes rows only from the isolated `demo_*` tables, then recreates the initial deterministic dataset. There is no public HTTP restore endpoint.
+
+### 45.4 Judge walkthrough
+
+1. Open the public login page and select **Explore Demo**.
+2. Start at Dashboard. Use the horizontal feature navigation or Previous/Next controls to move through the 11 screens.
+3. Open Organization & sites and switch between Residential Apartment and IT Park Campus.
+4. Open Vehicle fleet and Charging requests to review synthetic vehicles, connector limits, windows and priorities.
+5. Switch among the five seeded demo roles; use Organization Administrator or Facility Manager for the demo site-capacity control, or Charging Operator to run schedules.
+6. Run an evening scenario and inspect the optimizer result, baseline/coordinated charts, headroom, unmet energy and saved comparison.
+7. Ask the demo guide to explain the latest run, unmet requests, peak timing or baseline comparison.
+8. Review demo notices and announcements. Find EV Stations is explicitly marked unavailable because no verified station directory is connected.
+
+The public landing page and existing walkthrough storyboard remain the available presentation materials. No final screen-recording video is configured; the landing page must continue to show its storyboard fallback until a real recording URL or asset is supplied.
+
+### 45.5 Verification status
+
+The isolated demo test module verifies repeat-safe seeding and all requested record counts, no writes to production EV rows, role assignment and switching, cross-site lookup denial, read-only EV Owner permissions, operator simulation writes staying inside the demo tables, site-bound history, dataset-backed answers, disabled external delivery and demo-only restoration. Frontend build and test results are recorded with the implementation commit; Docker verification requires Docker Engine/Compose to be installed and available.
 
 
 ## 44. Optional Umami product analytics — 2026-11-30
@@ -2201,3 +2260,49 @@ Each finding includes a rule identifier, severity, device and reading reference,
 ### 61.4 Verification
 - Added unit tests for site-limit exceedance, idle/fault draw, normal idle readings, power-spike baseline requirements, and latest-sample evaluation.
 - CI results must be checked after the GitHub Actions workflows complete; do not treat a commit as proof that tests or deployment passed.
+
+
+## 62. Judge-ready demo environment and public entry experience
+
+This section supersedes earlier landing/auth notes where they describe demo access as a generic viewer session or state that public sign-up is not wired.
+
+### 62.1 Demo tenant and seeded data
+- The demo tenant is `MegaVolt Smart Infrastructure Demo`, stored in dedicated `demo_*` tables separate from production EVs, site settings, profiles and simulation history.
+- It contains `Residential Apartment` and `IT Park Campus` records in Bhubaneswar. Each site has its own capacity input, hourly synthetic building profile, six vehicles, three illustrative charger records, two saved scenarios and site-specific simulation history.
+- Seeded totals: five role identities, eight owners, twelve vehicles (five cars, five two-wheelers and two three-wheelers), six illustrative charger records, two profiles, four scenarios, five optimizer-generated runs, eight notifications and three announcements.
+- Evening load windows cover 18:00–22:00. Vehicle records carry arrival/departure slots, energy requests, power limits and priority weights. The UI and API label these values synthetic; they are not Bhubaneswar meter readings or verified station availability.
+- The optimizer runs through the same OR-Tools scheduling function used by the application. Comparison curves, energy delivered/unmet and capacity headroom come from those saved synthetic results.
+
+### 62.2 Access, roles and isolation
+- `DEMO_MODE_ENABLED` is the dedicated switch and defaults to `false` in `.env.example`, `backend/.env.example` and Compose. The Render blueprint sets it to `true` deliberately so the public judge demo can be used.
+- Demo access also requires `MEGAVOLT_AUTH_ENABLED=true` and a valid `MEGAVOLT_AUTH_SECRET`. No reusable demo passwords or production credentials are stored in source.
+- The login page’s Explore Demo button calls `POST /api/auth/demo`. The backend issues a signed, short-lived token only for the seeded EV Owner identity. It is rate-limited to ten sign-ins per IP per five minutes.
+- Demo tokens can reach only `/api/demo/*` and `/api/auth/me`; the standard production API is blocked. Every demo request verifies the identity against the seeded identity table, organization and selected site. Each data query is scoped by organization and site.
+- The role selector can switch only among the five seeded demo identities. This grants permissions only within the demo API. EV Owner is read-only; Charging Operator can run optimizer simulations; Facility Manager, Organization Administrator and Platform Administrator can update only the selected demo site’s scheduling ceiling. Demo users cannot access platform-wide settings.
+- Demo communications are in-app synthetic records. No real email, external messaging or charger commands are sent.
+- A small activity timestamp is refreshed during demo API use and by a 60-second workspace heartbeat. The restoration command refuses to restore data for five minutes after the latest activity, so it will not reset an actively used judge session.
+
+### 62.3 Provision, configure and restore
+- Existing deployments need the new `demo_*` tables created by the normal application schema creation/startup process. When demo access is enabled, startup seeds only when the demo organization is absent; it never resets user activity on login.
+- Idempotent seed: from `backend/`, run `python scripts/seed_demo.py`. A repeat run does not duplicate records.
+- Controlled restoration: from `backend/`, run `python scripts/seed_demo.py --restore`, then type `RESTORE-DEMO`. The command deletes only the demo tenant records, refuses when the demo was active in the last five minutes, and rebuilds the deterministic dataset. It does not touch production tables.
+- To keep the public demo unavailable, set `DEMO_MODE_ENABLED=false`. The default local sample config keeps it disabled.
+
+### 62.4 Judge walkthrough
+1. Open the public landing page and choose Explore Demo, then choose Explore Demo once more on login to obtain the restricted session.
+2. Follow the guided screens: Dashboard; Organization and sites; Vehicle fleet; Charging requests; Smart coordination; Interactive simulation; Load analytics; History and comparison; AI assistant; Notifications; Find EV Stations.
+3. Change the site selector to compare the apartment and IT park synthetic datasets. Use “Explore as” to inspect each seeded role. The station page identifies the feature as not connected.
+4. In a writable role, run a saved evening scenario. Inspect baseline/coordinated curves, delivery and unmet energy, capacity headroom, saved history and the assistant’s answers. Assistant replies use the selected site’s saved demo result and label it synthetic.
+5. Use the bottom Previous / Next pager to move through regular sidebar feature screens; the demo workspace has its own guided pager and dashboard shortcut.
+
+### 62.5 Public landing page, account creation and video
+- The public landing page now includes responsive navigation, actual seeded optimizer charts from the sanitized public `/api/demo/preview` endpoint, project details, ten capability cards with availability labels, benefits, FAQ, resources and legal links.
+- Sign Up opens the existing account creation form only when the API’s registration setting allows it. New accounts remain restricted to the backend’s viewer role. Google-only deployments continue to use Google sign-in.
+- The walkthrough video player uses `VITE_PROTOTYPE_VIDEO_URL`, `VITE_PROTOTYPE_VIDEO_POSTER` and `VITE_PROTOTYPE_VIDEO_CAPTIONS`. No final video asset is currently in the repository or claimed as available. The landing page links to `frontend/public/prototype-video-storyboard.md`, which contains the narration outline and recording checklist.
+- Contact: `megavolt2124@gmail.com`. Privacy, terms and security pages are in-page destinations; Data Policy links to the same current privacy content until a dedicated policy is written.
+
+### 62.6 Verification status for this milestone
+- Frontend: `npm.cmd test` — 18 passed; `npm.cmd run build` — passed (Vite reports a non-blocking bundle-size advisory).
+- Backend: the demo/security and database-independent functional suites — 55 passed. Full backend collection requires PostgreSQL because schema startup uses PostgreSQL advisory locks; a temporary SQLite full-suite attempt was stopped during collection for that reason.
+- Docker integration: not run locally because the Docker CLI/runtime is unavailable. GitHub Actions workflows run frontend, backend-with-PostgreSQL and Docker integration checks after push; report their actual run status separately.
+- A passing build or unit suite does not verify a deployed Render update. The Render deployment and GitHub Actions status must be checked after the commit is pushed.

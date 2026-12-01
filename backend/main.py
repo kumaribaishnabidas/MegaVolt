@@ -2,6 +2,8 @@ import asyncio
 import logging
 import json
 import os
+import time
+import threading
 import sentry_sdk
 import httpx
 from datetime import datetime, timezone
@@ -13,7 +15,7 @@ from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
-from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount,DemoIdentity
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
@@ -26,6 +28,8 @@ from app.security import auth_enabled, authenticate, authenticate_google_credent
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
+from app.demo_router import router as demo_router, record_demo_activity
+from app.demo_seed import DEMO_ORGANIZATION_ID, RESIDENTIAL_SITE_ID, ensure_demo_seeded
 
 
 def _history_setting(name: str) -> int:
@@ -78,11 +82,35 @@ app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load c
 CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=CORS_ALLOWED_ORIGINS,allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 app.include_router(audit_router)
+app.include_router(demo_router)
+
+_demo_login_attempts = {}
+_demo_login_lock = threading.Lock()
+
+
+def _allow_demo_login(client_ip: str) -> bool:
+    """Small fixed-window rate limit for public demo session creation."""
+    now = time.monotonic()
+    with _demo_login_lock:
+        recent = [stamp for stamp in _demo_login_attempts.get(client_ip, []) if now - stamp < 300]
+        if len(recent) >= 10:
+            _demo_login_attempts[client_ip] = recent
+            return False
+        recent.append(now)
+        _demo_login_attempts[client_ip] = recent
+        if len(_demo_login_attempts) > 1000:
+            for address, stamps in list(_demo_login_attempts.items()):
+                fresh = [stamp for stamp in stamps if now - stamp < 300]
+                if fresh:
+                    _demo_login_attempts[address] = fresh
+                else:
+                    _demo_login_attempts.pop(address, None)
+        return True
 
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
-    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/register", "/api/auth/demo", "/api/auth/google"}
+    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/register", "/api/auth/demo", "/api/auth/google", "/api/demo/preview"}
     if request.method == "OPTIONS" or not path.startswith("/api/"):
         return await call_next(request)
 
@@ -93,9 +121,18 @@ async def enforce_api_roles(request: Request, call_next):
         identity = verify_token(token) if scheme.lower() == "bearer" and token else None
         if identity is None:
             return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
-        minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} or path == "/api/assistant/chat" or (request.method == "POST" and path.startswith("/api/assistant/simulation/")) else "operator"
-        if not has_role(identity, minimum_role):
-            return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
+        if identity.get("demo_mode") is True:
+            allowed_demo_paths = path.startswith("/api/demo/") or path == "/api/auth/me"
+            if not allowed_demo_paths:
+                return JSONResponse(status_code=403, content={"detail": "Demo sessions can only access the isolated demo environment."})
+            if path not in {"/api/demo/role", "/api/demo/site", "/api/demo/assistant"}:
+                minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} else "operator"
+                if not has_role(identity, minimum_role):
+                    return JSONResponse(status_code=403, content={"detail": "This demo role does not have permission for that action."})
+        else:
+            minimum_role = "viewer" if request.method in {"GET", "HEAD", "OPTIONS"} or path == "/api/assistant/chat" or (request.method == "POST" and path.startswith("/api/assistant/simulation/")) else "operator"
+            if not has_role(identity, minimum_role):
+                return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
         request.state.identity = identity
 
     response = await call_next(request)
@@ -191,6 +228,12 @@ async def _notification_monitor():
 @app.on_event("startup")
 async def start_optional_services():
     global mqtt_client, notification_task
+    if demo_access_enabled():
+        try:
+            with SessionLocal() as demo_db:
+                ensure_demo_seeded(demo_db)
+        except Exception:
+            logger.exception("Could not seed the MegaVolt demonstration environment.")
     mqtt_client = start_mqtt_subscriber()
     if ALERTS_ENABLED:
         notification_task = asyncio.create_task(_notification_monitor())
@@ -348,10 +391,25 @@ def auth_login(payload: dict = Body(...), db: Session = Depends(get_db)):
 
 
 @app.post("/api/auth/demo")
-def auth_demo():
+def auth_demo(request: Request, db: Session = Depends(get_db)):
     if not demo_access_enabled():
         raise HTTPException(403, "Demo sign-in is not available.")
-    identity = {"username": "demo", "role": "viewer"}
+    client_ip = request.client.host if request.client else "unknown"
+    if not _allow_demo_login(client_ip):
+        raise HTTPException(429, "Too many demo sign-in attempts. Please wait a few minutes and try again.")
+    seeded = db.query(DemoIdentity).filter(
+        DemoIdentity.username == "demo-ev-owner",
+        DemoIdentity.organization_id == DEMO_ORGANIZATION_ID,
+        DemoIdentity.seeded.is_(True),
+    ).first()
+    if seeded is None:
+        raise HTTPException(503, "The demo workspace is still being prepared. Please try again shortly.")
+    record_demo_activity(db)
+    identity = {
+        "username": seeded.username, "role": seeded.role,
+        "display_name": seeded.display_name, "demo_mode": True,
+        "organization_id": DEMO_ORGANIZATION_ID, "site_id": RESIDENTIAL_SITE_ID,
+    }
     try:
         token = issue_token(identity)
     except RuntimeError as exc:

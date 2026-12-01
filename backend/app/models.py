@@ -190,3 +190,145 @@ class AuditLedgerEntry(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
+
+
+# The judge demo lives in its own tables. Demo API routes never query or write
+# the legacy production tables above, which keeps the demonstration tenant apart.
+class DemoOrganization(Base):
+    __tablename__ = "demo_organizations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False, unique=True)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demonstration data")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+
+
+class DemoSite(Base):
+    __tablename__ = "demo_sites"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    location: Mapped[str] = mapped_column(String(120), nullable=False)
+    site_limit_kw: Mapped[float] = mapped_column(Float, nullable=False)
+    slot_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demo profile")
+
+
+class DemoIdentity(Base):
+    __tablename__ = "demo_identities"
+
+    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    seeded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class DemoOwner(Base):
+    __tablename__ = "demo_owners"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    vehicle_type: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class DemoVehicle(Base):
+    __tablename__ = "demo_vehicles"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    owner_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    vehicle_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    battery_capacity_kwh: Mapped[float] = mapped_column(Float, nullable=False)
+    max_power_kw: Mapped[float] = mapped_column(Float, nullable=False)
+    arrival_slot: Mapped[int] = mapped_column(Integer, nullable=False)
+    departure_slot: Mapped[int] = mapped_column(Integer, nullable=False)
+    required_energy_kwh: Mapped[float] = mapped_column(Float, nullable=False)
+    priority: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class DemoCharger(Base):
+    __tablename__ = "demo_chargers"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    connector: Mapped[str] = mapped_column(String(40), nullable=False)
+    rated_power_kw: Mapped[float] = mapped_column(Float, nullable=False)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Illustrative software record")
+
+
+class DemoLoadProfile(Base):
+    __tablename__ = "demo_load_profiles"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    values_json: Mapped[list] = mapped_column(JSON, nullable=False)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demo profile")
+
+
+class DemoScenario(Base):
+    __tablename__ = "demo_scenarios"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    requests_json: Mapped[list] = mapped_column(JSON, nullable=False)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demonstration scenario")
+
+
+class DemoSimulationRun(Base):
+    __tablename__ = "demo_simulation_runs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    scenario_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    solver_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    site_limit_kw: Mapped[float] = mapped_column(Float, nullable=False)
+    slot_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    ev_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    metrics_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demo result")
+
+
+class DemoNotification(Base):
+    __tablename__ = "demo_notifications"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    message: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demo notification")
+
+
+class DemoAnnouncement(Base):
+    __tablename__ = "demo_announcements"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    site_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    message: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    data_label: Mapped[str] = mapped_column(String(80), nullable=False, default="Synthetic demo announcement")
+
+
+class DemoActivity(Base):
+    __tablename__ = "demo_activity"
+
+    organization_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

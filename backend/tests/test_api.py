@@ -7,6 +7,7 @@ from sqlalchemy import text
 import main as main_module
 from app.database import Base, engine, SessionLocal
 from app.models import SimulationRun
+from app.demo_seed import ensure_demo_seeded
 from app.migrations import run_schema_migrations
 from main import app
 
@@ -112,23 +113,29 @@ def test_registration_rejects_weak_passwords(client, monkeypatch):
     assert response.status_code == 422
 
 
-def test_demo_sign_in_issues_viewer_session_without_password(client, monkeypatch):
+def test_demo_sign_in_issues_seeded_read_only_session_without_password(client, monkeypatch):
     monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
     monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
-    monkeypatch.setenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "true")
+    monkeypatch.setenv("DEMO_MODE_ENABLED", "true")
+
+    with SessionLocal() as db:
+        ensure_demo_seeded(db)
 
     response = client.post("/api/auth/demo", json={})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["user"] == {"username": "demo", "role": "viewer"}
+    assert payload["user"]["username"] == "demo-ev-owner"
+    assert payload["user"]["role"] == "ev_owner"
+    assert payload["user"]["demo_mode"] is True
     assert "password" not in payload
     headers = {"Authorization": f"Bearer {payload['access_token']}"}
-    assert client.get("/api/auth/me", headers=headers).json()["user"]["role"] == "viewer"
+    assert client.get("/api/auth/me", headers=headers).json()["user"]["role"] == "ev_owner"
+    assert client.get("/api/evs", headers=headers).status_code == 403
 
 
 def test_demo_sign_in_is_disabled_by_default(client, monkeypatch):
     monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
-    monkeypatch.setenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "false")
+    monkeypatch.setenv("DEMO_MODE_ENABLED", "false")
     assert client.post("/api/auth/demo", json={}).status_code == 403
 
 def test_health_and_database_readiness(client):

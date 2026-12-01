@@ -6,7 +6,7 @@ def test_demo_access_requires_auth_and_explicit_enablement(monkeypatch):
     from app.security import demo_access_enabled
 
     monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
-    monkeypatch.setenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "true")
+    monkeypatch.setenv("DEMO_MODE_ENABLED", "true")
     assert demo_access_enabled() is True
     monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "false")
     assert demo_access_enabled() is False
@@ -42,6 +42,23 @@ def test_operator_and_viewer_role_hierarchy():
     assert not has_role({"role": "operator"}, "admin")
     assert has_role({"role": "viewer"}, "viewer")
     assert not has_role({"role": "viewer"}, "operator")
+    assert has_role({"role": "platform_admin"}, "admin")
+    assert has_role({"role": "organization_admin"}, "operator")
+    assert not has_role({"role": "ev_owner"}, "operator")
+
+
+def test_demo_claims_are_signed_and_round_trip_only_when_present(monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    identity = {
+        "username": "demo-ev-owner", "role": "ev_owner", "demo_mode": True,
+        "organization_id": "demo-org", "site_id": "demo-site",
+        "display_name": "EV Owner",
+    }
+    verified = verify_token(issue_token(identity))
+    assert verified["demo_mode"] is True
+    assert verified["organization_id"] == "demo-org"
+    assert verified["site_id"] == "demo-site"
+    assert verified["display_name"] == "EV Owner"
 
 
 def test_registered_passwords_are_hashed_and_verified():

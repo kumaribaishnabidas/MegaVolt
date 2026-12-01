@@ -15,6 +15,8 @@ import OperationsCenter from "./pages/OperationsCenter";
 import AIAssistant from "./components/AIAssistant";
 import Forecasting from "./pages/Forecasting";
 import AnomalyCenter from "./pages/AnomalyCenter";
+import DemoWorkspace from "./pages/DemoWorkspace";
+import FeaturePager from "./components/FeaturePager";
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing" },
@@ -212,6 +214,8 @@ function DashboardApp({ user, onLogout }) {
           {active === "operations" && <OperationsCenter />}
         </div>
 
+        <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={setActive} />
+
         <AIAssistant memoryKey={user?.username || "demo"} />
 
         <footer className="mt-12 border-t border-white/10 py-6">
@@ -328,8 +332,9 @@ export default function App() {
 
   if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
   if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
-  if (authRequired && !user && entryView === "login") return <Login onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
-  if (!authRequired && entryView === "login") return <Login onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
-  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => setEntryView("login")} onExplore={() => setEntryView(authRequired ? "login" : "app")} /><AIAssistant requiresAuth={authRequired} onSignIn={() => setEntryView("login")} /></>;
+  if (authRequired && !user && ["login", "signup"].includes(entryView)) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
+  if (!authRequired && ["login", "signup"].includes(entryView)) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => setEntryView("login")} onSignUp={() => setEntryView("signup")} onExplore={() => setEntryView(authRequired ? "login" : "app")} /><AIAssistant requiresAuth={authRequired} onSignIn={() => setEntryView("login")} /></>;
+  if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
   return <DashboardApp user={authRequired ? user : null} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
 }

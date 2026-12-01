@@ -22,7 +22,7 @@ services:
         value: "true"
       - key: MEGAVOLT_REGISTRATION_ENABLED
         value: "true"
-      - key: MEGAVOLT_DEMO_ACCESS_ENABLED
+      - key: DEMO_MODE_ENABLED
         value: "true"
       - key: MEGAVOLT_AUTH_SECRET
         generateValue: true
