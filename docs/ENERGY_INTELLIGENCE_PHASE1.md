@@ -138,3 +138,9 @@ The frontend research utilities now include `compareResearchExperiments(left, ri
 - The result is explicitly descriptive. It does not calculate statistical significance, causal effects or confidence intervals.
 
 The comparison helper is intentionally separate from the saved-experiment API and does not mutate or re-save snapshots. Tests cover matched experiments, configuration mismatch, mixed configurations, missing metrics and self-comparison. The next UI step is to expose this result as a comparison view with the incompatibility reasons visible before users interpret deltas.
+
+
+
+### Phase 1.5 — saved experiment comparison UI
+
+Benchmark Analysis now offers a comparison workspace for two persistent experiments. It fetches each full saved snapshot, checks configuration compatibility, and displays metric means with right-minus-left deltas. A mismatch warning and the exact reasons are shown when algorithm version, provenance, site limit, slot duration, fleet size, or required metadata are inconsistent or missing. Users can export the comparison snapshot as CSV or versioned JSON. The comparison is descriptive only and does not claim statistical significance or causality. Browser E2E coverage exercises a site-limit mismatch and both exports.
