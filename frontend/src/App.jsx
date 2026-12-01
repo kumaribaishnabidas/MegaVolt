@@ -25,7 +25,15 @@ const navigation = [
   { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
 ];
 
-function IndiaClock() {\n  const [now, setNow] = useState(() => new Date());\n  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(timer); }, []);\n  return <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 px-3 py-2 text-right"><p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">India · IST</p><p className="text-sm font-semibold text-slate-200">{now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })}</p><p className="text-[11px] text-slate-500">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" })}</p></div>;\n}\n\nfunction DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) {
+function IndiaClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(timer); }, []);
+  const time = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short" });
+  return <span className="header-chip" title="India Standard Time"><span className="font-semibold text-slate-200">{time}</span><span className="text-slate-500">IST · {date}</span></span>;
+}
+
+function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
