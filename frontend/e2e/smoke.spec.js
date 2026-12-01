@@ -181,3 +181,31 @@ test("research trend analysis groups matched experiments and exports chronologic
   await trendSection.getByRole("button", { name: "Export trend JSON" }).click();
   expect((await jsonDownload).suggestedFilename()).toBe("megavolt-research-trends.json");
 });
+
+
+test("what-if studio varies charger power assumptions and exports scenario results", async ({ page }) => {
+  const scenario = { site_limit_kw: 100, slot_minutes: 60, building_load_kw: [20, 30], evs: [
+    { id: "EV-1", arrival_slot: 0, departure_slot: 2, required_energy_kwh: 6, max_power_kw: 7.2, priority: 1 },
+    { id: "EV-2", arrival_slot: 0, departure_slot: 2, required_energy_kwh: 10, max_power_kw: 11, priority: 2 },
+  ] };
+  const requests = [];
+  await page.route("**/api/demo/scenario", (route) => route.fulfill({ json: scenario }));
+  await page.route("**/api/simulation/registered-scenario?soft=true", (route) => route.fulfill({ status: 404, json: { detail: "No saved site scenario" } }));
+  await page.route("**/api/simulation/run", async (route) => {
+    const body = route.request().postDataJSON(); requests.push(body);
+    await route.fulfill({ json: { status: "OPTIMAL", history_id: requests.length, metrics: { uncontrolled_peak_kw: 70, coordinated_peak_kw: Math.min(65, body.site_limit_kw), peak_reduction_kw: 5, total_energy_delivered_kwh: 12, total_energy_unmet_kwh: 4, completion_rate_percent: 75 } } });
+  });
+  await openDashboard(page);
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("button", { name: "Compare scenarios" }).click();
+  await expect(page.getByRole("heading", { name: "What-if Simulation Studio" })).toBeVisible();
+  await page.getByLabel("Assumed charger power").selectOption("0.5");
+  await page.getByRole("button", { name: "Run sensitivity sweep" }).click();
+  await expect(page.getByText("Scenario result matrix")).toBeVisible();
+  expect(requests).toHaveLength(5);
+  expect(requests[0].evs.map((ev) => ev.max_power_kw)).toEqual([3.6, 5.5]);
+  expect(requests.every((body) => body.data_provenance === "synthetic_demo")).toBeTruthy();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export scenario CSV" }).click();
+  expect((await download).suggestedFilename()).toBe("megavolt-what-if-scenarios.csv");
+});
