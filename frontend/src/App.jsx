@@ -193,7 +193,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
         <div className="workspace-layout">
           <nav aria-label="Main navigation" className="nav-shell hidden lg:grid"><div className="px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Workspace</p><p className="mt-1 text-xs text-slate-500">Navigate MegaVolt features</p></div>
             {navigation.map((item) => (
-              <button key={item.id} type="button" aria-label={item.label} aria-current={active === item.id ? "page" : undefined} onClick={() => selectPage(item.id)} className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}>
+              <button key={item.id} type="button" aria-current={active === item.id ? "page" : undefined} onClick={() => selectPage(item.id)} className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}>
                 <span className="nav-icon" aria-hidden="true">{item.icon}</span>
                 <span className="min-w-0 text-left"><span className="block truncate text-sm font-semibold">{item.label}</span><span className="mt-0.5 hidden truncate text-[11px] font-normal opacity-65 xl:block">{item.hint}</span></span>
               </button>
