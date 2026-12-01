@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyChargerPowerMultiplier, scenarioCsvCell } from "./whatIfScenarios.js";
+import { applyChargerPowerMultiplier, scenarioCsvCell, scaleScenarioFleet } from "./whatIfScenarios.js";
 
 const scenario = {
   site_limit_kw: 100,
@@ -35,3 +35,19 @@ test("CSV cells escape quotes and protect spreadsheet formula prefixes", () => {
   assert.equal(scenarioCsvCell('=1+1'), '"\'=1+1"');
   assert.equal(scenarioCsvCell('site "A"'), '"site ""A"""');
 });
+import { scaleScenarioFleet } from "./whatIfScenarios.js";
+
+test("scales fleet by deterministic request replication without mutating the source", () => {
+  const result = scaleScenarioFleet(scenario, 2);
+  assert.equal(result.evs.length, 4);
+  assert.equal(result.evs[0].id, "EV-1");
+  assert.equal(result.evs[2].required_energy_kwh, 6);
+  assert.notEqual(result.evs[2].id, "EV-1");
+  assert.equal(scenario.evs.length, 2);
+});
+
+test("rejects unsupported or over-limit fleet sizes", () => {
+  assert.throws(() => scaleScenarioFleet(scenario, 1.25), /supported fleet-size/);
+  assert.throws(() => scaleScenarioFleet({ evs: Array(200).fill(scenario.evs[0]) }, 3), /500 EV/);
+});
+
