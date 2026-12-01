@@ -113,6 +113,8 @@ function IndiaClock() {\n  const [now, setNow] = useState(() => new Date());\n  
               <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering project</p>
             </div>
             <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span>}</div>
+            <IndiaClock />
+            <div className="ml-auto flex items-center justify-end"><ThemeToggle theme={theme} onToggle={onToggleTheme} /></div>
             
             {user && <><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onProfile}>My profile</button><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onLogoutRoute}>Sign out</button></>}
             <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" aria-label="Open command palette">⌘K <span className="hidden sm:inline">Quick navigation</span></button>
