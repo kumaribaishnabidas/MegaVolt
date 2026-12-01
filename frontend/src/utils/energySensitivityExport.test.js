@@ -28,7 +28,7 @@ test("sensitivity CSV includes input slots, scenario rows and provenance note", 
   assert.match(csv, /scenario/);
   assert.match(csv, /User-supplied estimates only/);
   assert.match(csv, /estimated_grid_emissions_kg_co2e/);
-  assert.equal(csv.split("\\r\\n").length, 5);
+  assert.equal(csv.split("\r\n").length, 5);
 });
 
 test("sensitivity CSV protects spreadsheet formula injection and escapes quotes", () => {
