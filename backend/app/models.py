@@ -363,3 +363,18 @@ class DemoLoginRateLimit(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
+
+
+class EnergySensitivityExperiment(Base):
+    """Saved input/result snapshot for reproducible sensitivity analysis."""
+
+    __tablename__ = "energy_sensitivity_experiments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    provenance: Mapped[str] = mapped_column(String(120), nullable=False, default="caller-supplied assumptions")
+    schema_version: Mapped[str] = mapped_column(String(80), nullable=False, default="megavolt.energy-sensitivity.v1")
+    input_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
