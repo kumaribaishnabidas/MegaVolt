@@ -11,6 +11,7 @@ import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
 import OperationsCenter from "./pages/OperationsCenter";
 import LiveCoordination from "./pages/LiveCoordination";
+import EnergyIntelligence from "./pages/EnergyIntelligence";
 import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
 
@@ -25,6 +26,7 @@ const navigation = [
   { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
   { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
   { id: "live-demo", label: "Live coordination", icon: "↻", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "energy-lab", label: "Energy intelligence", icon: "EN", hint: "Solar, battery, fairness and cost analysis", features: ["Solar and battery scenario modelling","Estimated cost and carbon analysis","EV fairness and research comparisons"] },
 ];
 
 function IndiaClock() {
@@ -212,6 +214,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
           {active === "telemetry" && <Telemetry />}
                     {active === "operations" && <OperationsCenter />}
                     {active === "live-demo" && <LiveCoordination />}
+                    {active === "energy-lab" && <EnergyIntelligence />}
           </div>
 
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />
