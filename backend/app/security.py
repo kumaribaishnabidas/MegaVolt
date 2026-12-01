@@ -78,11 +78,25 @@ def verify_token(token: str):
         payload = json.loads(_b64decode(payload_part))
         if header != {"alg": "HS256", "typ": "JWT"}:
             return None
-        if not isinstance(payload.get("exp"), int) or payload["exp"] <= int(time.time()):
+        now = int(time.time())
+        issued_at = payload.get("iat")
+        expires_at = payload.get("exp")
+        subject = payload.get("sub")
+        role = payload.get("role")
+        # Require well-formed temporal and identity claims, with modest clock skew.
+        if not isinstance(issued_at, int) or isinstance(issued_at, bool):
             return None
-        if payload.get("role") not in ROLES or not isinstance(payload.get("sub"), str):
+        if not isinstance(expires_at, int) or isinstance(expires_at, bool):
             return None
-        return {"username": payload["sub"], "role": payload["role"], "expires_at": payload["exp"]}
+        if issued_at > now + 60 or issued_at <= 0 or expires_at <= now:
+            return None
+        if expires_at <= issued_at or expires_at - issued_at > TOKEN_TTL_SECONDS:
+            return None
+        if not isinstance(subject, str) or not subject.strip() or len(subject) > 120:
+            return None
+        if role not in ROLES:
+            return None
+        return {"username": subject, "role": role, "expires_at": expires_at}
     except (ValueError, TypeError, KeyError, json.JSONDecodeError, UnicodeDecodeError, RuntimeError):
         return None
 
