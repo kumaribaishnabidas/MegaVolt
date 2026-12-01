@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
+import EnergySensitivity from "../components/EnergySensitivity";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -169,6 +170,8 @@ export default function EnergyIntelligence() {
       <h2 className="section-title">Energy intelligence & site digital twin</h2>
       <p className="muted mt-1">Explore forecasting-ready site scenarios, solar and battery dispatch, estimated energy economics, EV fairness and reproducible research metrics.</p>
     </header>
+
+    <EnergySensitivity />
 
     {error && <Notice type="error">{error}</Notice>}
 
