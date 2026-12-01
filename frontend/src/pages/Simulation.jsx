@@ -224,16 +224,16 @@ export default function Simulation({ onResult }) {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-white/[0.03] text-xs uppercase tracking-wider text-slate-400">
-              <tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Delivered</th><th className="px-5 py-3">Unmet</th><th className="px-5 py-3">Fulfilment</th><th className="px-5 py-3">Scheduled slots</th><th className="px-5 py-3">Charging profile (kW by slot)</th></tr>
+              <tr><th className="px-5 py-3">EV</th><th className="px-5 py-3">Delivered</th><th className="px-5 py-3">Unmet</th><th className="px-5 py-3">Fulfilment</th><th className="px-5 py-3">Scheduled slots</th><th className="px-5 py-3">Charging profile (shaded = plug-in window)</th></tr>
             </thead>
             <tbody>{Object.entries(result.ev_charge_kw).map(([id, slots]) => (
               <tr key={id} className="border-t border-white/[0.07] align-top">
                 <td className="px-5 py-4 font-medium text-white">{id}</td>
                 <td className="px-5 py-4 text-emerald-300">{result.ev_energy_delivered_kwh[id].toFixed(2)} kWh</td>
                 <td className="px-5 py-4 text-amber-300">{result.ev_energy_unmet_kwh[id].toFixed(2)} kWh</td>
-                <td className="px-5 py-4 text-cyan-200">{(result.ev_allocation_summary?.[id]?.energy_fulfillment_percent ?? 0).toFixed(1)}%</td>
+                <td className="px-5 py-4 text-cyan-200"><span>{(result.ev_allocation_summary?.[id]?.energy_fulfillment_percent ?? 0).toFixed(1)}%</span><span className="fulfilment-bar mt-2"><span style={{ width: `${Math.min(100, result.ev_allocation_summary?.[id]?.energy_fulfillment_percent ?? 0)}%` }} /></span></td>
                 <td className="px-5 py-4 text-slate-300">{result.ev_allocation_summary?.[id]?.scheduled_slots ?? slots.filter((power) => power > 0).length} / {result.ev_allocation_summary?.[id]?.available_slots ?? "—"}</td>
-                <td className="max-w-xl px-5 py-4 text-xs leading-5 text-slate-400">{slots.map((v) => v.toFixed(1)).join(" · ")}</td>
+                <td className="px-5 py-3"><ChargeSparkline evId={id} slots={slots} slotMinutes={result.slot_minutes ?? 60} arrivalSlot={result.ev_allocation_summary?.[id]?.arrival_slot} departureSlot={result.ev_allocation_summary?.[id]?.departure_slot} /></td>
               </tr>
             ))}</tbody>
           </table>
