@@ -15,7 +15,31 @@ Implemented in this increment:
 - Frontend workspace: Energy intelligence navigation page for entering aligned scenario series and viewing the calculations.
 - API endpoints under `/api/energy`: `/fairness`, `/economics`, `/site-balance`, `/digital-twin`, and `/research/compare`.
 
-## Saved-run analysis\n\nUse `POST /api/energy/history/{run_id}/analysis` with an optional JSON object containing `solar_generation_kw`, `tariff_per_kwh`, `carbon_intensity_kg_per_kwh`, and battery parameters. The endpoint reads the existing `SimulationRun` snapshot and returns fairness, site-balance and digital-twin summaries. When the saved result contains unmanaged and coordinated aggregate load profiles, it also returns a paired descriptive peak/mean comparison. Solver runtime is returned as unavailable because it is not persisted in the current optimizer record. It does not update the saved record. Tariff and carbon arrays must be supplied together and must match the saved run slot count. If solar is omitted, the analysis assumes zero solar generation. If tariff and carbon assumptions are omitted, cost and emissions are not calculated.\n\n## API input examples
+## Saved-run analysis
+
+Use `POST /api/energy/history/{run_id}/analysis` with an optional JSON object containing `solar_generation_kw`, `tariff_per_kwh`, `carbon_intensity_kg_per_kwh`, and battery parameters. The endpoint reads the existing `SimulationRun` snapshot and returns fairness, site-balance and digital-twin summaries. When the saved result contains unmanaged and coordinated aggregate load profiles, it also returns a paired descriptive peak/mean comparison. Solver runtime is returned as unavailable because it is not persisted in the current optimizer record. It does not update the saved record. Tariff and carbon arrays must be supplied together and must match the saved run slot count. If solar is omitted, the analysis assumes zero solar generation. If tariff and carbon assumptions are omitted, cost and emissions are not calculated.
+
+## Persistent research experiment history
+
+- `POST /api/energy/research/experiments` creates a persistent experiment from 2–100 unique saved simulation run IDs.
+- `GET /api/energy/research/experiments?limit=50` lists recent experiment snapshots; `GET /api/energy/research/experiments/{id}` retrieves one.
+- Each record stores its name, description, caller-supplied algorithm/configuration version, source run IDs, provenance label, per-run metric snapshots and descriptive distributions (count, mean, median, sample standard deviation, minimum and maximum).
+- The additive PostgreSQL migration is schema version 11. Experiment snapshots retain their metrics even if an older source simulation is later removed by history retention.
+- Solver runtime is intentionally `null` because the source optimizer records do not persist a consistent runtime measure. Mixed source provenance is labelled `mixed`; synthetic records are not presented as measured site data.
+- These summaries are descriptive across selected runs. Interpret them alongside solver status, site settings, EV counts, provenance and unmet energy; they do not prove causal algorithm superiority.
+
+Example request:
+
+```json
+{
+  "name": "Evening coordination repeatability",
+  "description": "Repeated saved simulation trials",
+  "algorithm_version": "phase1-cp-sat-v1",
+  "run_ids": [12, 15, 18]
+}
+```
+
+## API input examples
 
 All endpoints accept JSON objects with keys matching the corresponding calculation function in `backend/app/energy_intelligence.py`.
 
