@@ -78,3 +78,12 @@ def test_compare_returns_snapshots_and_rejects_invalid_selection():
     with pytest.raises(HTTPException) as error:
         compare_sensitivity_experiments({"experiment_ids":[1,3]}, db)
     assert error.value.status_code == 404
+
+
+def test_compare_flags_different_base_profiles():
+    db = FakeDB()
+    save_sensitivity_experiment({"name":"Baseline", "input":payload()}, db)
+    save_sensitivity_experiment({"name":"Changed load", "input":payload(building_load_kw=[6, 6])}, db)
+    result = compare_sensitivity_experiments({"experiment_ids":[1,2]}, db)
+    assert result["schema_compatible"] is False
+    assert result["compatibility_checks"]["base_profiles"] is False
