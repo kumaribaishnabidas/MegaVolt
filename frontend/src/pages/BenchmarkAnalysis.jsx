@@ -5,6 +5,7 @@ import LoadChart from "../components/LoadChart";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
 import { numericCell, parseCsv } from "../utils/csv";
+import { researchExperimentCsv, researchExperimentJson } from "../utils/researchExport";
 
 const rawColumns = [
   ["scenario_profile", "Profile"],
@@ -63,6 +64,20 @@ export default function BenchmarkAnalysis() {
   useEffect(() => {
     refreshExperiments().catch((err) => setExperimentError(err.message));
   }, []);
+
+  function downloadExperiment(experiment, format) {
+    const content = format === "csv" ? researchExperimentCsv(experiment) : researchExperimentJson(experiment);
+    const mime = format === "csv" ? "text/csv;charset=utf-8" : "application/json;charset=utf-8";
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "megavolt-experiment-" + experiment.id + "." + format;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
 
   async function saveExperiment() {
     setExperimentBusy(true);
@@ -169,13 +184,23 @@ export default function BenchmarkAnalysis() {
           <h4 className="text-sm font-semibold text-white">Persistent experiment history</h4>
           {experiments.map((experiment) => (
             <article key={experiment.id} className="rounded-xl border border-white/10 p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-slate-100">#{experiment.id} · {experiment.name}</p><p className="mt-1 text-xs text-slate-500">{experiment.run_count} runs · {experiment.algorithm_version} · {experiment.data_provenance} · {new Date(experiment.created_at).toLocaleString()}</p></div></div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold text-slate-100">#{experiment.id} · {experiment.name}</p><p className="mt-1 text-xs text-slate-500">{experiment.run_count} runs · {experiment.algorithm_version} · {experiment.data_provenance} · {new Date(experiment.created_at).toLocaleString()}</p></div><div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadExperiment(experiment, "csv")}>Export CSV</button><button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5" onClick={() => downloadExperiment(experiment, "json")}>Export JSON</button></div></div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-3>
                 <div><p className="text-xs text-slate-500">Mean peak reduction</p><p className="font-semibold text-cyan-200">{experiment.metrics?.distributions?.peak_reduction_kw?.mean == null ? "—" : Number(experiment.metrics.distributions.peak_reduction_kw.mean).toFixed(2) + " kW"}</p></div>
                 <div><p className="text-xs text-slate-500">Mean EV fulfilment</p><p className="font-semibold text-slate-100">{experiment.metrics?.distributions?.mean_fulfillment_percent?.mean == null ? "—" : Number(experiment.metrics.distributions.mean_fulfillment_percent.mean).toFixed(1) + "%"}</p></div>
                 <div><p className="text-xs text-slate-500">Mean grid peak</p><p className="font-semibold text-slate-100">{experiment.metrics?.distributions?.peak_grid_import_kw?.mean == null ? "—" : Number(experiment.metrics.distributions.peak_grid_import_kw.mean).toFixed(2) + " kW"}</p></div>
               </div>
               <p className="mt-2 text-xs text-slate-500">Source run IDs: {(experiment.source_run_ids || []).join(", ")}</p>
+              <details className="mt-3 rounded-lg border border-white/10 p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-200">Inspect statistical details and source runs</summary>
+                <div className="mt-3 space-y-4">
+                  <div className="overflow-x-auto"><table className="data-table w-full text-xs"><thead><tr><th>Metric</th><th>n</th><th>Mean</th><th>Median</th><th>Sample SD</th><th>Min</th><th>Max</th></tr></thead><tbody>
+                    {Object.entries(experiment.metrics?.distributions || {}).map(([metric, stats]) => <tr key={metric}><td>{metric.replaceAll("_", " ")}</td><td>{stats.count}</td><td>{stats.mean == null ? "—" : Number(stats.mean).toFixed(3)}</td><td>{stats.median == null ? "—" : Number(stats.median).toFixed(3)}</td><td>{stats.sample_stddev == null ? "—" : Number(stats.sample_stddev).toFixed(3)}</td><td>{stats.min == null ? "—" : Number(stats.min).toFixed(3)}</td><td>{stats.max == null ? "—" : Number(stats.max).toFixed(3)}</td></tr>)}
+                  </tbody></table></div>
+                  <div className="space-y-2">{(experiment.metrics?.per_run || []).map((run) => <div key={run.run_id} className="rounded-lg bg-white/[0.03] p-3 text-xs"><div className="flex flex-wrap justify-between gap-2"><strong>Run #{run.run_id}</strong><span className="text-slate-500">{run.solver_status} · {run.data_provenance} · {new Date(run.created_at).toLocaleString()}</span></div><p className="mt-1 text-slate-400">{run.ev_count} EVs · {run.site_limit_kw} kW ceiling · {run.slot_minutes}-minute slots</p><p className="mt-1 text-slate-300">{Object.entries(run.metrics || {}).map(([key, value]) => key.replaceAll("_", " ") + ": " + (value == null ? "not available" : Number(value).toFixed(3))).join(" · ")}</p></div>)}</div>
+                  <Notice>Runtime: not reported because the source optimizer records do not persist a consistent runtime measure. Distribution values are descriptive; sample size and data provenance should accompany any research interpretation.</Notice>
+                </div>
+              </details>
             </article>
           ))}
         </div>}
