@@ -383,6 +383,25 @@ def test_registered_scenario_requires_ev_and_load_profile(client):
     assert response.status_code == 409
 
 
+def test_registered_scenario_soft_mode_reports_readiness_without_error(client):
+    response = client.get("/api/simulation/registered-scenario?soft=true")
+    assert response.status_code == 200
+    assert response.json()["ready"] is False
+    assert "Register at least one EV" in response.json()["message"]
+
+
+def test_sample_site_makes_registered_scenario_ready(client):
+    loaded = client.post("/api/site/sample")
+    assert loaded.status_code == 200
+    assert loaded.json()["evs"] == 6
+    scenario = client.get("/api/simulation/registered-scenario?soft=true").json()
+    assert scenario["ready"] is True
+    assert len(scenario["building_load_kw"]) == 24
+    assert {ev["id"] for ev in scenario["evs"]} >= {"APT-01", "ITPARK-01"}
+    assert client.post("/api/site/sample").status_code == 200
+    assert len(client.get("/api/evs").json()) == 6
+
+
 def test_ev_name_must_be_unique(client):
     payload = {"name": "APT-DUP", "battery_capacity_kwh": 50, "max_power_kw": 7.2}
     assert client.post("/api/evs", json=payload).status_code == 201
