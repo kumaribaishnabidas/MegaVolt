@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { api } from "../services/api";
 import DataTable from "../components/DataTable";
 import LoadChart from "../components/LoadChart";
 import MetricCard from "../components/MetricCard";
@@ -40,6 +41,48 @@ export default function BenchmarkAnalysis() {
   const [rawName, setRawName] = useState("");
   const [summaryName, setSummaryName] = useState("");
   const [error, setError] = useState("");
+  const [savedRuns, setSavedRuns] = useState([]);
+  const [selectedRunIds, setSelectedRunIds] = useState([]);
+  const [experiments, setExperiments] = useState([]);
+  const [experimentName, setExperimentName] = useState("");
+  const [algorithmVersion, setAlgorithmVersion] = useState("phase1-cp-sat-v1");
+  const [experimentBusy, setExperimentBusy] = useState(false);
+  const [experimentError, setExperimentError] = useState("");
+  const [experimentMessage, setExperimentMessage] = useState("");
+
+  async function refreshExperiments() {
+    const [runs, history] = await Promise.all([
+      api.get("/api/simulation/history?limit=100"),
+      api.get("/api/energy/research/experiments?limit=50"),
+    ]);
+    setSavedRuns(runs);
+    setExperiments(history.items || []);
+    setSelectedRunIds((current) => current.filter((id) => runs.some((run) => run.id === id)));
+  }
+
+  useEffect(() => {
+    refreshExperiments().catch((err) => setExperimentError(err.message));
+  }, []);
+
+  async function saveExperiment() {
+    setExperimentBusy(true);
+    setExperimentError("");
+    setExperimentMessage("");
+    try {
+      const result = await api.post("/api/energy/research/experiments", {
+        name: experimentName,
+        algorithm_version: algorithmVersion,
+        run_ids: selectedRunIds,
+      });
+      setExperimentMessage("Saved experiment #" + result.id + " from " + result.run_count + " simulation runs.");
+      setExperimentName("");
+      await refreshExperiments();
+    } catch (err) {
+      setExperimentError(err.message);
+    } finally {
+      setExperimentBusy(false);
+    }
+  }
 
   async function loadFile(file, kind) {
     if (!file) return;
@@ -85,6 +128,58 @@ export default function BenchmarkAnalysis() {
         <p className="muted mt-1">Import the repeatable benchmark runner's raw and grouped CSV outputs for analysis and research-ready tables.</p>
       </div>
       {error && <Notice type="error">{error}</Notice>}
+
+      <section className="panel space-y-5 p-5 md:p-6">
+        <div>
+          <p className="eyebrow">PERSISTENT RESEARCH</p>
+          <h3 className="font-semibold text-white">Saved multi-run experiments</h3>
+          <p className="muted mt-1">Select existing PostgreSQL simulation records to preserve a repeatable comparison summary with source IDs, provenance and descriptive statistics.</p>
+        </div>
+        {experimentError && <Notice type="error">{experimentError}</Notice>}
+        {experimentMessage && <Notice type="success">{experimentMessage}</Notice>}
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="field-label">Experiment name
+            <input className="field-input mt-2 w-full" value={experimentName} maxLength={160} onChange={(event) => setExperimentName(event.target.value)} placeholder="e.g. Solar-assisted evening trials" />
+          </label>
+          <label className="field-label">Algorithm / configuration version
+            <input className="field-input mt-2 w-full" value={algorithmVersion} maxLength={80} onChange={(event) => setAlgorithmVersion(event.target.value)} />
+          </label>
+        </div>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold text-slate-200">Source simulation runs</h4>
+            <span className="text-xs text-slate-500">{selectedRunIds.length} selected · choose 2–100</span>
+          </div>
+          {savedRuns.length === 0 ? <p className="text-sm text-slate-500">No saved simulations are available yet.</p> : (
+            <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
+              {savedRuns.map((run) => (
+                <label key={run.id} className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/10 p-3 text-sm">
+                  <input type="checkbox" className="mt-1" checked={selectedRunIds.includes(run.id)} onChange={(event) => setSelectedRunIds((current) => event.target.checked ? [...current, run.id] : current.filter((id) => id !== run.id))} />
+                  <span className="min-w-0"><span className="block font-semibold text-slate-200">Run #{run.id} · {run.status}</span><span className="block text-xs text-slate-500">{run.ev_count} EVs · {run.site_limit_kw} kW · {run.data_provenance || "unspecified"}</span></span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+        <button type="button" className="primary-button !px-4 !py-2 text-xs" onClick={saveExperiment} disabled={experimentBusy || selectedRunIds.length < 2 || selectedRunIds.length > 100 || !experimentName.trim() || !algorithmVersion.trim()}>
+          {experimentBusy ? "Saving experiment…" : "Save multi-run experiment"}
+        </button>
+        <Notice>Experiment records preserve a metrics snapshot and source run IDs. Solver runtime remains unavailable when it was not stored by the original optimizer. Statistics are descriptive, not proof of algorithm superiority.</Notice>
+        {experiments.length > 0 && <div className="space-y-3 border-t border-white/10 pt-4">
+          <h4 className="text-sm font-semibold text-white">Persistent experiment history</h4>
+          {experiments.map((experiment) => (
+            <article key={experiment.id} className="rounded-xl border border-white/10 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold text-slate-100">#{experiment.id} · {experiment.name}</p><p className="mt-1 text-xs text-slate-500">{experiment.run_count} runs · {experiment.algorithm_version} · {experiment.data_provenance} · {new Date(experiment.created_at).toLocaleString()}</p></div></div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                <div><p className="text-xs text-slate-500">Mean peak reduction</p><p className="font-semibold text-cyan-200">{experiment.metrics?.distributions?.peak_reduction_kw?.mean == null ? "—" : Number(experiment.metrics.distributions.peak_reduction_kw.mean).toFixed(2) + " kW"}</p></div>
+                <div><p className="text-xs text-slate-500">Mean EV fulfilment</p><p className="font-semibold text-slate-100">{experiment.metrics?.distributions?.mean_fulfillment_percent?.mean == null ? "—" : Number(experiment.metrics.distributions.mean_fulfillment_percent.mean).toFixed(1) + "%"}</p></div>
+                <div><p className="text-xs text-slate-500">Mean grid peak</p><p className="font-semibold text-slate-100">{experiment.metrics?.distributions?.peak_grid_import_kw?.mean == null ? "—" : Number(experiment.metrics.distributions.peak_grid_import_kw.mean).toFixed(2) + " kW"}</p></div>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">Source run IDs: {(experiment.source_run_ids || []).join(", ")}</p>
+            </article>
+          ))}
+        </div>}
+      </section>
 
       <section className="panel space-y-5 p-5 md:p-6">
         <div>
