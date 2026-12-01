@@ -200,10 +200,12 @@ test("what-if studio varies charger power assumptions and exports scenario resul
   await navigation.getByRole("button", { name: "Compare scenarios" }).click();
   await expect(page.getByRole("heading", { name: "What-if Simulation Studio" })).toBeVisible();
   await page.getByLabel("Assumed charger power").selectOption("0.5");
+  await page.getByLabel("Fleet size assumption").selectOption("2");
   await page.getByRole("button", { name: "Run sensitivity sweep" }).click();
   await expect(page.getByText("Scenario result matrix")).toBeVisible();
   await expect.poll(() => requests.length).toBe(5);
-  expect(requests[0].evs.map((ev) => ev.max_power_kw)).toEqual([3.6, 5.5]);
+  expect(requests[0].evs).toHaveLength(4);
+  expect(requests[0].evs.map((ev) => ev.max_power_kw)).toEqual([3.6, 5.5, 3.6, 5.5]);
   expect(requests.every((body) => body.data_provenance === "synthetic_demo")).toBeTruthy();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export scenario CSV" }).click();
