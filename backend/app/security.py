@@ -34,6 +34,10 @@ def registration_enabled() -> bool:
     )
 
 
+def demo_access_enabled() -> bool:
+    return auth_enabled() and os.getenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def hash_password(password: str) -> str:
     salt = os.urandom(16)
     digest = hashlib.pbkdf2_hmac(

@@ -111,6 +111,26 @@ def test_registration_rejects_weak_passwords(client, monkeypatch):
     })
     assert response.status_code == 422
 
+
+def test_demo_sign_in_issues_viewer_session_without_password(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "true")
+
+    response = client.post("/api/auth/demo", json={})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["user"] == {"username": "demo", "role": "viewer"}
+    assert "password" not in payload
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    assert client.get("/api/auth/me", headers=headers).json()["user"]["role"] == "viewer"
+
+
+def test_demo_sign_in_is_disabled_by_default(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_DEMO_ACCESS_ENABLED", "false")
+    assert client.post("/api/auth/demo", json={}).status_code == 403
+
 def test_health_and_database_readiness(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health/ready").json()["database"] == "connected"

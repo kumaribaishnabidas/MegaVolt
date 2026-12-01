@@ -1573,6 +1573,7 @@ The FastAPI middleware enforces the minimum role for every `/api/` route: GET/HE
 - `GET /api/auth/config` — reports whether authentication is enabled, whether Google sign-in is ready, the public Google client ID, and the token lifetime.
 - `POST /api/auth/login` — accepts `username` and `password`; returns a bearer token and assigned role.
 - `POST /api/auth/register` — when `MEGAVOLT_REGISTRATION_ENABLED=true`, creates a view-only account and signs it in. The sign-in name may be a username or email-style name; no email is sent or verified.
+- `POST /api/auth/demo` — when `MEGAVOLT_DEMO_ACCESS_ENABLED=true`, starts an eight-hour view-only session named `demo`; no reusable password is issued or stored.
 - `POST /api/auth/google` — accepts a Google Identity Services credential; the backend verifies its signature, audience, and approved email before issuing a bearer token.
 - `GET /api/auth/me` — returns the authenticated identity and role.
 - All other `/api/` endpoints are protected when authentication is enabled.
@@ -1585,6 +1586,7 @@ For Docker Compose, copy the root `.env.example` to `.env`, replace the example 
 - `MEGAVOLT_AUTH_ENABLED=true`
 - `MEGAVOLT_AUTH_SECRET` — generate a cryptographically random secret of at least 32 characters.
 - `MEGAVOLT_REGISTRATION_ENABLED=true` — allows new accounts with view-only access when Google sign-in is not configured. Set it to `false` to require project-created accounts.
+- `MEGAVOLT_DEMO_ACCESS_ENABLED=true` — shows the one-click public demo sign-in. Demo sessions have viewer permissions and last up to eight hours.
 - Optional Google sign-in requires `MEGAVOLT_GOOGLE_CLIENT_ID` plus one or more comma-separated account lists: `MEGAVOLT_GOOGLE_ADMIN_EMAILS`, `MEGAVOLT_GOOGLE_OPERATOR_EMAILS`, and `MEGAVOLT_GOOGLE_VIEWER_EMAILS`. Configure the deployed site's exact HTTPS origin as an authorized JavaScript origin in Google Cloud. Keep role lists private and add only approved accounts.
 - `MEGAVOLT_ADMIN_USERNAME` and `MEGAVOLT_ADMIN_PASSWORD`
 - Optional `MEGAVOLT_OPERATOR_USERNAME` / `MEGAVOLT_OPERATOR_PASSWORD`

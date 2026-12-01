@@ -22,7 +22,7 @@ from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
-from app.security import auth_enabled, authenticate, authenticate_google_credential, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, verify_password, verify_token
+from app.security import auth_enabled, authenticate, authenticate_google_credential, demo_access_enabled, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, verify_password, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
@@ -82,7 +82,7 @@ app.include_router(audit_router)
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
-    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/register", "/api/auth/google"}
+    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/register", "/api/auth/demo", "/api/auth/google"}
     if request.method == "OPTIONS" or not path.startswith("/api/"):
         return await call_next(request)
 
@@ -314,6 +314,7 @@ def auth_config():
         "google_enabled": auth_enabled() and google_auth_enabled(),
         "google_client_id": os.getenv("MEGAVOLT_GOOGLE_CLIENT_ID", "").strip() if auth_enabled() and google_auth_enabled() else None,
         "registration_enabled": registration_enabled(),
+        "demo_enabled": demo_access_enabled(),
         "token_ttl_seconds": 8 * 60 * 60,
     }
 
@@ -339,6 +340,18 @@ def auth_login(payload: dict = Body(...), db: Session = Depends(get_db)):
             identity = {"username": account.username, "role": account.role}
     if identity is None:
         raise HTTPException(401, "Invalid username or password.")
+    try:
+        token = issue_token(identity)
+    except RuntimeError as exc:
+        raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
+    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+
+
+@app.post("/api/auth/demo")
+def auth_demo():
+    if not demo_access_enabled():
+        raise HTTPException(403, "Demo sign-in is not available.")
+    identity = {"username": "demo", "role": "viewer"}
     try:
         token = issue_token(identity)
     except RuntimeError as exc:

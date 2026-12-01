@@ -12,7 +12,7 @@ function passwordIssues(password) {
   return issues;
 }
 
-export default function Login({ onLogin, onRegister, registrationEnabled = false, googleAuth, onGoogleLogin, onBack }) {
+export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = false, registrationEnabled = false, googleAuth, onGoogleLogin, onBack }) {
   const [mode, setMode] = useState("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +21,7 @@ export default function Login({ onLogin, onRegister, registrationEnabled = false
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const googleEnabled = Boolean(googleAuth?.enabled && googleAuth?.clientId);
   const canRegister = Boolean(registrationEnabled && !googleEnabled);
@@ -67,6 +68,19 @@ export default function Login({ onLogin, onRegister, registrationEnabled = false
       setError(err.message || "Google sign-in couldn’t finish. Please try again.");
     } finally {
       setGoogleBusy(false);
+    }
+  }
+
+  async function startDemoSession() {
+    if (demoBusy || busy || googleBusy) return;
+    clearMessages();
+    setDemoBusy(true);
+    try {
+      await onDemoLogin();
+    } catch (err) {
+      setError(err.message || "The demo session couldn’t start. Please try again.");
+    } finally {
+      setDemoBusy(false);
     }
   }
 
@@ -133,6 +147,10 @@ export default function Login({ onLogin, onRegister, registrationEnabled = false
             {notice && <p role="status" className="auth-notice">{notice}</p>}
             {!googleEnabled && <button className="landing-button auth-submit" type="submit" disabled={busy}>{isRegistration ? busy ? "Creating account…" : "Create account →" : busy ? "Signing in…" : "Sign in →"}</button>}
           </form>
+          {demoEnabled && !isRegistration && <div className="demo-login-card">
+            <p><strong>Just looking around?</strong><span>Open a read-only demo session. No account details needed.</span></p>
+            <button className="secondary-button auth-demo-submit" type="button" onClick={startDemoSession} disabled={demoBusy || busy || googleBusy}>{demoBusy ? "Opening demo…" : "Explore as a demo viewer →"}</button>
+          </div>}
           {!googleEnabled && canRegister && <p className="auth-switch-copy">{isRegistration ? "Already have an account?" : "New to the project?"} <button type="button" onClick={() => switchMode(isRegistration ? "login" : "register")}>{isRegistration ? "Back to sign in" : "Create an account"}</button></p>}
           <p className="auth-role-note">New accounts start with view-only access. Ask the project team if you need permission to change shared scenarios.</p>
         </section>
