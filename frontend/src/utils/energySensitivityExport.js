@@ -1,7 +1,7 @@
 function csvCell(value) {
   if (value === null || value === undefined) return "";
   let text = String(value);
-  if (/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text)) text = "'" + text;
+  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
@@ -44,7 +44,7 @@ export function energySensitivityCsv(payload, result, exportedAt = new Date().to
   return [
     COLUMNS.join(","),
     ...rows.map((row) => COLUMNS.map((column) => csvCell(row[column])).join(",")),
-  ].join("\\r\\n");
+  ].join("\r\n");
 }
 
 export function energySensitivityJson(payload, result, exportedAt = new Date().toISOString()) {
