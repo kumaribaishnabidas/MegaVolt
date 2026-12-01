@@ -116,6 +116,11 @@ def _secret() -> bytes:
     return secret.encode("utf-8")
 
 
+def derive_rate_limit_client_key(client_ip: str) -> str:
+    """Return a stable, non-reversible database key for a client address."""
+    return hmac.new(_secret(), client_ip.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def authenticate(username: str, password: str):
     accounts = (
         ("MEGAVOLT_ADMIN_USERNAME", "MEGAVOLT_ADMIN_PASSWORD", "admin"),

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, JSON, Index, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, Integer, String, JSON, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -332,3 +332,17 @@ class DemoActivity(Base):
 
     organization_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class DemoLoginRateLimit(Base):
+    """One fixed-window login counter per HMAC-derived client address."""
+
+    __tablename__ = "demo_login_rate_limits"
+    __table_args__ = (Index("ix_demo_login_rate_limits_window", "window_id"),)
+
+    client_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )

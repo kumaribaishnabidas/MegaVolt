@@ -137,7 +137,6 @@ def test_demo_account_workflow_is_isolated_across_http_boundaries(client, monkey
     monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
     monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
     monkeypatch.setenv("DEMO_MODE_ENABLED", "true")
-    monkeypatch.setattr(main_module, "_demo_login_attempts", {})
     with SessionLocal() as db:
         ensure_demo_seeded(db)
 
@@ -212,6 +211,46 @@ def test_demo_account_workflow_is_isolated_across_http_boundaries(client, monkey
     with SessionLocal() as db:
         from app.models import EV
         assert db.query(EV).count() == 0
+
+
+def test_demo_login_rate_limit_is_shared_and_returns_retry_after(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_ENABLED", "true")
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    monkeypatch.setenv("DEMO_MODE_ENABLED", "true")
+    with SessionLocal() as db:
+        ensure_demo_seeded(db)
+
+    responses = [client.post("/api/auth/demo", json={}) for _ in range(10)]
+    assert all(response.status_code == 200 for response in responses)
+    limited = client.post("/api/auth/demo", json={})
+    assert limited.status_code == 429
+    assert 1 <= int(limited.headers["Retry-After"]) <= 300
+
+    from app.models import DemoLoginRateLimit
+    from app.security import derive_rate_limit_client_key
+    with SessionLocal() as db:
+        rows = db.query(DemoLoginRateLimit).all()
+        assert len(rows) == 1
+        assert rows[0].client_key == derive_rate_limit_client_key("testclient")
+        assert rows[0].attempts == 11
+        assert "testclient" not in rows[0].client_key
+
+
+def test_demo_login_rate_limit_is_atomic_across_database_sessions(client, monkeypatch):
+    monkeypatch.setenv("MEGAVOLT_AUTH_SECRET", "test-secret-that-is-at-least-32-characters-long")
+
+    def attempt_login(_):
+        with SessionLocal() as db:
+            return main_module._allow_demo_login(db, "198.51.100.42")[0]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        allowed = list(pool.map(attempt_login, range(20)))
+
+    assert sum(allowed) == 10
+    from app.models import DemoLoginRateLimit
+    with SessionLocal() as db:
+        counter = db.query(DemoLoginRateLimit).one()
+        assert counter.attempts == 11
 
 
 def test_demo_sign_in_is_disabled_by_default(client, monkeypatch):
@@ -501,7 +540,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3, 4, 5, 6, 7, 8}.issubset(versions)
+    assert {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.issubset(versions)
 
 
 def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
@@ -550,12 +589,15 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("telemetry_readings", "boot_id"),
         ("telemetry_readings", "received_at"),
         ("operational_events", "actor"),
+        ("demo_login_rate_limits", "client_key"),
+        ("demo_login_rate_limits", "window_id"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9}
+    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes
     assert "ix_telemetry_readings_received_at" in indexes
+    assert "ix_demo_login_rate_limits_window" in indexes
 
 
 def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):

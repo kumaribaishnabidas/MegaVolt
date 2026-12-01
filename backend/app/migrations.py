@@ -124,6 +124,20 @@ MIGRATIONS = (
             "ON audit_ledger (entity_type, entity_id, occurred_at DESC)",
         ),
     ),
+    (
+        10,
+        "shared_demo_login_rate_limits",
+        (
+            "CREATE TABLE IF NOT EXISTS demo_login_rate_limits ("
+            "client_key VARCHAR(64) PRIMARY KEY, "
+            "window_id BIGINT NOT NULL, "
+            "attempts INTEGER NOT NULL, "
+            "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"
+            ")",
+            "CREATE INDEX IF NOT EXISTS ix_demo_login_rate_limits_window "
+            "ON demo_login_rate_limits (window_id)",
+        ),
+    ),
 )
 
 

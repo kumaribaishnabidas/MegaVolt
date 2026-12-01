@@ -3,7 +3,6 @@ import logging
 import json
 import os
 import time
-import threading
 import sentry_sdk
 import httpx
 from datetime import datetime, timezone
@@ -11,11 +10,12 @@ from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Requ
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import case, func, text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
-from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount,DemoIdentity
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount,DemoIdentity,DemoLoginRateLimit
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
@@ -24,7 +24,7 @@ from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
-from app.security import auth_enabled, authenticate, authenticate_google_credential, demo_access_enabled, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, verify_password, verify_token
+from app.security import auth_enabled, authenticate, authenticate_google_credential, demo_access_enabled, derive_rate_limit_client_key, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, verify_password, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
@@ -84,28 +84,43 @@ app.add_middleware(CORSMiddleware,allow_origins=CORS_ALLOWED_ORIGINS,allow_crede
 app.include_router(audit_router)
 app.include_router(demo_router)
 
-_demo_login_attempts = {}
-_demo_login_lock = threading.Lock()
+DEMO_LOGIN_LIMIT = 10
+DEMO_LOGIN_WINDOW_SECONDS = 300
 
 
-def _allow_demo_login(client_ip: str) -> bool:
-    """Small fixed-window rate limit for public demo session creation."""
-    now = time.monotonic()
-    with _demo_login_lock:
-        recent = [stamp for stamp in _demo_login_attempts.get(client_ip, []) if now - stamp < 300]
-        if len(recent) >= 10:
-            _demo_login_attempts[client_ip] = recent
-            return False
-        recent.append(now)
-        _demo_login_attempts[client_ip] = recent
-        if len(_demo_login_attempts) > 1000:
-            for address, stamps in list(_demo_login_attempts.items()):
-                fresh = [stamp for stamp in stamps if now - stamp < 300]
-                if fresh:
-                    _demo_login_attempts[address] = fresh
-                else:
-                    _demo_login_attempts.pop(address, None)
-        return True
+def _allow_demo_login(db: Session, client_ip: str) -> tuple[bool, int]:
+    """Atomically allow at most ten demo logins per client per shared DB window."""
+    now_epoch = int(time.time())
+    window_id = now_epoch // DEMO_LOGIN_WINDOW_SECONDS
+    retry_after = DEMO_LOGIN_WINDOW_SECONDS - (now_epoch % DEMO_LOGIN_WINDOW_SECONDS)
+    client_key = derive_rate_limit_client_key(client_ip)
+    now = datetime.now(timezone.utc)
+    statement = pg_insert(DemoLoginRateLimit).values(
+        client_key=client_key,
+        window_id=window_id,
+        attempts=1,
+        updated_at=now,
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[DemoLoginRateLimit.client_key],
+        set_={
+            "window_id": window_id,
+            "attempts": case(
+                (DemoLoginRateLimit.window_id == window_id,
+                 func.least(DemoLoginRateLimit.attempts + 1, DEMO_LOGIN_LIMIT + 1)),
+                else_=1,
+            ),
+            "updated_at": now,
+        },
+    ).returning(DemoLoginRateLimit.attempts)
+    attempts = db.execute(statement).scalar_one()
+    # Prune old client keys opportunistically; retain two windows for operational visibility.
+    if window_id % 32 == 0:
+        db.query(DemoLoginRateLimit).filter(
+            DemoLoginRateLimit.window_id < window_id - 2
+        ).delete(synchronize_session=False)
+    db.commit()
+    return attempts <= DEMO_LOGIN_LIMIT, retry_after
 
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
@@ -395,8 +410,20 @@ def auth_demo(request: Request, db: Session = Depends(get_db)):
     if not demo_access_enabled():
         raise HTTPException(403, "Demo sign-in is not available.")
     client_ip = request.client.host if request.client else "unknown"
-    if not _allow_demo_login(client_ip):
-        raise HTTPException(429, "Too many demo sign-in attempts. Please wait a few minutes and try again.")
+    try:
+        allowed, retry_after = _allow_demo_login(db, client_ip)
+    except RuntimeError as exc:
+        raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception("Shared demo sign-in rate-limit storage is unavailable.")
+        raise HTTPException(503, "Demo sign-in is temporarily unavailable. Please try again shortly.") from exc
+    if not allowed:
+        raise HTTPException(
+            429,
+            "Too many demo sign-in attempts. Please wait a few minutes and try again.",
+            headers={"Retry-After": str(retry_after)},
+        )
     seeded = db.query(DemoIdentity).filter(
         DemoIdentity.username == "demo-ev-owner",
         DemoIdentity.organization_id == DEMO_ORGANIZATION_ID,

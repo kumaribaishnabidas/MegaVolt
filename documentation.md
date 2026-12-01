@@ -2333,10 +2333,17 @@ Verification after integration with the upstream judge-demo commit: `frontend/np
 
 ### 64.3 Residual risks and operating guidance
 - Authentication is disabled by default in the Compose and example configurations. Keep that setting restricted to isolated local development; any shared or publicly reachable deployment must enable authentication, configure a strong unique `MEGAVOLT_AUTH_SECRET`, and set explicit production CORS origins. Compose also publishes PostgreSQL and uses a development fallback password unless overridden; do not expose that configuration to an untrusted network.
-- The demo login limiter stores timestamps in process memory, so limits are per worker/replica and reset on restart. A multi-worker public deployment should use a shared rate-limit store and trusted proxy/client-IP configuration before relying on this as an abuse-control boundary.
+- Demo sign-in attempts use an atomic PostgreSQL upsert keyed by an HMAC of the client address, so workers and replicas sharing the application database share the ten-attempt fixed-window quota without storing raw IPs. The schema migration creates the counter table; demo sign-in fails closed with HTTP 503 if that shared store is unavailable, and HTTP 429 responses include `Retry-After`. Old counter rows are pruned periodically.
+- The limiter trusts `request.client.host`; behind a reverse proxy, configure the ASGI server to trust forwarded client addresses only from known proxy IPs. Never trust arbitrary forwarded headers. Fixed windows can permit requests on both sides of a boundary; assess a sliding-window or token-bucket policy if stricter burst control is required. A dedicated Redis/Valkey store may be preferable at higher request volumes to avoid putting rate-limit writes on PostgreSQL.
 - The demo workspace currently performs a six-request parallel refresh and a 60-second context heartbeat. This is reasonable for its small fixed dataset; monitor request rate if the judge workspace is served at larger scale.
 - Split large frontend routes/charts into lazy chunks if future bundle growth or measured load-time data warrants it; the current size warning is a performance follow-up, not a failed build.
 - This was a source/configuration and dependency review, not a penetration test, deployment scan, or production load test. No claim of comprehensive security certification is made.
+
+### 64.4 Shared demo-login rate limiter — implementation update
+- Replaced the process-local timestamp map with PostgreSQL-backed per-client counters, updated atomically using `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` so concurrent API workers cannot independently grant the same quota.
+- Client addresses are HMAC-SHA256 pseudonymized with the configured auth secret before persistence. Counters use 5-minute epoch windows, allow ten requests, return a `Retry-After` value on the eleventh request, and retain only a bounded number of old windows through periodic cleanup.
+- Added schema migration 10 and an HTTP test covering the ten accepted sign-ins, the rejected eleventh request, the response header, and that the stored key is not the raw client address.
+- Verification pending for this update: run PostgreSQL-backed backend CI, frontend tests/build, and Docker integration after commit. The limiter itself requires PostgreSQL; a storage failure returns 503 rather than silently disabling the limit.
 
 
 ## Prototype submission walkthrough (software-only)
