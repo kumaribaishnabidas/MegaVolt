@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getRememberedSession, setAuthToken } from "./services/api";
 import Login from "./components/Login";
 import PublicLanding from "./components/PublicLanding";
@@ -17,6 +17,16 @@ import Forecasting from "./pages/Forecasting";
 import AnomalyCenter from "./pages/AnomalyCenter";
 import DemoWorkspace from "./pages/DemoWorkspace";
 import FeaturePager from "./components/FeaturePager";
+import ThemeToggle from "./components/ThemeToggle";
+import { LogoutPage, ProfilePage } from "./pages/AccountPages";
+
+const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/app", profile: "/profile", logout: "/logout" };
+
+function viewFromLocation() {
+  const rawPath = window.location.pathname;
+  const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/";
+  return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing";
+}
 
 const navigation = [
   { id: "dashboard", label: "Overview", icon: "◫", hint: "How the site is doing" },
@@ -32,7 +42,7 @@ const navigation = [
   { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health" },
 ];
 
-function DashboardApp({ user, onLogout }) {
+function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) {
   const [active, setActive] = useState("dashboard");
   const [latestSimulation, setLatestSimulation] = useState(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -119,7 +129,9 @@ function DashboardApp({ user, onLogout }) {
               <p className="text-sm font-semibold text-slate-200">EV charging, planned around the whole site</p>
               <p className="mt-1 text-xs text-slate-500">TX-ELE-03 · Electrical Engineering project</p>
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <><span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span><button type="button" onClick={onLogout} className="ml-1 text-slate-400 hover:text-white">Sign out</button></>}</div>
+            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300"><span>{user?.username || "Demo access"}</span>{user && <span className="rounded-full bg-cyan-400/10 px-2 py-1 font-bold uppercase tracking-wide text-cyan-200">{user.role}</span>}</div>
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+            {user && <><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onProfile}>My profile</button><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onLogoutRoute}>Sign out</button></>}
             <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" aria-label="Open command palette">⌘K <span className="hidden sm:inline">Quick navigation</span></button>
             <span className="environment-pill"><span className="status-dot" /> Project prototype</span>
           </div>
@@ -144,25 +156,6 @@ function DashboardApp({ user, onLogout }) {
           </section>
         </div>}
         {user?.role === "viewer" && <div className="mb-5 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-100">Read-only access: you can inspect project data, but changes and simulation submissions are restricted.</div>}
-
-        <nav aria-label="Main navigation" className="nav-shell mb-7 hidden lg:grid">
-          {navigation.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-label={item.label}
-              aria-current={active === item.id ? "page" : undefined}
-              onClick={() => selectPage(item.id)}
-              className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}
-            >
-              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
-              <span className="min-w-0 text-left">
-                <span className="block truncate text-sm font-semibold">{item.label}</span>
-                <span className="mt-0.5 hidden truncate text-[11px] font-normal opacity-65 xl:block">{item.hint}</span>
-              </span>
-            </button>
-          ))}
-        </nav>
 
         <div className="mb-7 lg:hidden">
           <button
@@ -200,7 +193,19 @@ function DashboardApp({ user, onLogout }) {
           )}
         </div>
 
-        <div className="page-content">
+        <div className="workspace-layout">
+          <nav aria-label="Main navigation" className="nav-shell hidden lg:grid">
+            {navigation.map((item) => (
+              <button key={item.id} type="button" aria-label={item.label} aria-current={active === item.id ? "page" : undefined} onClick={() => selectPage(item.id)} className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}>
+                <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+                <span className="min-w-0 text-left"><span className="block truncate text-sm font-semibold">{item.label}</span><span className="mt-0.5 hidden truncate text-[11px] font-normal opacity-65 xl:block">{item.hint}</span></span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="workspace-main">
+          <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} label="Quick feature pagination" onNavigate={(id) => selectPage(id)} />
+          <div className="page-content">
           {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
           {active === "evs" && <EVManagement />}
           {active === "load" && <LoadProfile />}
@@ -212,9 +217,9 @@ function DashboardApp({ user, onLogout }) {
           {active === "telemetry" && <Telemetry />}
           {active === "anomalies" && <AnomalyCenter />}
           {active === "operations" && <OperationsCenter />}
-        </div>
+          </div>
 
-        <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={setActive} />
+          <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />
 
         <AIAssistant memoryKey={user?.username || "demo"} />
 
@@ -224,6 +229,8 @@ function DashboardApp({ user, onLogout }) {
             <span>Schedules are for planning; they don’t operate chargers.</span>
           </div>
         </footer>
+          </div>
+        </div>
       </div>
     </main>
   );
@@ -231,6 +238,10 @@ function DashboardApp({ user, onLogout }) {
 
 
 export default function App() {
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem("megavolt-theme") === "light" ? "light" : "dark"; }
+    catch { return "dark"; }
+  });
   const [checking, setChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
   const [googleAuth, setGoogleAuth] = useState({ enabled: false, clientId: null });
@@ -238,8 +249,28 @@ export default function App() {
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [user, setUser] = useState(null);
   const [configError, setConfigError] = useState("");
-  const [entryView, setEntryView] = useState("landing");
+  const [entryView, setEntryView] = useState(viewFromLocation);
   const [connectionAttempt, setConnectionAttempt] = useState(0);
+
+  const navigateView = useCallback((view, replace = false) => {
+    const path = VIEW_PATHS[view] || VIEW_PATHS.landing;
+    if (window.location.pathname !== path) window.history[replace ? "replaceState" : "pushState"]({ view }, "", path);
+    setEntryView(view);
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => setEntryView(viewFromLocation());
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem("megavolt-theme", theme); } catch { /* Theme still works for this page. */ }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => setTheme((current) => current === "dark" ? "light" : "dark"), []);
 
   useEffect(() => {
     let active = true;
@@ -262,7 +293,7 @@ export default function App() {
         if (!active) return;
         if (session.user) {
           setUser(session.user);
-          setEntryView("app");
+          navigateView("app", true);
         } else {
           setAuthToken(null);
         }
@@ -276,7 +307,7 @@ export default function App() {
       if (active) setChecking(false);
     });
     return () => { active = false; };
-  }, [connectionAttempt]);
+  }, [connectionAttempt, navigateView]);
 
   async function signIn(username, password, rememberMe) {
     const result = await api.post("/api/auth/login", { username, password });
@@ -289,6 +320,7 @@ export default function App() {
       expiresIn: result.expires_in,
     });
     setUser(result.user);
+    navigateView("app");
   }
 
   async function signInWithGoogle(credential, rememberMe) {
@@ -302,6 +334,7 @@ export default function App() {
       expiresIn: result.expires_in,
     });
     setUser(result.user);
+    navigateView("app");
   }
 
   async function registerAccount(username, password) {
@@ -315,6 +348,7 @@ export default function App() {
       expiresIn: result.expires_in,
     });
     setUser(result.user);
+    navigateView("app");
   }
 
   async function signInAsDemo() {
@@ -328,13 +362,23 @@ export default function App() {
       expiresIn: result.expires_in,
     });
     setUser(result.user);
+    navigateView("app");
+  }
+
+  function signOut() {
+    setAuthToken(null);
+    setUser(null);
+    navigateView("login");
   }
 
   if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
   if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
-  if (authRequired && !user && ["login", "signup"].includes(entryView)) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
-  if (!authRequired && ["login", "signup"].includes(entryView)) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => setEntryView("landing")} />;
-  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => setEntryView("login")} onSignUp={() => setEntryView("signup")} onExplore={() => setEntryView(authRequired ? "login" : "app")} /><AIAssistant requiresAuth={authRequired} onSignIn={() => setEntryView("login")} /></>;
-  if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
-  return <DashboardApp user={authRequired ? user : null} onLogout={() => { setAuthToken(null); setUser(null); setEntryView("login"); }} />;
+  const showAuth = ["login", "signup"].includes(entryView) || (authRequired && !user && ["app", "profile", "logout"].includes(entryView));
+  if (showAuth) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onModeChange={(mode) => navigateView(mode === "register" ? "signup" : "login")} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
+  if (entryView === "profile" && user) return <ProfilePage user={user} theme={theme} onToggleTheme={toggleTheme} onBack={() => navigateView("app")} onSignOut={() => navigateView("logout")} />;
+  if (entryView === "logout" && user) return <LogoutPage theme={theme} onToggleTheme={toggleTheme} onCancel={() => navigateView("app")} onConfirm={signOut} />;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={() => navigateView(authRequired ? "login" : "app")} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
+  if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onProfile={() => navigateView("profile")} onLogout={() => navigateView("logout")} theme={theme} onToggleTheme={toggleTheme} />;
+  return <DashboardApp user={authRequired ? user : null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => navigateView("profile")} onLogoutRoute={() => navigateView("logout")} />;
 }
+
