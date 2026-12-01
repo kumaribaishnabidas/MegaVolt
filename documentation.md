@@ -2337,3 +2337,26 @@ Verification after integration with the upstream judge-demo commit: `frontend/np
 - The demo workspace currently performs a six-request parallel refresh and a 60-second context heartbeat. This is reasonable for its small fixed dataset; monitor request rate if the judge workspace is served at larger scale.
 - Split large frontend routes/charts into lazy chunks if future bundle growth or measured load-time data warrants it; the current size warning is a performance follow-up, not a failed build.
 - This was a source/configuration and dependency review, not a penetration test, deployment scan, or production load test. No claim of comprehensive security certification is made.
+
+
+## Prototype submission walkthrough (software-only)
+
+Use this reproducible walkthrough for the project demonstration. All values are synthetic and the model is not a physical electrical safety assessment.
+
+1. Open the landing page and explain the problem statement and prototype boundary.
+2. Sign in using the configured demo path or project credentials; do not expose secrets on screen.
+3. Review the overview dashboard and identify the configured site import limit and synthetic building profile.
+4. Open Vehicle requests and explain arrival/departure windows, requested energy, and power limits as scheduling inputs.
+5. Open the charging plan and run a scheduling scenario. Compare the unmanaged baseline and coordinated schedule; explain any unmet energy and overload visibility rather than claiming infeasibility is solved.
+6. Review saved runs, compare scenarios, and benchmark results. Clarify that benchmarks are software experiment results, not field measurements.
+7. Show telemetry and anomaly views only as synthetic or unverified received-data demonstrations. Do not imply hardware control or calibrated measurement.
+8. Show the system status and audit view if enabled. Explain the limits of audit verification and access-control validation honestly.
+9. Close with the optimizer's objective, model assumptions, limitations, and planned validation steps.
+
+### Submission integrity checklist
+- [ ] Use synthetic/sample data labels throughout the presentation.
+- [ ] Avoid claims of real-time charger control, protection coordination, certified simulation, or validated local measurements.
+- [ ] Confirm the prototype starts from the documented Docker Compose command in the target environment.
+- [ ] Confirm sign-in/demo access and the core scheduling flow before presenting.
+- [ ] Do not expose credentials, tokens, or secrets in screenshots or recording.
+- [ ] If a feature or test has not been verified, label it as unverified rather than claiming it is complete.
