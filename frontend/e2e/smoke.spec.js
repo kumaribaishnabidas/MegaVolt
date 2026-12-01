@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 async function openDashboard(page) {
   await page.goto("/");
-  const explore = page.getByRole("button", { name: "Explore the demo" }).first();
+  const explore = page.getByRole("button", { name: /Get started/ });
   await expect(explore).toBeVisible();
   await explore.click();
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
