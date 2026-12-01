@@ -124,3 +124,17 @@ The new pure-function tests cover fairness, cost and carbon arithmetic, battery 
 4. Add a scenario chart for solar, battery, grid import and site ceiling.
 5. Expand benchmark exports with reproducible multi-seed comparison reports and uncertainty summaries across matched configurations.
 6. Extend the site representation with verified asset metadata only when authoritative source data is available.
+
+
+## Phase 1.5 — conservative experiment comparison primitive
+
+The frontend research utilities now include `compareResearchExperiments(left, right)` for comparing two persisted experiment snapshots without overstating what the stored data supports.
+
+- Requires two different experiment IDs and matching algorithm/configuration version and provenance labels.
+- Checks that each experiment contains a single consistent site-limit, slot-duration and fleet-size configuration, and that those configurations match between experiments.
+- Returns per-metric means and right-minus-left deltas for peak reduction, grid peak, EV fulfilment, unmet energy and Jain fairness when those metrics are available.
+- Missing metrics remain unavailable; they are never silently converted to zero.
+- Incompatible experiments return explicit reasons and are marked not comparable. Mixed configurations within one experiment are also flagged.
+- The result is explicitly descriptive. It does not calculate statistical significance, causal effects or confidence intervals.
+
+The comparison helper is intentionally separate from the saved-experiment API and does not mutate or re-save snapshots. Tests cover matched experiments, configuration mismatch, mixed configurations, missing metrics and self-comparison. The next UI step is to expose this result as a comparison view with the incompatibility reasons visible before users interpret deltas.
