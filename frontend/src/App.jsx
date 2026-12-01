@@ -23,7 +23,8 @@ const navigation = [
   { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
   { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
   { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
-  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },\n  { id: "live-demo", label: "Live coordination", icon: "↻", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
+  { id: "live-demo", label: "Live coordination", icon: "↻", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
 ];
 
 function IndiaClock() {
@@ -209,7 +210,8 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
           {active === "scenario-lab" && <ScenarioLab />}
           {active === "benchmark" && <BenchmarkAnalysis />}
           {active === "telemetry" && <Telemetry />}
-                    {active === "operations" && <OperationsCenter />}\n                    {active === "live-demo" && <LiveCoordination />}
+                    {active === "operations" && <OperationsCenter />}
+                    {active === "live-demo" && <LiveCoordination />}
           </div>
 
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />
