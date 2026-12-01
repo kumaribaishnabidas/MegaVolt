@@ -35,7 +35,6 @@ test("CSV cells escape quotes and protect spreadsheet formula prefixes", () => {
   assert.equal(scenarioCsvCell('=1+1'), '"\'=1+1"');
   assert.equal(scenarioCsvCell('site "A"'), '"site ""A"""');
 });
-import { scaleScenarioFleet } from "./whatIfScenarios.js";
 
 test("scales fleet by deterministic request replication without mutating the source", () => {
   const result = scaleScenarioFleet(scenario, 2);
