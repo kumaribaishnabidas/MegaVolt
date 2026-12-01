@@ -134,7 +134,7 @@ test("saved experiment comparison flags incompatible configurations and exports 
 
   await expect(page.getByText(/not directly comparable/i)).toBeVisible();
   await expect(page.getByText(/Site limit, slot duration, or fleet size differs/i)).toBeVisible();
-  await expect(page.getByText("2.000")).toBeVisible();
+  await expect(page.getByText("-2.000")).toBeVisible();
 
   const csvDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export comparison CSV" }).click();
