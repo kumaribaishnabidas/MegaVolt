@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app.energy_router import analyze_saved_history
+from app.energy_router import analyze_saved_history, create_research_experiment, get_research_experiment
 
 
 class FakeSession:
@@ -74,3 +74,69 @@ def test_saved_history_endpoint_rejects_non_object_payload():
     with pytest.raises(HTTPException) as error:
         analyze_saved_history(42, None, FakeSession(saved_run()))
     assert error.value.status_code == 422
+
+
+class ExperimentSession:
+    def __init__(self, runs):
+        self.runs = {run.id: run for run in runs}
+        self.saved = []
+    def get(self, model, run_id):
+        return self.runs.get(run_id)
+    def add(self, item):
+        item.id = 101
+        item.created_at = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        self.saved.append(item)
+    def commit(self):
+        pass
+    def refresh(self, item):
+        pass
+
+
+def test_create_research_experiment_persists_multi_run_statistics():
+    first = saved_run()
+    second = saved_run()
+    second.id = 43
+    second.result_json = {
+        **second.result_json,
+        "uncontrolled_total_load_kw": [18.0, 20.0],
+        "coordinated_total_load_kw": [13.0, 13.0],
+    }
+    db = ExperimentSession([first, second])
+    response = create_research_experiment(
+        {
+            "name": "Coordinated schedule repeatability",
+            "description": "Two saved synthetic trials",
+            "algorithm_version": "phase1-cp-sat-v1",
+            "run_ids": [42, 43],
+        },
+        db,
+    )
+    assert response["id"] == 101
+    assert response["run_count"] == 2
+    assert response["data_provenance"] == "synthetic_demo"
+    distributions = response["metrics"]["distributions"]
+    assert distributions["peak_reduction_kw"]["count"] == 2
+    assert distributions["peak_reduction_kw"]["mean"] == pytest.approx(8.5)
+    assert distributions["mean_fulfillment_percent"]["mean"] == pytest.approx(80.0)
+    assert response["metrics"]["runtime_seconds"] is None
+    assert len(db.saved) == 1
+
+
+def test_create_research_experiment_rejects_duplicate_or_short_run_list():
+    db = ExperimentSession([saved_run()])
+    with pytest.raises(HTTPException) as error:
+        create_research_experiment({"name": "Invalid", "run_ids": [42, 42]}, db)
+    assert error.value.status_code == 422
+
+
+def test_create_research_experiment_rejects_missing_source_run():
+    db = ExperimentSession([saved_run()])
+    with pytest.raises(HTTPException) as error:
+        create_research_experiment({"name": "Missing source", "run_ids": [42, 44]}, db)
+    assert error.value.status_code == 404
+
+
+def test_get_research_experiment_returns_not_found():
+    with pytest.raises(HTTPException) as error:
+        get_research_experiment(999, ExperimentSession([]))
+    assert error.value.status_code == 404
