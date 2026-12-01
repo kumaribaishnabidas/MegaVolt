@@ -12,7 +12,7 @@ This is a repository and deployment-metadata review, not a penetration test or a
 - Both services are configured for automatic deployment from `main` and were reported as not suspended.
 - Comparing the API deployment commit with the latest `main` commit showed 23 later commits and no backend-file changes. The API source therefore matches the current backend source for the compared range.
 - The frontend deployment includes the merged authentication-flow restoration in PR #3.
-- The configured API readiness path is `/health/ready`. Deployment metadata confirms the configured path, not a successful live HTTP response.
+- The configured API readiness path is `/health/ready`. Render application logs contain repeated `GET /health/ready` responses with `200 OK` from the API service on 2026-12-01, confirming successful readiness probes at that time. These are Render-side probe requests; an independent external client check was not completed.
 
 ## Findings
 
@@ -31,7 +31,7 @@ Do not expose or paste secret values into issues, logs, or chat. Do not enable a
 
 ### Medium priority — complete live smoke verification
 
-Render metadata reports both services as live and not suspended. A live response from `/health/ready`, `/api/auth/config`, and the frontend was not independently retrieved during this review. Confirm these endpoints and a real sign-in flow before declaring production readiness.
+Render metadata reports both services as live and not suspended. Render application logs confirm repeated internal `/health/ready` probe responses of `200 OK` on 2026-12-01. An independent external response from `/health/ready`, a response from `/api/auth/config`, and a live frontend browser check were not independently retrieved during this review. No `/api/auth/config` requests appeared in the queried API request logs. Confirm these endpoints and a real sign-in flow before declaring production readiness.
 
 ### Medium priority — browser E2E and accessibility
 
