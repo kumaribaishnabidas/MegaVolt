@@ -102,11 +102,11 @@ def test_digital_twin_flags_scenario_limit_exceedance():
         site_limit_kw=5,
         building_load_kw=[3, 4],
         ev_charge_kw=[1, 2],
-        solar_generation_kw=[0, 2],
+        solar_generation_kw=[0, 0],
     )
     assert result["estimated_over_limit_slots"] == 1
     assert result["slots"][0]["estimated_limit_exceeded"] is False
-    assert result["slots"][1]["net_before_battery_kw"] == pytest.approx(4)
+    assert result["slots"][1]["net_before_battery_kw"] == pytest.approx(6)
 
 
 def test_digital_twin_rejects_misaligned_inputs():
