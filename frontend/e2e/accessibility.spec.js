@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 test("authenticated demo dashboard has no serious WCAG accessibility violations", async ({ page }) => {
   await page.goto("/");
-  const explore = page.getByRole("button", { name: "Explore the demo" }).first();
+  const explore = page.getByRole("button", { name: /Get started/ });
   await expect(explore).toBeVisible();
   await explore.click();
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
