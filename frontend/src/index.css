@@ -302,3 +302,13 @@ html[data-theme="light"] .account-page{background:radial-gradient(ellipse at 80%
 .ev-bg-car-three{top:82%;left:-100px;animation:ev-background-drive 44s linear infinite;animation-delay:-30s;opacity:.55}
 @keyframes ev-background-drive{from{transform:translateX(-10vw)}to{transform:translateX(calc(110vw + 100px))}}
 @media(prefers-reduced-motion:reduce){.ev-background-motion{display:none}.page-content{animation:none}}
+
+/* Shared EV motion layer across public landing and dashboard views */
+.ev-background-motion{z-index:2;opacity:.11;}
+.landing-page{position:relative;isolation:isolate;}
+.landing-page>.ev-background-motion{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+.landing-page>.ev-background-motion .ev-bg-car{filter:grayscale(.25) drop-shadow(0 2px 8px #0002);}
+.landing-page>.ev-background-motion .ev-bg-car-one{top:14%;}
+.landing-page>.ev-background-motion .ev-bg-car-two{top:48%;}
+.landing-page>.ev-background-motion .ev-bg-car-three{top:76%;}
+html[data-theme="dark"] .ev-background-motion{opacity:.2;}
