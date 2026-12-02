@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { compareForecastRuns } from "../utils/forecastComparison";
 import { parseForecastCsv } from "../utils/forecastCsv";
 import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
@@ -26,6 +27,7 @@ export default function Forecasting() {
   const [runs, setRuns] = useState([]);
   const [historyError, setHistoryError] = useState("");
   const [expandedRun, setExpandedRun] = useState(null);
+  const [selectedRunIds, setSelectedRunIds] = useState([]);
 
   async function refresh(nextHorizon = horizon) {
     setBusy(true);
@@ -97,7 +99,8 @@ export default function Forecasting() {
   }
 
   const backtest = data?.backtest;
-  const latestRun = runs[0];
+  const selectedRuns = useMemo(() => selectedRunIds.map((id) => runs.find((run) => run.id === id)).filter(Boolean), [selectedRunIds, runs]);
+  const comparison = useMemo(() => selectedRuns.length >= 2 ? compareForecastRuns(selectedRuns) : null, [selectedRuns]);
   const canSubmit = Boolean(dataset && runName.trim() && provenance.trim() && modelVersion.trim() && Number.isInteger(Number(minTrain)) && Number(minTrain) >= 3 && Number.isInteger(Number(validationHorizon)) && Number(validationHorizon) >= 1 && Number.isInteger(Number(stepSize)) && Number(stepSize) >= 1 && dataset.load_kw.length >= Number(minTrain) + Number(validationHorizon));
 
   return <div className="space-y-6">
@@ -176,9 +179,27 @@ export default function Forecasting() {
       </form>
       <p className="text-xs leading-5 text-slate-500">The backend reruns the validation. It stores the dataset fingerprint, configuration, computed metrics and fold summaries—not the uploaded raw observations. Keep your source CSV locally if you need to reproduce the run later.</p>
     </section>
+    {comparison && <section className="panel space-y-4 p-5 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><p className="eyebrow">EXPERIMENT ANALYSIS</p><h3 className="text-lg font-semibold text-white">Compare selected runs</h3><p className="muted mt-1">Metric differences are measured against the first selected run.</p></div>
+        <button type="button" className="secondary-button" onClick={() => setSelectedRunIds([])}>Clear selection</button>
+      </div>
+      {comparison.comparability === "like-for-like" ? <Notice type="success">Like-for-like comparison: same dataset fingerprint, model version and validation configuration.</Notice> : comparison.sameDataset ? <Notice type="warning">Same dataset, different model version or validation configuration. Differences cannot be attributed to model quality alone.</Notice> : <Notice type="warning">Different dataset fingerprints detected. Treat this as a cross-dataset comparison, not a controlled model comparison.</Notice>}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-xs">
+          <thead><tr className="border-b border-white/10 text-slate-400"><th className="py-2 pr-3">Metric</th>{selectedRuns.map((run) => <th key={run.id} className="py-2 px-3">{run.name}</th>)}</tr></thead>
+          <tbody>{comparison.metrics.map((metric) => <tr key={metric.key} className="border-b border-white/5"><td className="py-3 pr-3 font-medium text-slate-300">{metric.label}</td>{metric.values.map((entry, index) => {
+            const baseline = metric.values[0].value;
+            const delta = index === 0 || entry.value == null || baseline == null ? null : entry.value - baseline;
+            return <td key={entry.runId} className="py-3 px-3 text-slate-200">{formatMetric(entry.value)}{delta != null && <span className={delta < 0 ? "ml-2 text-emerald-300" : delta > 0 ? "ml-2 text-amber-300" : "ml-2 text-slate-500"}>{delta > 0 ? "+" : ""}{formatMetric(delta)}</span>}</td>;
+          })}</tr>)}</tbody>
+        </table>
+      </div>
+      <p className="text-xs leading-5 text-slate-500">For MAE, RMSE and sMAPE, lower is better. Use like-for-like runs to assess a model/configuration change. The first selected run is the reference.</p>
+    </section>}
     <section className="panel space-y-4 p-5 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="text-lg font-semibold text-white">Saved validation history</h3><p className="muted mt-1">Recent rolling-origin experiments recorded in the project database.</p></div>
+        <div><h3 className="text-lg font-semibold text-white">Saved validation history</h3><p className="muted mt-1">Select two to four runs to compare forecast accuracy and validation settings.</p></div>
         <button type="button" className="secondary-button" onClick={refreshRuns}>Refresh history</button>
       </div>
       {historyError && <Notice type="error">{historyError}</Notice>}
@@ -188,6 +209,10 @@ export default function Forecasting() {
             <span className="min-w-0"><span className="block font-semibold text-white">{run.name}</span><span className="mt-1 block text-xs text-slate-500">{new Date(run.created_at).toLocaleString()} · {run.observation_count} observations · {run.model_version}</span></span>
             <span className="text-sm text-cyan-200">{expandedRun === run.id ? "Hide details" : "View results"}</span>
           </button>
+          <label className="mb-3 flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" checked={selectedRunIds.includes(run.id)} disabled={!selectedRunIds.includes(run.id) && selectedRunIds.length >= 4} onChange={(event) => setSelectedRunIds((current) => event.target.checked ? [...current, run.id] : current.filter((id) => id !== run.id))} />
+            Include in comparison
+          </label>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MetricCard label="Folds" value={run.metrics.fold_count} />
             <MetricCard label="Trend MAE" value={formatMetric(run.metrics.linear_trend.mae_kw)} unit="kW" />
