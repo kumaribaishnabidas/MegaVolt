@@ -423,3 +423,16 @@ def get_forecast_validation_run(run_id: int, db: Session = Depends(get_db)):
     if item is None:
         raise HTTPException(404, "Forecast validation run not found.")
     return _forecast_validation_summary(item)
+
+
+@router.post("/electrical-assessment")
+def electrical_scenario_assessment(payload: dict = Body(...)):
+    """Screen per-phase loads and simplified feeder/transformer assumptions."""
+    from app.electrical_model import assess_electrical_scenario
+
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Electrical assessment payload must be a JSON object.")
+    try:
+        return assess_electrical_scenario(**payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
