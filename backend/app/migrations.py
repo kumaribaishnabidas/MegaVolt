@@ -171,6 +171,15 @@ MIGRATIONS = (
             "CREATE INDEX IF NOT EXISTS ix_forecast_validation_runs_created_at ON forecast_validation_runs (created_at DESC, id DESC)",
             "CREATE INDEX IF NOT EXISTS ix_forecast_validation_runs_dataset_sha256 ON forecast_validation_runs (dataset_sha256)",
         ),
+    ),,
+    (
+        14,
+        "persistent_evening_peak_benchmark_runs",
+        (
+            "CREATE TABLE IF NOT EXISTS evening_peak_benchmark_runs (id SERIAL PRIMARY KEY, name VARCHAR(160) NOT NULL, scenario VARCHAR(24) NOT NULL, schema_version VARCHAR(80) NOT NULL DEFAULT 'megavolt.evening-peak-benchmark.v1', configuration_json JSON NOT NULL, metrics_json JSON NOT NULL, solver_status VARCHAR(24) NOT NULL, solver_seed INTEGER NOT NULL, commit_sha VARCHAR(64) NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_evening_peak_benchmark_runs_scenario ON evening_peak_benchmark_runs (scenario)",
+            "CREATE INDEX IF NOT EXISTS ix_evening_peak_benchmark_runs_created_at ON evening_peak_benchmark_runs (created_at DESC, id DESC)",
+        ),
     ),
 )
 
