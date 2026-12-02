@@ -252,6 +252,7 @@ function AuthenticatedApp() {
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [user, setUser] = useState(null);
   const [configError, setConfigError] = useState("");
+  const [demoError, setDemoError] = useState("");
   const [entryView, setEntryView] = useState(viewFromLocation);
   const [connectionAttempt, setConnectionAttempt] = useState(0);
 
@@ -355,20 +356,25 @@ function AuthenticatedApp() {
   }
 
   async function signInAsDemo() {
-    const result = await api.post("/api/auth/demo", {});
-    if (!result?.access_token || !result.user) {
-      throw new Error("The demo session couldn’t start. Please try again.");
+    setDemoError("");
+    try {
+      const result = await api.post("/api/auth/demo", {});
+      if (!result?.access_token || !result.user) {
+        throw new Error("The demo session could not start. Please try again.");
+      }
+      setAuthToken(result.access_token, {
+        remember: false,
+        user: result.user,
+        expiresIn: result.expires_in,
+      });
+      setUser(result.user);
+      navigateView("app");
+    } catch (error) {
+      setDemoError(error.message || "The demo session could not start. Please try again.");
     }
-    setAuthToken(result.access_token, {
-      remember: false,
-      user: result.user,
-      expiresIn: result.expires_in,
-    });
-    setUser(result.user);
-    navigateView("app");
   }
 
-  function signOut() {
+    function signOut() {
     setAuthToken(null);
     setUser(null);
     navigateView("login");
@@ -380,7 +386,7 @@ function AuthenticatedApp() {
   if (showAuth) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onModeChange={(mode) => navigateView(mode === "register" ? "signup" : "login")} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
   if (entryView === "profile" && user) return <ProfilePage user={user} theme={theme} onToggleTheme={toggleTheme} onBack={() => navigateView("app")} onSignOut={() => navigateView("logout")} />;
   if (entryView === "logout" && user) return <LogoutPage theme={theme} onToggleTheme={toggleTheme} onCancel={() => navigateView("app")} onConfirm={signOut} />;
-  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} demoError={demoError} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
   if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onProfile={() => navigateView("profile")} onLogout={() => navigateView("logout")} theme={theme} onToggleTheme={toggleTheme} />;
   return <DashboardApp user={authRequired ? user : null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => navigateView("profile")} onLogoutRoute={() => navigateView("logout")} />;
 }
