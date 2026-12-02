@@ -318,3 +318,39 @@ def test_tariff_cost_uses_solar_surplus_before_grid_energy():
 
     assert result["ev_charge_kw"]["EV-SOLAR-COST"] == pytest.approx([2, 0])
     assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(0)
+
+
+
+def test_optimizer_improves_fulfilment_fairness_after_preserving_priority_weighted_energy():
+    first = ev(identifier="EV-FAIR-A", arrival=0, departure=1, energy=2, power=2)
+    second = ev(identifier="EV-FAIR-B", arrival=0, departure=1, energy=2, power=2)
+
+    result = optimize_schedule(2, 60, [0], [first, second])
+
+    assert result["ev_energy_delivered_kwh"]["EV-FAIR-A"] == pytest.approx(1)
+    assert result["ev_energy_delivered_kwh"]["EV-FAIR-B"] == pytest.approx(1)
+    assert result["fairness"]["fulfillment_gap"] == pytest.approx(0)
+    assert result["fairness"]["jain_fairness_index"] == pytest.approx(1)
+    assert result["fairness"]["mean_fulfillment_percent"] == pytest.approx(50)
+
+
+def test_optimizer_keeps_priority_objective_ahead_of_fairness():
+    high_priority = ev(identifier="EV-PRIORITY-HIGH", arrival=0, departure=1, energy=1, power=1, priority=2)
+    low_priority = ev(identifier="EV-PRIORITY-LOW", arrival=0, departure=1, energy=1, power=1, priority=1)
+
+    result = optimize_schedule(1, 60, [0], [low_priority, high_priority])
+
+    assert result["ev_energy_delivered_kwh"]["EV-PRIORITY-HIGH"] == pytest.approx(1)
+    assert result["ev_energy_delivered_kwh"]["EV-PRIORITY-LOW"] == pytest.approx(0)
+    assert result["fairness"]["fulfillment_gap"] == pytest.approx(1)
+    assert result["fairness"]["jain_fairness_index"] == pytest.approx(0.5)
+
+
+def test_optimizer_excludes_zero_energy_requests_from_fairness():
+    positive = ev(identifier="EV-POSITIVE", arrival=0, departure=1, energy=1, power=1)
+    zero = ev(identifier="EV-ZERO", arrival=0, departure=1, energy=0, power=1)
+
+    result = optimize_schedule(2, 60, [0], [positive, zero])
+
+    assert result["fairness"]["eligible_ev_count"] == 1
+    assert result["fairness"]["fulfillment_by_ev"] == {"EV-POSITIVE": pytest.approx(1)}
