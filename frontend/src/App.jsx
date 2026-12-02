@@ -111,7 +111,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 
   return (
     <main className="app-shell min-h-screen">
-      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one">🚙</span><span className="ev-bg-car ev-bg-car-two">🚗</span><span className="ev-bg-car ev-bg-car-three">🚘</span><span className="ev-bg-road" /></div>
+      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one"><svg className="ev-bg-car-illustration" viewBox="0 0 360 150" role="presentation" focusable="false"><path d="M44 91 62 58c5-10 14-16 26-18l42-7 34-27c8-6 18-9 29-9h47c15 0 28 7 37 19l27 36 20 8c12 4 20 15 20 28v18H34V99c0-4 4-8 10-8Z" fill="currentColor" opacity=".92"/><path d="m139 43 29-23c7-5 15-8 24-8h45c11 0 20 5 27 14l23 31H127Z" fill="#0f172a" opacity=".76"/><path d="M35 93h288v24H35z" fill="currentColor"/><circle cx="99" cy="119" r="22" fill="#0f172a"/><circle cx="99" cy="119" r="10" fill="#67e8f9"/><circle cx="276" cy="119" r="22" fill="#0f172a"/><circle cx="276" cy="119" r="10" fill="#67e8f9"/><path d="M48 91h25m245 0h14" stroke="#67e8f9" strokeWidth="7" strokeLinecap="round"/></svg></span><span className="ev-bg-road" /></div>
       <header className="app-header">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
@@ -380,7 +380,7 @@ function AuthenticatedApp() {
   if (showAuth) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onModeChange={(mode) => navigateView(mode === "register" ? "signup" : "login")} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
   if (entryView === "profile" && user) return <ProfilePage user={user} theme={theme} onToggleTheme={toggleTheme} onBack={() => navigateView("app")} onSignOut={() => navigateView("logout")} />;
   if (entryView === "logout" && user) return <LogoutPage theme={theme} onToggleTheme={toggleTheme} onCancel={() => navigateView("app")} onConfirm={signOut} />;
-  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={() => navigateView(authRequired ? "login" : "app")} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
   if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onProfile={() => navigateView("profile")} onLogout={() => navigateView("logout")} theme={theme} onToggleTheme={toggleTheme} />;
   return <DashboardApp user={authRequired ? user : null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => navigateView("profile")} onLogoutRoute={() => navigateView("logout")} />;
 }
