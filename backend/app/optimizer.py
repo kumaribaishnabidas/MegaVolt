@@ -147,10 +147,13 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         ),
     )
     grid_import_peak_w = model.new_int_var(0, peak_upper_w, "grid_import_peak_w")
+    grid_import_w = {}
     for slot in range(horizon):
         net_import_w = round(grid_base_load_kw[slot] * 1000) + sum(
             power_w[ev.id, slot] for ev in evs
         )
+        grid_import_w[slot] = model.new_int_var(0, peak_upper_w, f"grid_import_{slot}")
+        model.add_max_equality(grid_import_w[slot], [net_import_w, 0])
         model.add(net_import_w <= grid_import_peak_w)
     model.minimize(grid_import_peak_w)
     status = solver.solve(model)
@@ -165,8 +168,8 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     tariff_status = cp_model.OPTIMAL
     if tariffs is not None:
         tariff_cost = sum(
-            power_w[ev.id, slot] * round(tariffs[slot] * 1000)
-            for ev in evs for slot in range(horizon)
+            grid_import_w[slot] * round(tariffs[slot] * 1000)
+            for slot in range(horizon)
         )
         model.minimize(tariff_cost)
         status = solver.solve(model)
@@ -312,7 +315,8 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     coordinated_overloads = sum(v > site_limit_kw + 1e-6 for v in coordinated_grid_import_kw)
     estimated_ev_charging_cost = (
         sum(
-            coordinated_ev_kw[slot] * slot_minutes / 60 * tariffs[slot]
+            max(0.0, coordinated_grid_import_kw[slot] - max(0.0, grid_base_load_kw[slot]))
+            * slot_minutes / 60 * tariffs[slot]
             for slot in range(horizon)
         ) if tariffs is not None else None
     )
