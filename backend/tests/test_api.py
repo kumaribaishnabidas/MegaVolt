@@ -830,7 +830,8 @@ def test_simulation_api_rejects_misaligned_energy_assumption_profiles(client):
     assert response.status_code == 422
 
 
-def test_simulation_persists_reproducibility_manifest_and_exposes_it(client):
+def test_simulation_persists_reproducibility_manifest_and_exposes_it(client, monkeypatch):
+    monkeypatch.setenv("GIT_COMMIT_SHA", "a" * 40)
     response = client.post("/api/simulation/run", json={
         "site_limit_kw": 8,
         "slot_minutes": 60,
@@ -853,6 +854,7 @@ def test_simulation_persists_reproducibility_manifest_and_exposes_it(client):
     assert len(manifest["input_snapshot_sha256"]) == 64
     assert manifest["solver_configuration"]["random_seed"] == 0
     assert manifest["runtime"]["python_version"]
+    assert manifest["runtime"]["source_commit_sha"] == "a" * 40
     assert len(manifest["runtime"]["dependency_spec_sha256"]) == 64
     assert manifest["runtime"]["resolved_packages"]["ortools"]
     assert "container_image_digest" in manifest["runtime"]
