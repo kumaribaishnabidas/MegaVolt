@@ -203,9 +203,9 @@ export default function Simulation({ onResult }) {
 
     {metrics && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Unmanaged peak" value={metrics.uncontrolled_peak_kw.toFixed(1)} unit="kW" tone="rose" />
-        <MetricCard label="Coordinated peak" value={metrics.coordinated_peak_kw.toFixed(1)} unit="kW" tone="green" />
-        <MetricCard label="Peak reduction" value={metrics.peak_reduction_percent.toFixed(2)} unit="%" tone="cyan" />
+        <MetricCard label="Unmanaged gross peak" value={metrics.uncontrolled_peak_kw.toFixed(1)} unit="kW" tone="rose" />
+        <MetricCard label="Coordinated gross peak" value={metrics.coordinated_peak_kw.toFixed(1)} unit="kW" tone="green" />
+        <MetricCard label="Gross peak reduction" value={metrics.peak_reduction_percent.toFixed(2)} unit="%" tone="cyan" />
         <MetricCard label="Energy completion" value={metrics.completion_rate_percent.toFixed(1)} unit="%" tone="green" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
