@@ -272,3 +272,8 @@ Records use schema `megavolt.rolling-origin-forecast.v1`. The API computes SHA-2
 ### Forecasting page workflow
 
 The dashboard navigation exposes a Load forecasting workspace. Users can upload a CSV with `timestamp` and `load_kw` headers, label the dataset provenance and model version, configure the expanding-window training size, forecast horizon and origin step, and run validation. The backend recomputes the trend and persistence metrics and saves the validation record. The page lists the latest 30 records and expands each record to show its dataset fingerprint, configuration and fold-level results. The CSV is processed in the browser and sent for fingerprinting/evaluation; raw observations are not persisted in the research record. Users should retain their source CSV to reproduce a run.
+
+
+### Comparing saved forecast validation runs
+
+The Forecasting page allows selection of two to four saved validation runs. The comparison table shows trend and persistence MAE, RMSE and sMAPE, with metric deltas relative to the first selected run. It explicitly distinguishes (1) like-for-like runs with matching dataset SHA-256, model version and validation configuration, (2) same-dataset runs with different model/configuration settings, and (3) runs with different dataset fingerprints. Lower error metrics are better; cross-dataset comparisons are descriptive and should not be used to attribute performance changes to a model alone.
