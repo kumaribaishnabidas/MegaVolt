@@ -235,6 +235,15 @@ export default function Simulation({ onResult }) {
         <MetricCard label="Energy unmet" value={metrics.total_energy_unmet_kwh.toFixed(2)} unit="kWh" tone="amber" />
         <MetricCard label="Coordinated overload" value={metrics.coordinated_overload_duration_hours.toFixed(1)} unit="hours" tone={metrics.coordinated_overload_slots ? "rose" : "green"} />
       </div>
+      {result.fairness && <section className="panel space-y-3 p-5 md:p-6">
+        <div><h3 className="font-semibold">EV fulfilment fairness</h3><p className="muted mt-1">The scheduler improves fulfilment equality only after preserving the priority-weighted energy outcome.</p></div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Jain fairness index</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{Number(result.fairness.jain_fairness_index ?? 1).toFixed(3)}</p></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Fulfilment gap</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{(Number(result.fairness.fulfillment_gap ?? 0) * 100).toFixed(1)} pp</p></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Mean fulfilment</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{Number(result.fairness.mean_fulfillment_percent ?? 100).toFixed(1)}%</p></div>
+        </div>
+        <p className="text-xs text-slate-500">{result.fairness.interpretation}</p>
+      </section>}
       <section className="panel space-y-4 p-5 md:p-6">
         <div><h3 className="font-semibold">Coordination decision analysis</h3><p className="muted mt-1">Potential contention and per-EV unmet-energy explanations from this schedule.</p></div>
         <div className="grid gap-3 sm:grid-cols-3">
