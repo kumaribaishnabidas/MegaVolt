@@ -100,6 +100,9 @@ export default function EnergyIntelligence() {
   const [electricalBusy, setElectricalBusy] = useState(false);
   const [electricalError, setElectricalError] = useState("");
   const [benchmarkType, setBenchmarkType] = useState("apartment");
+  const [benchmarkEvCount, setBenchmarkEvCount] = useState("12");
+  const [benchmarkTransformer, setBenchmarkTransformer] = useState("160");
+  const [benchmarkSiteLimit, setBenchmarkSiteLimit] = useState("118");
   const [benchmarkResult, setBenchmarkResult] = useState(null);
   const [benchmarkBusy, setBenchmarkBusy] = useState(false);
   const [benchmarkError, setBenchmarkError] = useState("");
@@ -157,7 +160,14 @@ export default function EnergyIntelligence() {
     setBenchmarkError("");
     setBenchmarkResult(null);
     try {
-      const response = await api.get("/api/energy/benchmarks/evening-peak?scenario=" + benchmarkType);
+      const evCount = Number(benchmarkEvCount);
+      const transformer = Number(benchmarkTransformer);
+      const siteLimit = Number(benchmarkSiteLimit);
+      if (!Number.isInteger(evCount) || evCount < 3 || evCount > 60) throw new Error("EV fleet size must be a whole number from 3 to 60.");
+      if (!Number.isFinite(transformer) || transformer < 25 || transformer > 2000) throw new Error("Transformer rating must be between 25 and 2000 kVA.");
+      if (!Number.isFinite(siteLimit) || siteLimit < 20 || siteLimit > 1000) throw new Error("Site import ceiling must be between 20 and 1000 kW.");
+      const params = new URLSearchParams({ scenario: benchmarkType, ev_count: String(evCount), transformer_rating_kva: String(transformer), site_limit_kw: String(siteLimit) });
+      const response = await api.get("/api/energy/benchmarks/evening-peak?" + params.toString());
       setBenchmarkResult(response);
     } catch (err) {
       setBenchmarkError(err.message || "Evening peak benchmark could not be completed.");
@@ -288,15 +298,31 @@ export default function EnergyIntelligence() {
       <div>
         <p className="eyebrow">TX-ELE-03 · BHUBANESWAR DEMONSTRATION</p>
         <h3 className="font-semibold text-white">18:00–22:00 evening peak stress test</h3>
-        <p className="muted mt-1">Run a reproducible synthetic residential or IT park fleet through unmanaged ASAP charging and the CP-SAT coordinator. Each scenario uses sixteen 15-minute slots.</p>
+        <p className="muted mt-1">Run a reproducible synthetic residential or IT park fleet through unmanaged ASAP charging and the CP-SAT coordinator. Adjust fleet size, transformer rating and site import ceiling within bounded demo ranges; each run uses sixteen 15-minute slots.</p>
       </div>
       {benchmarkError && <Notice type="error">{benchmarkError}</Notice>}
       <div className="flex flex-wrap items-end gap-3">
         <label className="field-label min-w-52">Site scenario
-          <select className="field-input mt-2 w-full" value={benchmarkType} onChange={(event) => { setBenchmarkType(event.target.value); setBenchmarkResult(null); }}>
-            <option value="apartment">Residential apartment · 12 EVs</option>
-            <option value="it_park">IT park campus · 30 EVs</option>
+          <select className="field-input mt-2 w-full" value={benchmarkType} onChange={(event) => {
+            const next = event.target.value;
+            setBenchmarkType(next);
+            setBenchmarkEvCount(next === "apartment" ? "12" : "30");
+            setBenchmarkTransformer(next === "apartment" ? "160" : "315");
+            setBenchmarkSiteLimit(next === "apartment" ? "118" : "235");
+            setBenchmarkResult(null);
+          }}>
+            <option value="apartment">Residential apartment preset</option>
+            <option value="it_park">IT park campus preset</option>
           </select>
+        </label>
+        <label className="field-label min-w-32">EV fleet size
+          <input className="field-input mt-2 w-full" type="number" min="3" max="60" step="1" value={benchmarkEvCount} onChange={(event) => { setBenchmarkEvCount(event.target.value); setBenchmarkResult(null); }} />
+        </label>
+        <label className="field-label min-w-36">Transformer (kVA)
+          <input className="field-input mt-2 w-full" type="number" min="25" max="2000" step="5" value={benchmarkTransformer} onChange={(event) => { setBenchmarkTransformer(event.target.value); setBenchmarkResult(null); }} />
+        </label>
+        <label className="field-label min-w-36">Site ceiling (kW)
+          <input className="field-input mt-2 w-full" type="number" min="20" max="1000" step="1" value={benchmarkSiteLimit} onChange={(event) => { setBenchmarkSiteLimit(event.target.value); setBenchmarkResult(null); }} />
         </label>
         <button type="button" className="primary-button" disabled={benchmarkBusy} onClick={runEveningBenchmark}>{benchmarkBusy ? "Running benchmark…" : "Run evening peak stress test"}</button>
       </div>
