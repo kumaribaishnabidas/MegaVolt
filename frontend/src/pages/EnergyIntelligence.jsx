@@ -4,6 +4,7 @@ import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
 import EnergySensitivity from "../components/EnergySensitivity";
 import LoadChart from "../components/LoadChart";
+import { compareEveningPeakRuns } from "../utils/eveningPeakComparison";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -110,6 +111,9 @@ export default function EnergyIntelligence() {
   const [benchmarkHistoryError, setBenchmarkHistoryError] = useState("");
   const [benchmarkSaveBusy, setBenchmarkSaveBusy] = useState(false);
   const [benchmarkRunName, setBenchmarkRunName] = useState("Evening peak benchmark");
+  const [benchmarkCompareLeft, setBenchmarkCompareLeft] = useState("");
+  const [benchmarkCompareRight, setBenchmarkCompareRight] = useState("");
+  const [benchmarkComparison, setBenchmarkComparison] = useState(null);
 
   useEffect(() => {
     api.get("/api/energy/benchmarks/evening-peak/runs?limit=10")
@@ -372,6 +376,54 @@ export default function EnergyIntelligence() {
               <td className="py-2 pr-3">{run.configuration.ev_count}</td><td className="py-2 pr-3">{Number(run.metrics.peak_reduction_kw).toFixed(1)} kW</td><td className="py-2">{run.solver_status}</td>
             </tr>)}</tbody>
           </table></div> : <p className="muted text-sm">No saved benchmark runs yet. Save a run to build a reproducible history.</p>}
+        </div>
+        <div className="panel p-4 space-y-3">
+          <h4 className="font-semibold text-white">Compare saved benchmark runs</h4>
+          <p className="muted text-sm">Choose two saved records. Configuration differences are highlighted; metric deltas remain descriptive even when assumptions differ.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="field-label">First run
+              <select className="field-input mt-2 w-full" value={benchmarkCompareLeft} onChange={(event) => { setBenchmarkCompareLeft(event.target.value); setBenchmarkComparison(null); }}>
+                <option value="">Select a run</option>
+                {benchmarkHistory.map((run) => <option key={run.id} value={String(run.id)}>{run.name} · #{run.id}</option>)}
+              </select>
+            </label>
+            <label className="field-label">Second run
+              <select className="field-input mt-2 w-full" value={benchmarkCompareRight} onChange={(event) => { setBenchmarkCompareRight(event.target.value); setBenchmarkComparison(null); }}>
+                <option value="">Select a different run</option>
+                {benchmarkHistory.map((run) => <option key={run.id} value={String(run.id)} disabled={String(run.id) === benchmarkCompareLeft}>{run.name} · #{run.id}</option>)}
+              </select>
+            </label>
+          </div>
+          <button type="button" className="secondary-button" disabled={!benchmarkCompareLeft || !benchmarkCompareRight || benchmarkCompareLeft === benchmarkCompareRight} onClick={() => {
+            const left = benchmarkHistory.find((run) => String(run.id) === benchmarkCompareLeft);
+            const right = benchmarkHistory.find((run) => String(run.id) === benchmarkCompareRight);
+            setBenchmarkComparison(compareEveningPeakRuns(left, right));
+          }}>Compare selected runs</button>
+          {benchmarkComparison && <>
+            <div className="rounded-lg border border-slate-700/60 p-3">
+              <p className="font-medium">{benchmarkComparison.comparable ? "Matching benchmark configuration" : "Configuration differences detected"}</p>
+              <p className="muted mt-1 text-xs">{benchmarkComparison.interpretation}</p>
+              {benchmarkComparison.reasons.length > 0 && <ul className="mt-2 list-disc pl-5 text-sm text-amber-300">{benchmarkComparison.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
+            </div>
+            <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+              <thead><tr className="text-slate-400"><th className="py-2 pr-3">Metric</th><th className="py-2 pr-3">First</th><th className="py-2 pr-3">Second</th><th className="py-2">Second − first</th></tr></thead>
+              <tbody>{benchmarkComparison.metrics.map((metric) => <tr key={metric.key} className="border-t border-slate-700/50">
+                <td className="py-2 pr-3">{metric.label}</td>
+                <td className="py-2 pr-3">{metric.left === null ? "—" : metric.left.toFixed(2) + " " + metric.unit}</td>
+                <td className="py-2 pr-3">{metric.right === null ? "—" : metric.right.toFixed(2) + " " + metric.unit}</td>
+                <td className="py-2">{metric.difference === null ? "—" : (metric.difference > 0 ? "+" : "") + metric.difference.toFixed(2) + " " + metric.unit}</td>
+              </tr>)}</tbody>
+            </table></div>
+            <details className="text-sm">
+              <summary className="cursor-pointer text-slate-300">Review configuration match details</summary>
+              <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-xs">
+                <thead><tr className="text-slate-500"><th className="py-1">Assumption</th><th>First</th><th>Second</th><th>Match</th></tr></thead>
+                <tbody>{benchmarkComparison.configuration.map((item) => <tr key={item.label} className="border-t border-slate-700/40">
+                  <td className="py-1">{item.label}</td><td>{String(item.left ?? "Missing")}</td><td>{String(item.right ?? "Missing")}</td><td>{item.matches ? "Yes" : "No"}</td>
+                </tr>)}</tbody>
+              </table></div>
+            </details>
+          </>}
         </div>
           <p className="text-xs text-slate-500">Slot-by-slot curves use the same synthetic benchmark output as the summary above.</p>
           <button type="button" className="secondary-button" onClick={() => downloadEveningBenchmarkCsv(benchmarkResult)}>Export benchmark CSV</button>
