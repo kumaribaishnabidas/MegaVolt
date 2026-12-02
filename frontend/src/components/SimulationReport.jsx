@@ -49,7 +49,7 @@ export default function SimulationReport({ result, scenarioLabel }) {
             <tbody>{metricDefinitions.map(([label, key, unit]) => (
               <tr key={key}>
                 <td className="border border-slate-300 p-2">{label}</td>
-                <td className="border border-slate-300 p-2 text-right tabular-nums">{Number(metrics[key] ?? 0).toFixed(2)} {unit}</td>
+                <td className="border border-slate-300 p-2 text-right tabular-nums">{metrics[key] == null ? "Not supplied" : `${Number(metrics[key]).toFixed(2)} ${unit}`}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -83,14 +83,15 @@ export default function SimulationReport({ result, scenarioLabel }) {
         <section className="mb-6">
           <h2 className="mb-2 text-lg font-bold text-slate-950">Slot-level site demand</h2>
           <table className="w-full border-collapse text-xs">
-            <thead><tr><th className="border border-slate-400 p-2">Slot</th><th className="border border-slate-400 p-2">Time</th><th className="border border-slate-400 p-2">Building (kW)</th><th className="border border-slate-400 p-2">Unmanaged (kW)</th><th className="border border-slate-400 p-2">Coordinated (kW)</th><th className="border border-slate-400 p-2">Site ceiling (kW)</th></tr></thead>
+            <thead><tr><th className="border border-slate-400 p-2">Slot</th><th className="border border-slate-400 p-2">Time</th><th className="border border-slate-400 p-2">Building (kW)</th><th className="border border-slate-400 p-2">Solar (kW)</th><th className="border border-slate-400 p-2">Unmanaged grid import (kW)</th><th className="border border-slate-400 p-2">Coordinated grid import (kW)</th><th className="border border-slate-400 p-2">Grid ceiling (kW)</th></tr></thead>
             <tbody>{(result.building_load_kw || []).map((building, slot) => (
               <tr key={slot}>
                 <td className="border border-slate-300 p-1.5 text-center">{slot}</td>
                 <td className="border border-slate-300 p-1.5 text-center">{formatSlotTime(slot, slotMinutes)}–{formatSlotTime(slot + 1, slotMinutes)}</td>
                 <td className="border border-slate-300 p-1.5 text-right">{Number(building).toFixed(2)}</td>
-                <td className="border border-slate-300 p-1.5 text-right">{Number(result.uncontrolled_total_load_kw?.[slot] ?? 0).toFixed(2)}</td>
-                <td className="border border-slate-300 p-1.5 text-right">{Number(result.coordinated_total_load_kw?.[slot] ?? 0).toFixed(2)}</td>
+                <td className="border border-slate-300 p-1.5 text-right">{Number(result.solar_generation_kw?.[slot] ?? 0).toFixed(2)}</td>
+                <td className="border border-slate-300 p-1.5 text-right">{Number(result.uncontrolled_grid_import_kw?.[slot] ?? result.uncontrolled_total_load_kw?.[slot] ?? 0).toFixed(2)}</td>
+                <td className="border border-slate-300 p-1.5 text-right">{Number(result.coordinated_grid_import_kw?.[slot] ?? result.coordinated_total_load_kw?.[slot] ?? 0).toFixed(2)}</td>
                 <td className="border border-slate-300 p-1.5 text-right">{Number(result.site_limit_kw).toFixed(2)}</td>
               </tr>
             ))}</tbody>
