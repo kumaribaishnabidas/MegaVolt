@@ -174,3 +174,28 @@ The What-if Simulation Studio supports both its original single-variable site-ce
 This produces at most 27 independent optimizer calls and 27 saved simulation-history records per matrix. The site-ceiling, charger-power and fleet-size combinations are recorded in the result matrix and CSV export. The run budget is enforced in the pure matrix builder before any API call. Each run is still a separate persisted simulation; partial results remain available if a later run fails.
 
 The matrix is a deterministic sensitivity design, not a statistical factorial study with randomized trials. Fleet-size scaling duplicates the supplied request templates and labels them as synthetic scenario inputs. Charger-power factors transform per-request software inputs within the existing 350 kW API validation ceiling. The feature does not alter physical equipment, create live fleet records, or infer safe electrical limits. It does not yet vary tariff or solar assumptions because those belong to the separate energy-balance analysis layer rather than the CP-SAT simulation request.
+
+
+## TX-ELE-03 — solar- and tariff-aware scheduling increment
+
+The registered simulation request and optimizer now accept optional, slot-aligned `solar_generation_kw` and `tariff_per_kwh` arrays.
+
+- Solar is subtracted from building-plus-EV demand when enforcing the configured site grid-import ceiling. Surplus solar can therefore support EV charging in that slot.
+- The optimizer preserves its first-stage priority-weighted unmet-energy objective, then minimizes maximum modeled grid import, then minimizes tariff-weighted EV charging cost when tariffs are supplied. A final deterministic load-sensitive tie-break is applied after those objectives.
+- When tariff data is omitted, the optimizer retains its load-sensitive scheduling behavior after the peak-import stage.
+- Results include `coordinated_grid_import_kw`, `uncontrolled_grid_import_kw`, `solar_generation_kw`, `tariff_per_kwh`, grid-import peak metrics and `estimated_ev_charging_cost`.
+- The existing gross building-plus-EV load profiles remain available for comparison. Grid-import overload counts now account for the supplied solar assumption.
+- Both input arrays must be finite, non-negative and contain exactly one value per building-load slot. They are optional, so existing API clients remain compatible.
+
+Example request fields:
+
+```json
+{
+  "solar_generation_kw": [2, 5, 1],
+  "tariff_per_kwh": [8.5, 5.0, 9.0]
+}
+```
+
+These are scenario assumptions, not live solar telemetry or utility tariffs. The configured site limit is interpreted by this increment as a grid-import ceiling after modeled solar generation; no physical feeder, inverter, battery or protection device is controlled. Cost output is an estimate in the caller's configured tariff currency.
+
+Validation added: optimizer tests cover solar-supported charging, grid-import capacity, tariff slot selection and invalid profile lengths; API tests cover input pass-through and schema rejection of misaligned assumptions.
