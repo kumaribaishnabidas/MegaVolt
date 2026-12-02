@@ -93,7 +93,7 @@ export default function Dashboard({ simulation, onNavigate }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">OPERATIONS OVERVIEW</p>
-          <h2 className="section-title">Site dashboard</h2>
+          <h2 className="section-title">Dashboard Overview</h2>
           <p className="muted mt-1">A consolidated view of building demand, EV requests and charging coordination.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
