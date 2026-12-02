@@ -320,3 +320,12 @@ Example request:
   "winding_time_constant_minutes": 7
 }
 ```
+
+
+## Bhubaneswar evening-peak stress benchmark
+
+The additive `GET /api/energy/benchmarks/evening-peak?scenario=apartment` and `?scenario=it_park` endpoint runs deterministic synthetic 18:00–22:00 scenarios in sixteen 15-minute slots. The apartment profile models 12 EVs and a 160 kVA transformer; the IT park profile models 30 EVs and a 315 kVA transformer. These are illustrative scenario parameters, not surveyed Bhubaneswar site measurements.
+
+For each fleet, the benchmark constructs an unmanaged earliest-available charging baseline, then invokes the production OR-Tools CP-SAT scheduler with a configured grid-import ceiling. It compares total-load peak, transformer nameplate loading, time above nameplate, phase imbalance, approximate feeder voltage drop and first-order winding hot-spot estimates. It also reports delivered and unmet energy and the optimizer's fairness summary.
+
+The Energy Intelligence page exposes this as the TX-ELE-03 evening-peak stress test. Select an apartment or IT park scenario and run the comparison. Results are labelled `synthetic_demo`; they must not be represented as observed feeder, transformer or DISCOM data. The unmanaged baseline intentionally charges EVs as soon as they are available and does not enforce the configured site ceiling. The coordinated schedule does enforce the configured optimizer grid-import ceiling, but the electrical screening calculations are post-hoc estimates and do not represent a protection relay or certified power-flow simulation.
