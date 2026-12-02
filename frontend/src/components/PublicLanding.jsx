@@ -43,7 +43,7 @@ const faq = [
   ["Are the example readings real?", "No. The built-in examples are synthetic. Use verified site data for real planning, and treat results as software simulations."],
   ["What does the site limit mean?", "It is a scheduling setting supplied for a scenario. It is not a transformer rating, sanctioned load or safety certification."],
   ["Can apartments and IT parks use the demo?", "The isolated judge demo includes a residential apartment and an IT park campus, each with separate synthetic profiles and simulation histories."],
-  ["How can a judge open the demo?", "Choose Explore Demo on the login page to start an authenticated session without registration. It opens a synthetic demo tenant with site-scoped roles; it cannot access production records or operate real equipment."],
+  ["How can a judge open the demo?", "Choose Explore Demo to start a temporary session in the synthetic demo tenant. It uses site-scoped roles and cannot access production records or operate real equipment."],
 ];
 
 const legalPages = {
@@ -114,7 +114,7 @@ function LegalPage({ page, onBack }) {
   );
 }
 
-export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "dark", onToggleTheme }) {
+export default function PublicLanding({ onExplore, theme = "dark", onToggleTheme }) {
   const [legalPage, setLegalPage] = useState(null);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
@@ -142,8 +142,6 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
         </nav>
         <div className="landing-nav-actions">
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-          <button type="button" className="landing-link-button" onClick={onLogin}>Sign in</button>
-          <button type="button" className="landing-link-button" onClick={onSignUp}>Sign Up</button>
           <button type="button" className="landing-button landing-button-small" onClick={onExplore}>Explore the demo</button>
         </div>
         <details className="landing-mobile-menu">
@@ -152,8 +150,6 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
             <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
             <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-            <button type="button" onClick={onLogin}>Sign in</button>
-            <button type="button" onClick={onSignUp}>Sign up</button>
             <button type="button" onClick={onExplore}>Explore the demo</button>
           </nav>
         </details>
@@ -311,8 +307,6 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
         <p>Explore a scenario and inspect the results for yourself.</p>
         <div className="landing-actions">
           <button type="button" className="landing-button" onClick={onExplore}>Explore the demo →</button>
-          <button type="button" className="landing-outline-button" onClick={onSignUp}>Create account</button>
-          <button type="button" className="landing-outline-button" onClick={onLogin}>Sign in</button>
           <a className="landing-outline-button" href="#documentation">View documentation</a>
           <a className="landing-outline-button" href="#video">Watch prototype video</a>
         </div>
@@ -320,7 +314,7 @@ export default function PublicLanding({ onExplore, onLogin, onSignUp, theme = "d
 
       <footer className="landing-footer">
         <div className="landing-footer-brand"><BrandLogo className="landing-logo" /><strong>MegaVolt</strong><p>EV charging schedules made easier to understand.</p></div>
-        <div><b>PRODUCT</b><a href="#home">Home</a><a href="#features">Features</a><button type="button" onClick={onExplore}>Explore demo</button><button type="button" onClick={onLogin}>Dashboard sign in</button></div>
+        <div><b>PRODUCT</b><a href="#home">Home</a><a href="#features">Features</a><button type="button" onClick={onExplore}>Explore demo</button></div>
         <div><b>RESOURCES</b><a href="#documentation">Documentation</a><a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/README.md" target="_blank" rel="noreferrer">User guide</a><a href="#video">Prototype video</a><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer">GitHub repository</a></div>
         <div><b>PROJECT</b><a href="#about">About TX-ELE-03</a><a href="#how">Research approach</a><a href="#documentation">Technology stack</a><a href="mailto:megavolt2124@gmail.com">Contact</a></div>
         <div><b>LEGAL</b>
