@@ -64,6 +64,31 @@ def energy_scenario_sensitivity(payload: dict = Body(...)):
 
 
 
+@router.get("/history/{run_id}/reproducibility")
+def saved_history_reproducibility(run_id: int, db: Session = Depends(get_db)):
+    """Return captured solver inputs and environment metadata without claiming replay equivalence."""
+    run = db.get(SimulationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Saved simulation run not found.")
+    result = run.result_json or {}
+    manifest = result.get("reproducibility_manifest")
+    if not isinstance(manifest, dict):
+        return {
+            "run_id": run.id,
+            "manifest": None,
+            "replay_ready": False,
+            "status": "legacy_metadata_unavailable",
+            "note": "This saved run predates solver replay manifests; its original inputs and runtime metadata are not reconstructed.",
+        }
+    return {
+        "run_id": run.id,
+        "manifest": manifest,
+        "replay_ready": False,
+        "status": "captured_inputs_environment_incomplete",
+        "note": "Inputs and key solver settings are captured, but the dependency lock and deployment image are not verified; this is not a bit-for-bit replay guarantee.",
+    }
+
+
 @router.post("/history/{run_id}/analysis")
 def analyze_saved_history(
     run_id: int,
