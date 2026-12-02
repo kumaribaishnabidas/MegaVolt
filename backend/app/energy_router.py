@@ -123,6 +123,41 @@ def _experiment_summary(experiment: ResearchExperiment) -> dict:
     }
 
 
+def _canonical_fingerprint(value: dict) -> str:
+    """Hash a stable JSON representation of persisted source-run content."""
+    canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _run_reproducibility_snapshot(run: SimulationRun) -> dict:
+    """Describe fingerprint scope without implying full solver replay."""
+    source = {
+        "fingerprint_schema": "megavolt.saved-run.v1",
+        "simulation_type": getattr(run, "simulation_type", None),
+        "data_provenance": run.data_provenance,
+        "solver_status": run.solver_status,
+        "site_limit_kw": run.site_limit_kw,
+        "slot_minutes": run.slot_minutes,
+        "ev_count": run.ev_count,
+        "metrics": run.metrics_json or {},
+        "result": run.result_json or {},
+    }
+    try:
+        fingerprint = _canonical_fingerprint(source)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, f"Saved run {run.id} contains data that cannot be fingerprinted: {exc}") from exc
+    return {
+        "schema": "megavolt.saved-run-fingerprint.v1",
+        "algorithm": "SHA-256",
+        "fingerprint": fingerprint,
+        "scope": "persisted_simulation_record",
+        "replay_ready": False,
+        "limitations": [
+            "This fingerprint detects changes to the persisted record; it does not prove the original solver environment can be recreated.",
+            "Solver parameters, dependency lock state, runtime image digest and source commit are not consistently stored on legacy simulation records.",
+        ],
+    }
+
 def _metric_distribution(values: list[float]) -> dict:
     if not values:
         return {"count": 0, "mean": None, "median": None, "sample_stddev": None, "min": None, "max": None}
@@ -208,6 +243,8 @@ def create_research_experiment(payload: dict = Body(...), db: Session = Depends(
                 "slot_minutes": run.slot_minutes,
                 "ev_count": run.ev_count,
                 "metrics": values,
+            ,
+                "reproducibility": _run_reproducibility_snapshot(run),
             })
     except (TypeError, ValueError, KeyError) as exc:
         raise HTTPException(422, f"Could not analyse one of the saved runs: {exc}") from exc
@@ -222,6 +259,14 @@ def create_research_experiment(payload: dict = Body(...), db: Session = Depends(
         metrics_json={
             "run_count": len(runs),
             "per_run": per_run,
+            "reproducibility": {
+                "schema": "megavolt.research-group-fingerprint.v1",
+                "algorithm": "SHA-256",
+                "source_run_fingerprints": [item["reproducibility"]["fingerprint"] for item in per_run],
+                "scope": "ordered_source_run_fingerprints",
+                "replay_ready": False,
+                "note": "A record-integrity fingerprint, not a complete solver replay manifest.",
+            },
             "distributions": {key: _metric_distribution(values) for key, values in metric_values.items()},
             "runtime_seconds": None,
             "runtime_note": "Solver runtime is not persisted consistently in the source simulation records and is not estimated.",
