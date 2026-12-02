@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, setAuthToken } from "../services/api";
 import BrandLogo from "../components/BrandLogo";
+import AIAssistant from "../components/AIAssistant";
 import FeaturePager from "../components/FeaturePager";
 import LoadChart from "../components/LoadChart";
 import ThemeToggle from "../components/ThemeToggle";
@@ -254,6 +255,7 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
         <FeaturePager items={pages} activeIndex={page} label="Demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
       </div>
       <footer className="demo-footer">MegaVolt is a scheduling and simulation prototype. Demo results are synthetic; they do not control chargers or establish electrical safety.</footer>
+      <AIAssistant memoryKey="site-wide" />
     </main>
   );
 }

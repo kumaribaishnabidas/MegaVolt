@@ -36,22 +36,22 @@ export default function Telemetry() {
   const latestPower = readings.find((reading) => reading.device_type === "site_meter" && reading.power_kw !== null);
 
   return (
-    <div className="space-y-6">
+    <div className="dashboard-experience space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">OPTIONAL MQTT INTEGRATION</p>
-          <h2 className="section-title">Telemetry monitor</h2>
-          <p className="muted mt-1">Inspect receive-only meter and charger messages stored in PostgreSQL.</p>
+          <p className="eyebrow">DEVICE ACTIVITY</p>
+          <h2 className="section-title">Device readings</h2>
+          <p className="muted mt-1">Check the latest information received from your connected meters and charging devices.</p>
         </div>
-        <button type="button" className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Refreshing…" : "↻ Refresh telemetry"}</button>
+        <button type="button" className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Updating…" : "Refresh readings"}</button>
       </div>
       {error && <Notice type="error">{error}</Notice>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="MQTT subscriber" value={status?.enabled ? "Enabled" : "Disabled"} detail="Configured by MQTT_ENABLED" tone={status?.enabled ? "cyan" : "amber"} />
-        <MetricCard label="Broker connection" value={status?.connected ? "Connected" : "Not connected"} detail={status?.broker_host ? `${status.broker_host}:${status.broker_port}` : "Broker not configured"} tone={status?.connected ? "green" : "amber"} />
-        <MetricCard label="Stored readings" value={readings.length} unit="records" detail="Latest 100 readings" />
-        <MetricCard label="Latest site-meter power" value={number(latestPower?.power_kw)} unit="kW" detail={latestPower ? latestPower.device_id : "No site-meter reading"} />
+        <MetricCard label="Device data connection" value={status?.enabled ? "Enabled" : "Disabled"} detail={status?.enabled ? "Device data collection is switched on" : "Device data collection is switched off"} tone={status?.enabled ? "cyan" : "amber"} />
+        <MetricCard label="Connection status" value={status?.connected ? "Connected" : "Not connected"} detail={status?.connected ? "Your data service is reachable" : "A data service is not connected"} tone={status?.connected ? "green" : "amber"} />
+        <MetricCard label="Recent updates" value={readings.length} unit="updates" detail="Most recent device messages" />
+        <MetricCard label="Latest building power" value={number(latestPower?.power_kw)} unit="kW" detail={latestPower ? latestPower.device_id : "No site-meter reading"} />
       </div>
 
       {status?.last_error && <Notice type="error">{status.last_error}</Notice>}
@@ -70,7 +70,7 @@ export default function Telemetry() {
       </section>
 
       <section className="panel overflow-hidden">
-        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Recent telemetry readings</h3><p className="muted mt-1">Read-only observations received through the configured MQTT topic.</p></div>
+        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Recent device updates</h3><p className="muted mt-1">A history of the latest readings received from your devices.</p></div>
         {readings.length === 0 ? <div className="empty-state">No telemetry readings have been stored. This is expected while MQTT is disabled or no valid device messages have arrived.</div> : (
           <div className="overflow-x-auto">
             <table className="data-table w-full text-sm">

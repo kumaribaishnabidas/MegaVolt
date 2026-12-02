@@ -1,30 +1,41 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
 import AIAssistant from "./components/AIAssistant";
 import BrandLogo from "./components/BrandLogo";
-import Dashboard from "./pages/Dashboard";
-import EVManagement from "./pages/EVManagement";
-import LoadProfile from "./pages/LoadProfile";
-import Simulation from "./pages/Simulation";
-import SimulationHistory from "./pages/SimulationHistory";
-import ScenarioLab from "./pages/ScenarioLab";
-import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
-import Telemetry from "./pages/Telemetry";
-import OperationsCenter from "./pages/OperationsCenter";
-import LiveCoordination from "./pages/LiveCoordination";
+
+
+
+
+
+
+
+
+
+
 import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
 
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const EVManagement = lazy(() => import("./pages/EVManagement"));
+const LoadProfile = lazy(() => import("./pages/LoadProfile"));
+const Simulation = lazy(() => import("./pages/Simulation"));
+const SimulationHistory = lazy(() => import("./pages/SimulationHistory"));
+const ScenarioLab = lazy(() => import("./pages/ScenarioLab"));
+const BenchmarkAnalysis = lazy(() => import("./pages/BenchmarkAnalysis"));
+const Telemetry = lazy(() => import("./pages/Telemetry"));
+const OperationsCenter = lazy(() => import("./pages/OperationsCenter"));
+const LiveCoordination = lazy(() => import("./pages/LiveCoordination"));
+
 const navigation = [
-  { id: "dashboard", label: "Homepage", icon: "◫", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
-  { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
-  { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
-  { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
-  { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
-  { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
-  { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
-  { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
-  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
-  { id: "live-demo", label: "Live coordination", icon: "↻", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "dashboard", label: "Homepage", icon: "01", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
+  { id: "evs", label: "Vehicle requests", icon: "02", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
+  { id: "load", label: "Building demand", icon: "03", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
+  { id: "simulation", label: "Charging plan", icon: "04", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
+  { id: "history", label: "Saved runs", icon: "05", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
+  { id: "scenario-lab", label: "Compare scenarios", icon: "06", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
+  { id: "benchmark", label: "Benchmarks", icon: "07", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
+  { id: "telemetry", label: "Device readings", icon: "08", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
+  { id: "operations", label: "System status", icon: "09", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
+  { id: "live-demo", label: "Live coordination", icon: "10", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
 ];
 
 function IndiaClock() {
@@ -164,7 +175,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
             onClick={() => setMobileNavOpen((open) => !open)}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span aria-hidden="true">{mobileNavOpen ? "▾" : "☰"}</span>
+              <span aria-hidden="true" className="mobile-nav-index">{mobileNavOpen ? "CLOSE" : "MENU"}</span>
               <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Menu</span>
             </span>
             <span className="min-w-0 truncate text-sm font-semibold text-cyan-100">{activeNav.label}</span>
@@ -201,6 +212,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 
           <div className="workspace-main">
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} label="Quick feature pagination" onNavigate={(id) => selectPage(id)} />
+          <Suspense fallback={<div className="panel p-6" role="status" aria-live="polite"><span className="skeleton-bar mb-3 h-3 w-36" /><span className="skeleton-bar mb-5 h-7 w-64" /><span className="muted">Loading this section…</span></div>}>
           <div className="page-content">
           {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
           {active === "evs" && <EVManagement />}
@@ -214,9 +226,11 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
                     {active === "live-demo" && <LiveCoordination />}
           </div>
 
+          </Suspense>
+
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />
 
-        <AIAssistant memoryKey={user?.username || "demo"} />
+        <AIAssistant memoryKey="site-wide" />
 
         <footer className="mt-12 border-t border-white/10 py-6">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
@@ -242,8 +256,8 @@ const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/
 function viewFromLocation() { const rawPath = window.location.pathname; const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/"; return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing"; }
 function AuthenticatedApp() {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("megavolt-theme") === "light" ? "light" : "dark"; }
-    catch { return "dark"; }
+    try { return localStorage.getItem("megavolt-theme") === "dark" ? "dark" : "light"; }
+    catch { return "light"; }
   });
   const [checking, setChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
@@ -380,13 +394,13 @@ function AuthenticatedApp() {
     navigateView("login");
   }
 
-  if (checking) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">Connecting to MegaVolt…</main>;
-  if (configError) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-200"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
+  if (checking && entryView !== "landing") return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-slate-500"><div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="skeleton-bar mb-4 h-3 w-28" /><p className="font-semibold text-slate-800">Reconnecting to your workspace</p><p className="mt-2 text-slate-500">Your public homepage stays available while the service wakes up.</p></div></main>;
+  if (configError && entryView !== "landing") return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-700"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
   const showAuth = ["login", "signup"].includes(entryView) || (authRequired && !user && ["app", "profile", "logout"].includes(entryView));
   if (showAuth) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onModeChange={(mode) => navigateView(mode === "register" ? "signup" : "login")} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
   if (entryView === "profile" && user) return <ProfilePage user={user} theme={theme} onToggleTheme={toggleTheme} onBack={() => navigateView("app")} onSignOut={() => navigateView("logout")} />;
   if (entryView === "logout" && user) return <LogoutPage theme={theme} onToggleTheme={toggleTheme} onCancel={() => navigateView("app")} onConfirm={signOut} />;
-  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} demoError={demoError} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant requiresAuth={authRequired} onSignIn={() => navigateView("login")} /></>;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} demoError={demoError} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant memoryKey="site-wide" /></>;
   if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onProfile={() => navigateView("profile")} onLogout={() => navigateView("logout")} theme={theme} onToggleTheme={toggleTheme} />;
   return <DashboardApp user={authRequired ? user : null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => navigateView("profile")} onLogoutRoute={() => navigateView("logout")} />;
 }

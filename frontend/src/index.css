@@ -122,7 +122,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 
 
 /* Floating MegaVolt AI assistant */
-.ai-assistant-root { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.ai-assistant-root { position: fixed; z-index: 60; left: max(18px, env(safe-area-inset-left)); right: auto; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ai-assistant-launcher { display:flex; align-items:center; gap:9px; border:1px solid rgba(103,232,249,.35); border-radius:999px; background:linear-gradient(130deg,#0e7490,#0c4a6e); color:#ecfeff; padding:12px 18px; font-size:13px; font-weight:800; box-shadow:0 12px 38px rgba(8,145,178,.28); }
 .ai-assistant-launcher span:first-child { font-size:18px; }
 .ai-assistant-panel { display:flex; width:min(410px,calc(100vw - 28px)); height:min(620px,calc(100dvh - 110px)); flex-direction:column; overflow:hidden; border:1px solid rgba(103,232,249,.22); border-radius:20px; background:#081626; box-shadow:0 25px 90px rgba(0,0,0,.55); }
@@ -142,7 +142,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 .ai-assistant-composer textarea:focus { border-color:#22d3ee; }
 .ai-assistant-composer button { border-radius:10px; background:#22d3ee; padding:10px 13px; color:#082032; font-size:12px; font-weight:800; }
 .ai-assistant-composer button:disabled { cursor:not-allowed; opacity:.4; }
-@media (max-width:480px) { .ai-assistant-root { right:12px; bottom:12px; } .ai-assistant-panel { height:min(70dvh,600px); } }
+@media (max-width:480px) { .ai-assistant-root { left:12px; bottom:max(12px,env(safe-area-inset-bottom)); } .ai-assistant-panel { height:min(70dvh,600px); } }
 
 
 /* Shared loading placeholders for API-backed lists and tables. */
@@ -460,3 +460,302 @@ html[data-theme="dark"] .landing-page .landing-video-meta{color:#b3c4ce;}
 html[data-theme="dark"] .landing-page .landing-stack p:not(.landing-kicker){color:#b3c4ce;}
 
 html[data-theme="dark"] .landing-page .landing-benefit-list p::before{color:#006f83;}
+
+
+/* Reference-led visual system: clean white surfaces, navy navigation and clear blue actions. */
+html[data-theme="light"] body {
+  color: #172b43;
+  background: #f3f7fb;
+}
+html[data-theme="light"] .landing-page {
+  color: #172b43;
+  background: #f4f7fb;
+}
+html[data-theme="light"] .landing-nav {
+  background: #071a2d;
+  border-color: rgba(255,255,255,.08);
+  box-shadow: 0 8px 26px rgba(8,29,52,.12);
+}
+html[data-theme="light"] .landing-nav a,
+html[data-theme="light"] .landing-nav-brand { color: #f8fbff; }
+html[data-theme="light"] .landing-hero {
+  color: #172b43;
+  background: linear-gradient(112deg,#e5f1ff 0%,#f8fbff 58%,#edf6ff 100%);
+  border: 1px solid #dce7f2;
+  border-radius: 0 0 26px 26px;
+  box-shadow: 0 18px 50px rgba(26,71,115,.08);
+}
+html[data-theme="light"] .landing-hero h1,
+html[data-theme="light"] .landing-section-heading h2,
+html[data-theme="light"] .landing-feature h3,
+html[data-theme="light"] .landing-steps h3 { color: #101d30; }
+html[data-theme="light"] .landing-hero h1 span { color: #0879d9; }
+html[data-theme="light"] .landing-hero h2,
+html[data-theme="light"] .landing-lead,
+html[data-theme="light"] .landing-section-heading>p:not(.landing-kicker),
+html[data-theme="light"] .landing-feature p,
+html[data-theme="light"] .landing-steps p { color: #52657a; }
+html[data-theme="light"] .landing-facts,
+html[data-theme="light"] .landing-live-preview,
+html[data-theme="light"] .landing-section:not(.landing-dark-section):not(.landing-final-cta) {
+  background: #fff;
+  color: #172b43;
+}
+html[data-theme="light"] .landing-facts { border: 1px solid #e2eaf2; }
+html[data-theme="light"] .landing-facts small { color: #6b7e91; }
+html[data-theme="light"] .landing-facts strong { color: #17334e; }
+html[data-theme="light"] .landing-feature,
+html[data-theme="light"] .landing-steps article,
+html[data-theme="light"] .landing-preview-frame {
+  background: #fff;
+  border: 1px solid #e2eaf2;
+  box-shadow: 0 12px 34px rgba(20,55,90,.06);
+}
+html[data-theme="light"] .landing-feature-icon {
+  display: inline-grid;
+  min-width: 42px;
+  min-height: 42px;
+  place-items: center;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: #e5f2ff;
+  color: #0879d9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+html[data-theme="light"] .landing-button,
+html[data-theme="light"] .landing-primary-actions .landing-button {
+  color: #fff;
+  background: linear-gradient(100deg,#0877e8,#08a9d7);
+  box-shadow: 0 8px 20px rgba(8,119,232,.2);
+}
+html[data-theme="light"] .landing-outline-button {
+  color: #1264a5;
+  border-color: #b7d5ef;
+  background: #fff;
+}
+html[data-theme="light"] .landing-section { border-color: #e3ebf2; }
+html[data-theme="light"] .landing-dark-section {
+  background: #0b2036;
+  color: #f4f8fc;
+}
+html[data-theme="light"] .landing-dark-section .landing-section-heading h2,
+html[data-theme="light"] .landing-dark-section .landing-feature h3 { color: #f4f8fc; }
+html[data-theme="light"] .landing-dark-section .landing-feature {
+  background: #102b46;
+  border-color: #25435f;
+}
+html[data-theme="light"] .landing-dark-section .landing-feature p { color: #c2d1df; }
+html[data-theme="light"] .theme-toggle {
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+.theme-toggle-mark {
+  display: inline-grid;
+  min-width: 36px;
+  min-height: 22px;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+html[data-theme="light"] .theme-toggle-mark { background: #e5f2ff; color: #0879d9; }
+html[data-theme="dark"] .theme-toggle-mark { background: rgba(103,232,249,.14); color: #a5f3fc; }
+
+/* Consistent, restrained hover feedback across cards, navigation and controls. */
+.landing-feature,
+.landing-steps article,
+.panel,
+.metric-card,
+.quick-action,
+.demo-role-option,
+.demo-site-card,
+.demo-scenario-card,
+.nav-item,
+.nav-shell a,
+.feature-pager-button {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, background-color .22s ease;
+}
+.landing-feature:hover,
+.landing-steps article:hover,
+.panel:hover,
+.metric-card:hover,
+.demo-role-option:hover,
+.demo-site-card:hover,
+.demo-scenario-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 42px rgba(15,45,75,.12);
+  border-color: rgba(22,137,221,.34);
+}
+.quick-action:hover,
+.nav-item:hover,
+.feature-pager-button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(22,137,221,.4);
+}
+.landing-links a,
+.landing-feature-link,
+.landing-footer a,
+.landing-nav-actions button,
+.primary-button,
+.secondary-button,
+.landing-button,
+.landing-outline-button {
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.landing-links a:hover { color: #46b5ff; }
+.primary-button:hover,
+.secondary-button:hover,
+.landing-button:hover,
+.landing-outline-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(8,119,232,.18);
+}
+button:disabled:hover { transform: none; box-shadow: none; }
+.mobile-nav-index { font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+
+/* Hero artwork mirrors the supplied EV + charging + solar reference. */
+.landing-ev-illustration {
+  display: block;
+  width: min(100%, 650px);
+  height: auto;
+  margin: 0 auto 1.25rem;
+  filter: drop-shadow(0 18px 26px rgba(20,86,132,.14));
+  transition: transform .35s ease, filter .35s ease;
+}
+.landing-hero-visual:hover .landing-ev-illustration {
+  transform: translateY(-5px) scale(1.015);
+  filter: drop-shadow(0 24px 34px rgba(20,86,132,.2));
+}
+@media(max-width:760px) {
+  .landing-ev-illustration { width: 100%; margin-bottom: .5rem; }
+}
+
+
+/* Friendly dashboard presentation inspired by the supplied MegaVolt reference. */
+.dashboard-experience { color:#17334a; }
+.dashboard-experience .panel {
+  border:1px solid #e1eaf0;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 8px 28px rgba(24,55,78,.07);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.dashboard-experience .panel:hover {
+  transform:translateY(-2px);
+  border-color:#c8e1ef;
+  box-shadow:0 14px 34px rgba(24,55,78,.11);
+}
+.dashboard-experience .text-white { color:#16354b !important; }
+.dashboard-experience .muted { color:#667d8f; }
+.dashboard-experience .eyebrow { color:#087fa8; }
+.dashboard-experience .section-title { color:#102e43; }
+.dashboard-experience .empty-state { color:#6b8293; }
+.dashboard-experience .quick-action {
+  border-color:#e2ebf1;
+  background:#f8fbfd;
+}
+.dashboard-experience .quick-action:hover {
+  border-color:#8dcce6;
+  background:#eff8fc;
+  box-shadow:0 8px 18px rgba(12,116,158,.08);
+}
+.dashboard-experience .quick-action strong { color:#173b53; }
+.dashboard-experience .quick-action small { color:#6c8292; }
+.dashboard-experience .quick-action-icon { background:#e7f5fc; color:#087fa8; }
+.dashboard-experience .secondary-button {
+  border-color:#cbdce6;
+  background:#fff;
+  color:#24445b;
+}
+.dashboard-experience .secondary-button:hover {
+  border-color:#8dcce6;
+  background:#eff8fc;
+  color:#075985;
+}
+.dashboard-experience .daypart-card {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  border:1px solid #e6eef3;
+  border-radius:14px;
+  background:linear-gradient(180deg,#fff,#f8fbfd);
+  padding:12px 8px;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.dashboard-experience .daypart-card:hover {
+  transform:translateY(-3px);
+  border-color:#8dcce6;
+  box-shadow:0 9px 20px rgba(12,116,158,.09);
+}
+.dashboard-experience .daypart-track {
+  display:flex;
+  width:100%;
+  height:76px;
+  align-items:flex-end;
+  overflow:hidden;
+  border-radius:8px;
+  background:#eaf2f7;
+}
+.dashboard-experience .daypart-fill {
+  width:100%;
+  min-height:5px;
+  border-radius:7px 7px 3px 3px;
+  background:linear-gradient(180deg,#24a9df,#1474bd);
+  transition:height .35s ease;
+}
+.dashboard-experience .daypart-card strong { color:#173b53; font-size:13px; }
+.dashboard-experience .daypart-card span { color:#718596; font-size:10px; text-align:center; }
+@media (prefers-reduced-motion:reduce) {
+  .dashboard-experience .panel,.dashboard-experience .daypart-card { transition:none; }
+  .dashboard-experience .panel:hover,.dashboard-experience .daypart-card:hover { transform:none; }
+}
+
+.dashboard-experience .text-cyan-300 { color:#087fa8 !important; }
+.dashboard-experience .text-emerald-300 { color:#16835d !important; }
+.dashboard-experience .text-amber-300 { color:#a85d08 !important; }
+.dashboard-experience .text-rose-300 { color:#bd3e58 !important; }
+.dashboard-experience .text-slate-400 { color:#6b8191 !important; }
+.dashboard-experience .text-slate-500 { color:#718697 !important; }
+.dashboard-experience .metric-accent:after { background:rgba(14,142,190,.06); }
+
+/* WCAG AA contrast and hover affordance for resource descriptions. */
+.landing-resource-grid small { color:#526477 !important; }
+.landing-resource-grid a { transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
+.landing-resource-grid a:hover { transform:translateY(-3px); border-color:#8bc8dc; box-shadow:0 12px 28px rgba(16,52,74,.10); }
+html[data-theme="dark"] .landing-resource-grid small { color:#b5c6d0 !important; }
+@media (prefers-reduced-motion:reduce) { .landing-resource-grid a { transition:none; } .landing-resource-grid a:hover { transform:none; } }
+
+/* Public landing contrast fixes verified against browser accessibility findings. */
+html[data-theme="light"] .landing-dark-section .landing-feature-link {
+  color:#ffffff !important;
+  background:#0877c9 !important;
+  border-color:#0877c9 !important;
+}
+html[data-theme="light"] .landing-disclaimer { color:#526477 !important; }
+html[data-theme="dark"] .landing-disclaimer { color:#c0ced8 !important; }
+html[data-theme="dark"] .landing-dark-section .landing-feature-link {
+  color:#ffffff !important;
+  background:#0877c9 !important;
+}
+
+/* Contrast corrections from the full Playwright axe report. */
+.landing-nav .landing-links a { color:#f8fbff !important; }
+.landing-nav .landing-links a:hover { color:#8bd8ff !important; }
+.landing-nav .theme-toggle-mark { color:#07549a !important; }
+.landing-facts small { color:#586a7a !important; }
+.landing-page .demo-synthetic-tag { color:#11685d !important; }
+.landing-page .landing-feature-icon { color:#07549a !important; }
+.landing-page .landing-dark-section .landing-section-heading>p:not(.landing-kicker) { color:#c2d1df !important; }
+.landing-page .landing-dark-section .landing-feature-link { color:#ffffff !important; }

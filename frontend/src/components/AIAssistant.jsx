@@ -10,7 +10,7 @@ const starterPrompts = [
 function loadConversation(key) {
   if (typeof window === "undefined") return [];
   try {
-    const stored = JSON.parse(window.sessionStorage.getItem(key) || "[]");
+    const stored = JSON.parse(window.localStorage.getItem(key) || "[]");
     if (!Array.isArray(stored)) return [];
     return stored.filter((item) =>
       item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
@@ -20,7 +20,7 @@ function loadConversation(key) {
   }
 }
 
-export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey = "public" }) {
+export default function AIAssistant({ memoryKey = "public" }) {
   const conversationKey = `megavolt.assistant.chat.${encodeURIComponent(memoryKey)}`;
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState(false);
@@ -33,20 +33,19 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
 
   useEffect(() => {
     try {
-      if (messages.length) window.sessionStorage.setItem(conversationKey, JSON.stringify(messages.slice(-12)));
-      else window.sessionStorage.removeItem(conversationKey);
+      if (messages.length) window.localStorage.setItem(conversationKey, JSON.stringify(messages.slice(-12)));
+      else window.localStorage.removeItem(conversationKey);
     } catch {
       // Chat still works if browser storage is unavailable.
     }
   }, [conversationKey, messages]);
 
   useEffect(() => {
-    if (requiresAuth) return undefined;
-    api.get("/api/assistant/status").then((status) => {
+    api.get("/api/assistant/public/status").then((status) => {
       setAvailable(Boolean(status.available));
       setStatusMessage(status.message || "AI assistant status loaded.");
     }).catch((err) => setStatusMessage(err.message));
-  }, [requiresAuth]);
+  }, []);
 
   useEffect(() => {
     if (open && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -61,7 +60,7 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
     setBusy(true);
     setError("");
     try {
-      const result = await api.post("/api/assistant/chat", {
+      const result = await api.post("/api/assistant/public/chat", {
         message,
         history: previous.slice(-12).map(({ role, content }) => ({ role, content })),
       });
@@ -94,9 +93,9 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
             {messages.length === 0 && (
               <div className="space-y-3">
                 <div className="ai-message ai-message-assistant">
-                  Ask me how a charging plan was built or what a chart means. I can explain saved project results, but I can’t change a schedule or operate equipment.
+                  Ask about MegaVolt, EV charging coordination, optimization, solar-aware planning, cost concepts, fairness, research or the demo. I cannot access private site records or operate equipment.
                 </div>
-                {requiresAuth ? <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm leading-6 text-cyan-50"><p>Sign in to use project-aware AI support.</p><button type="button" className="ai-prompt mt-3" onClick={onSignIn}>Sign in to chat</button></div> : available ? <div className="space-y-2">
+                {available ? <div className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Try asking</p>
                   {starterPrompts.map((prompt) => <button key={prompt} type="button" className="ai-prompt" onClick={() => sendMessage(prompt)}>{prompt}</button>)}
                 </div> : <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-5 text-amber-100">{statusMessage}</div>}
@@ -107,7 +106,7 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
                 <div className={item.role === "user" ? "ai-message ai-message-user" : "ai-message ai-message-assistant"}>{item.content}</div>
               </div>
             ))}
-            {busy && <div className="ai-message ai-message-assistant">I’m checking the saved results...</div>}
+            {busy && <div className="ai-message ai-message-assistant">I’m preparing an explanation...</div>}
             {error && <div className="rounded-lg border border-rose-300/20 bg-rose-300/5 p-3 text-xs text-rose-200">{error}</div>}
           </div>
           <form className="ai-assistant-composer" onSubmit={submit}>
@@ -122,11 +121,11 @@ export default function AIAssistant({ requiresAuth = false, onSignIn, memoryKey 
             />
             <button type="submit" disabled={!available || busy || !draft.trim()} aria-label="Send message">Send</button>
           </form>
-          <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">Your recent chat stays in this tab until you close it. Clear it any time. AI can make mistakes; it won’t change schedules or operate equipment. Don’t enter passwords or private details.</p>
+          <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">Your recent chat is saved in this browser on this device. Clear it any time. The assistant cannot access private site records or operate equipment. Don’t enter passwords or private details.</p>
         </section>
       )}
       <button type="button" className="ai-assistant-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} >
-        <span aria-hidden="true">✦</span><span>{open ? "Close" : "Ask MegaVolt"}</span>
+        <span>{open ? "Close assistant" : "Ask MegaVolt"}</span>
       </button>
     </div>
   );
