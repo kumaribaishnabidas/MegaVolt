@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, setAuthToken } from "../services/api";
 import BrandLogo from "../components/BrandLogo";
+import AIAssistant from "../components/AIAssistant";
 import FeaturePager from "../components/FeaturePager";
 import LoadChart from "../components/LoadChart";
 import ThemeToggle from "../components/ThemeToggle";
