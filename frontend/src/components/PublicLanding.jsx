@@ -5,7 +5,7 @@ import LoadChart from "./LoadChart";
 import { api } from "../services/api";
 
 const features = [
-  ["⚡", "Smart EV charging coordination", "Allocate charging requests around building demand and a selected site ceiling.", "Ready in demo"],
+  ["EV", "Smart EV charging coordination", "Allocate charging requests around building demand and a selected site ceiling.", "Ready in demo"],
   ["◷", "Interactive simulated-time engine", "Set arrival and departure windows, then compare schedules across a 24-slot day.", "Ready to explore"],
   ["⌂", "Multi-site infrastructure", "Switch between two synthetic sites with separate limits, fleets, profiles and run histories.", "Demo environment"],
   ["▣", "EV vehicle profiles", "Review car, two-wheeler and three-wheeler battery sizes and charger power limits.", "Ready to explore"],
@@ -114,7 +114,7 @@ function LegalPage({ page, onBack }) {
   );
 }
 
-export default function PublicLanding({ onExplore, theme = "dark", onToggleTheme }) {
+export default function PublicLanding({ onExplore, demoError = "", theme = "dark", onToggleTheme }) {
   const [legalPage, setLegalPage] = useState(null);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
@@ -129,7 +129,7 @@ export default function PublicLanding({ onExplore, theme = "dark", onToggleTheme
   if (legalPage) return <LegalPage page={legalPage} onBack={() => setLegalPage(null)} />;
 
   return (
-    <main className="landing-page">\n      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one">🚙</span><span className="ev-bg-car ev-bg-car-two">🚗</span><span className="ev-bg-car ev-bg-car-three">🚘</span><span className="ev-bg-road" /></div>
+    <main className="landing-page">\n      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one"><svg className="ev-bg-car-illustration" viewBox="0 0 360 150" role="presentation" focusable="false"><path d="M44 91 62 58c5-10 14-16 26-18l42-7 34-27c8-6 18-9 29-9h47c15 0 28 7 37 19l27 36 20 8c12 4 20 15 20 28v18H34V99c0-4 4-8 10-8Z" fill="currentColor" opacity=".92"/><path d="m139 43 29-23c7-5 15-8 24-8h45c11 0 20 5 27 14l23 31H127Z" fill="#0f172a" opacity=".76"/><path d="M35 93h288v24H35z" fill="currentColor"/><circle cx="99" cy="119" r="22" fill="#0f172a"/><circle cx="99" cy="119" r="10" fill="#67e8f9"/><circle cx="276" cy="119" r="22" fill="#0f172a"/><circle cx="276" cy="119" r="10" fill="#67e8f9"/><path d="M48 91h25m245 0h14" stroke="#67e8f9" strokeWidth="7" strokeLinecap="round"/></svg></span><span className="ev-bg-road" /></div>
       <header className="landing-nav">
         <nav className="landing-links" aria-label="Main navigation">
           <a href="#home">Home</a>
@@ -170,6 +170,7 @@ export default function PublicLanding({ onExplore, theme = "dark", onToggleTheme
             <a className="landing-outline-button landing-learn-more" href="#features">Learn more ↓</a>
             <a className="landing-outline-button landing-watch-prototype" href="#video">Watch prototype ▶</a>
           </div>
+          {demoError && <p className="landing-note text-rose-300" role="alert">{demoError}</p>}
           <p className="landing-note">A student engineering project from Bhubaneswar, Odisha</p>
         </div>
         <div className="landing-hero-visual">
