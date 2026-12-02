@@ -201,3 +201,13 @@ Example request fields:
 These are scenario assumptions, not live solar telemetry or utility tariffs. The configured site limit is interpreted by this increment as a grid-import ceiling after modeled solar generation; no physical feeder, inverter, battery or protection device is controlled. Cost output is an estimate in the caller's configured tariff currency.
 
 Validation added: optimizer tests cover solar-supported charging, grid-import capacity, tariff slot selection and invalid profile lengths; API tests cover input pass-through and schema rejection of misaligned assumptions.
+
+### Optimizer objective proof status
+
+Each lexicographic CP-SAT solve is bounded by the configured solver time limit. A feasible incumbent is useful, but it is not the same as a proven optimum. Simulation responses therefore expose:
+
+- `objective_stage_statuses`: the CP-SAT status for priority-weighted energy, fulfilment fairness, grid-import peak, tariff cost (or `SKIPPED` when no tariff is supplied), and the final load-sensitive tie-break.
+- `lexicographic_optimality_proven`: true only when every applicable stage reports `OPTIMAL`.
+- Overall `status` remains `FEASIBLE` if any applicable stage stops with a feasible-but-unproven result.
+
+When an earlier stage returns `FEASIBLE`, later stages preserve that stage's best incumbent value; the API does not claim that the corresponding objective value is globally optimal. Consumers and research exports should retain these status fields when interpreting schedule quality.
