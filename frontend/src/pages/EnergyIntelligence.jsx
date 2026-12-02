@@ -5,6 +5,7 @@ import Notice from "../components/Notice";
 import EnergySensitivity from "../components/EnergySensitivity";
 import LoadChart from "../components/LoadChart";
 import { compareEveningPeakRuns } from "../utils/eveningPeakComparison";
+import { buildEveningPeakComparisonCsv } from "../utils/eveningPeakComparisonReport";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -65,6 +66,18 @@ function downloadEveningBenchmarkCsv(result) {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = "megavolt-evening-peak-benchmark-" + result.scenario + ".csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function downloadEveningPeakComparisonReport(left, right, comparison) {
+  const csv = buildEveningPeakComparisonCsv(left, right, comparison);
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "megavolt-evening-peak-comparison-" + left.id + "-vs-" + right.id + ".csv";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -414,6 +427,11 @@ export default function EnergyIntelligence() {
                 <td className="py-2">{metric.difference === null ? "—" : (metric.difference > 0 ? "+" : "") + metric.difference.toFixed(2) + " " + metric.unit}</td>
               </tr>)}</tbody>
             </table></div>
+            <button type="button" className="secondary-button" onClick={() => {
+              const left = benchmarkHistory.find((run) => String(run.id) === benchmarkCompareLeft);
+              const right = benchmarkHistory.find((run) => String(run.id) === benchmarkCompareRight);
+              downloadEveningPeakComparisonReport(left, right, benchmarkComparison);
+            }}>Download comparison report (CSV)</button>
             <details className="text-sm">
               <summary className="cursor-pointer text-slate-300">Review configuration match details</summary>
               <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-xs">
