@@ -24,6 +24,8 @@ const BenchmarkAnalysis = lazy(() => import("./pages/BenchmarkAnalysis"));
 const Telemetry = lazy(() => import("./pages/Telemetry"));
 const OperationsCenter = lazy(() => import("./pages/OperationsCenter"));
 const LiveCoordination = lazy(() => import("./pages/LiveCoordination"));
+const EnergyIntelligence = lazy(() => import("./pages/EnergyIntelligence"));
+const Forecasting = lazy(() => import("./pages/Forecasting"));
 
 const navigation = [
   { id: "dashboard", label: "Homepage", icon: "01", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
@@ -36,6 +38,8 @@ const navigation = [
   { id: "telemetry", label: "Device readings", icon: "08", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
   { id: "operations", label: "System status", icon: "09", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
   { id: "live-demo", label: "Live coordination", icon: "10", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "energy-lab", label: "Energy intelligence", icon: "11", hint: "Solar, battery, fairness and cost analysis", features: ["Solar and battery scenario modelling","Estimated cost and carbon analysis","EV fairness and research comparisons"] },
+  { id: "forecasting", label: "Load forecasting", icon: "12", hint: "Explore and validate building demand forecasts", features: ["Timestamped load history upload","Rolling-origin model validation","Saved forecast research runs"] },
 ];
 
 function IndiaClock() {
@@ -224,6 +228,8 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
           {active === "telemetry" && <Telemetry />}
                     {active === "operations" && <OperationsCenter />}
                     {active === "live-demo" && <LiveCoordination />}
+          {active === "energy-lab" && <EnergyIntelligence />}
+          {active === "forecasting" && <Forecasting />}
           </div>
 
           </Suspense>
