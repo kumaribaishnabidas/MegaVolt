@@ -31,6 +31,9 @@ export default function SimulationHistory() {
   const [selected, setSelected] = useState([]);
   const [bulkSelected, setBulkSelected] = useState([]);
   const [detail, setDetail] = useState(null);
+  const [reproducibility, setReproducibility] = useState(null);
+  const [reproducibilityLoading, setReproducibilityLoading] = useState(false);
+  const [reproducibilityError, setReproducibilityError] = useState("");
   const [busy, setBusy] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
@@ -88,10 +91,25 @@ export default function SimulationHistory() {
       setError("");
       const record = await api.get(`/api/simulation/history/${id}`);
       setDetail(record);
+      loadReproducibility(id);
       setRescheduleIds([]);
       setReschedule(null);
     } catch (err) {
       setError(err.message);
+    }
+  }
+
+  async function loadReproducibility(id) {
+    setReproducibility(null);
+    setReproducibilityError("");
+    setReproducibilityLoading(true);
+    try {
+      const result = await api.get(`/api/energy/history/${id}/reproducibility`);
+      setReproducibility(result);
+    } catch (err) {
+      setReproducibilityError(err.message || "Reproducibility metadata could not be loaded.");
+    } finally {
+      setReproducibilityLoading(false);
     }
   }
 
@@ -304,7 +322,29 @@ export default function SimulationHistory() {
     </section>}
 
     {detail && <section className="panel p-5 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => { setDetail(null); setReproducibility(null); setReproducibilityError(""); }}>Close details</button></div>
+      <section className="rounded-xl border border-white/10 p-4 space-y-3" aria-live="polite">
+        <div><h4 className="font-semibold text-white">Run reproducibility record</h4><p className="mt-1 text-xs text-slate-400">Captured inputs and runtime fingerprints help audit this saved simulation. They do not guarantee identical solver replay.</p></div>
+        {reproducibilityLoading ? <p className="text-sm text-slate-400">Loading reproducibility metadata…</p>
+          : reproducibilityError ? <p className="text-sm text-amber-200">{reproducibilityError}</p>
+          : reproducibility ? <>
+            <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-amber-300/30 px-2 py-1 text-xs text-amber-200">{reproducibility.status}</span><span className="text-xs text-slate-500">Replay ready: No</span></div>
+            {reproducibility.manifest ? <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><p className="text-xs text-slate-500">Input SHA-256</p><p className="mt-1 break-all font-mono text-xs text-slate-300">{reproducibility.manifest.input_snapshot_sha256}</p></div>
+                <div><p className="text-xs text-slate-500">Source commit</p><p className="mt-1 break-all font-mono text-xs text-slate-300">{reproducibility.manifest.runtime?.source_commit_sha || "Not exposed by deployment"}</p></div>
+                <div><p className="text-xs text-slate-500">Requirements specification SHA-256</p><p className="mt-1 break-all font-mono text-xs text-slate-300">{reproducibility.manifest.runtime?.dependency_spec_sha256 || "Unavailable"}</p></div>
+                <div><p className="text-xs text-slate-500">Container image digest</p><p className="mt-1 break-all font-mono text-xs text-slate-300">{reproducibility.manifest.runtime?.container_image_digest || "Not exposed by deployment"}</p></div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><p className="text-xs text-slate-500">Python / OR-Tools</p><p className="mt-1 text-sm text-slate-300">{reproducibility.manifest.runtime?.python_version || "—"} / {reproducibility.manifest.runtime?.ortools_version || "—"}</p></div>
+                <div><p className="text-xs text-slate-500">CP-SAT settings</p><p className="mt-1 text-sm text-slate-300">{reproducibility.manifest.solver_configuration?.num_search_workers ?? "—"} worker(s) · {reproducibility.manifest.solver_configuration?.max_time_seconds ?? "—"} s · seed {reproducibility.manifest.solver_configuration?.random_seed ?? "—"}</p></div>
+              </div>
+              <details className="text-xs text-slate-400"><summary className="cursor-pointer">Installed package versions</summary><pre className="mt-2 overflow-x-auto rounded-lg bg-black/20 p-3">{JSON.stringify(reproducibility.manifest.runtime?.resolved_packages || {}, null, 2)}</pre></details>
+              <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">{(reproducibility.manifest.readiness_gaps || []).map((gap) => <li key={gap}>{gap}</li>)}</ul>
+            </> : <p className="text-sm text-slate-400">{reproducibility.note || "No replay manifest was stored for this legacy run."}</p>}
+          </> : null}
+      </section>
       {detail.result?.ev_charge_kw && <section className="rounded-xl border border-amber-300/20 bg-amber-300/[0.03] p-4 space-y-3">
         <div><h4 className="font-semibold text-white">Intelligent charging rescheduling</h4><p className="mt-1 text-xs text-slate-400">Choose EVs to re-optimize. Every unselected EV keeps its original slot-by-slot allocation.</p></div>
         <div className="grid gap-2 sm:grid-cols-2">{Object.keys(detail.result.ev_charge_kw).map((id) => <label key={id} className="flex items-center gap-2 rounded-lg border border-white/10 p-2 text-sm text-slate-200"><input type="checkbox" checked={rescheduleIds.includes(id)} onChange={(event) => setRescheduleIds((current) => event.target.checked ? [...current, id] : current.filter((value) => value !== id))} />{id}</label>)}</div>
