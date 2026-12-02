@@ -56,6 +56,31 @@ def test_save_validation_run_fingerprints_without_persisting_raw_series():
     assert not hasattr(db.items[0], "load_kw")
 
 
+def test_changed_dataset_has_a_different_fingerprint():
+    first, second = FakeDB(), FakeDB()
+    a = save_forecast_validation_run(payload(), first)
+    changed = [float(day) for day in range(1, 17)]
+    changed[-1] = 999.0
+    b = save_forecast_validation_run(payload(load_kw=changed), second)
+    assert a["dataset_sha256"] != b["dataset_sha256"]
+
+
+def test_validation_metrics_are_recomputed_by_backend():
+    db = FakeDB()
+    result = save_forecast_validation_run(payload(), db)
+    assert result["metrics"]["fold_count"] == len(result["folds"])
+    assert result["metrics"]["observations_evaluated"] == sum(fold["test_slots"] for fold in result["folds"])
+    assert result["metrics"]["linear_trend"]["mae_kw"] >= 0
+
+
+def test_invalid_rolling_origin_configuration_is_rejected():
+    db = FakeDB()
+    with pytest.raises(HTTPException) as error:
+        save_forecast_validation_run(payload(configuration={"min_train_size": 12, "horizon": 0, "step_size": 4}), db)
+    assert error.value.status_code == 422
+    assert not db.items
+
+
 def test_identical_dataset_has_stable_fingerprint():
     first, second = FakeDB(), FakeDB()
     a = save_forecast_validation_run(payload(), first)
