@@ -88,6 +88,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     power_w = {}
     unmet_watt_minutes = {}
     requested_watt_minutes = {}
+    fulfillment_basis_points = {}
 
     for ev in evs:
         requested = round(ev.required_energy_kwh * 60_000)
@@ -137,8 +138,41 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     best_weighted_unmet = solver.value(weighted_unmet)
 
     # Stage 2: preserve the priority-weighted energy allocation and minimize
-    # maximum grid import after the supplied solar-generation assumption.
+    # the largest gap between positive-request EV fulfilment ratios. Ratios
+    # are represented in basis points (0..10000); zero-energy requests are
+    # excluded. Integer division rounds down consistently for every EV.
     model.add(weighted_unmet == best_weighted_unmet)
+    eligible_fulfillment = []
+    for ev in evs:
+        requested = requested_watt_minutes[ev.id]
+        if requested <= 0:
+            continue
+        fulfillment_bp = model.new_int_var(0, 10_000, f"fulfillment_bp_{ev.id}")
+        model.add_division_equality(
+            fulfillment_bp,
+            (requested - unmet_watt_minutes[ev.id]) * 10_000,
+            requested,
+        )
+        fulfillment_basis_points[ev.id] = fulfillment_bp
+        eligible_fulfillment.append(fulfillment_bp)
+    fairness_status = cp_model.OPTIMAL
+    if eligible_fulfillment:
+        highest_fulfillment = model.new_int_var(0, 10_000, "highest_fulfillment_bp")
+        lowest_fulfillment = model.new_int_var(0, 10_000, "lowest_fulfillment_bp")
+        fulfillment_gap = model.new_int_var(0, 10_000, "fulfillment_gap_bp")
+        model.add_max_equality(highest_fulfillment, eligible_fulfillment)
+        model.add_min_equality(lowest_fulfillment, eligible_fulfillment)
+        model.add(fulfillment_gap == highest_fulfillment - lowest_fulfillment)
+        model.minimize(fulfillment_gap)
+        status = solver.solve(model)
+        if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            raise RuntimeError("OR-Tools could not minimize EV fulfilment disparity.")
+        fairness_status = status
+        best_fulfillment_gap = solver.value(fulfillment_gap)
+        model.add(fulfillment_gap == best_fulfillment_gap)
+
+    # Stage 3: preserve energy allocation and best fairness gap, then minimize
+    # maximum grid import after the supplied solar-generation assumption.
     peak_upper_w = max(
         0,
         max(
@@ -164,8 +198,8 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     best_grid_import_peak_w = solver.value(grid_import_peak_w)
     model.add(grid_import_peak_w == best_grid_import_peak_w)
 
-    # Stage 3: when tariffs are supplied, minimize tariff-weighted EV energy
-    # while preserving the best energy allocation and peak-import result.
+    # Stage 4: when tariffs are supplied, minimize tariff-weighted grid import
+    # while preserving energy allocation, fairness and peak-import results.
     tariff_status = cp_model.OPTIMAL
     if tariffs is not None:
         tariff_cost = sum(
@@ -180,7 +214,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         best_tariff_cost = solver.value(tariff_cost)
         model.add(tariff_cost == best_tariff_cost)
 
-    # Final tie-break: prefer lower net base-load slots and earlier slots.
+    # Stage 5: deterministic tie-break; prefer lower net base-load and earlier slots.
     slot_cost = sum(
         power_w[ev.id, slot] * (100 + max(0, round(grid_base_load_kw[slot] * 10)) + slot)
         for ev in evs for slot in range(horizon)
@@ -231,6 +265,29 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     coordinated_ev_kw = [
         sum(schedule_kw[ev.id][slot] for ev in evs) for slot in range(horizon)
     ]
+    fulfillment_ratios = {
+        ev.id: min(1.0, delivered_kwh[ev.id] / ev.required_energy_kwh)
+        for ev in evs if ev.required_energy_kwh > 0
+    }
+    ratio_values = list(fulfillment_ratios.values())
+    ratio_total = sum(ratio_values)
+    ratio_squares = sum(value * value for value in ratio_values)
+    fairness = {
+        "eligible_ev_count": len(ratio_values),
+        "fulfillment_by_ev": fulfillment_ratios,
+        "jain_fairness_index": (
+            ratio_total * ratio_total / (len(ratio_values) * ratio_squares)
+            if ratio_values and ratio_squares else 1.0
+        ),
+        "fulfillment_gap": max(ratio_values) - min(ratio_values) if ratio_values else 0.0,
+        "mean_fulfillment_percent": (
+            100.0 * ratio_total / len(ratio_values) if ratio_values else 100.0
+        ),
+        "interpretation": (
+            "Fairness is optimized after preserving the priority-weighted energy outcome; "
+            "zero-request EVs are excluded and site limits and availability remain binding."
+        ),
+    }
 
     # Explanatory diagnostics only; no optimizer variables or objectives change.
     bottleneck_slots = []
@@ -328,8 +385,9 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         # optimization stages prove optimality independently.
         "status": (
             "OPTIMAL"
-            if stage_one_status == cp_model.OPTIMAL and stage_two_status == cp_model.OPTIMAL
-            and tariff_status == cp_model.OPTIMAL and status == cp_model.OPTIMAL
+            if stage_one_status == cp_model.OPTIMAL and fairness_status == cp_model.OPTIMAL
+            and stage_two_status == cp_model.OPTIMAL and tariff_status == cp_model.OPTIMAL
+            and status == cp_model.OPTIMAL
             else "FEASIBLE"
         ),
         "slot_minutes": slot_minutes,
@@ -346,6 +404,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         "ev_energy_delivered_kwh": delivered_kwh,
         "ev_energy_unmet_kwh": unmet_kwh,
         "ev_allocation_summary": ev_allocation_summary,
+        "fairness": fairness,
         "coordination_analysis": coordination_analysis,
         "metrics": {
             "uncontrolled_peak_kw": unmanaged_peak,
