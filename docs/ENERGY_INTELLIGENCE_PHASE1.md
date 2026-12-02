@@ -370,3 +370,9 @@ When two saved research groups are selected, the Energy Intelligence page can ex
 ### Configuration-aware research comparability
 
 Research group comparison now checks the complete per-group distribution of the persisted EV fleet count, site import limit and slot duration (including how many runs use each configuration). A missing configuration field is treated as unknown, not as a match. The comparison's `comparable` flag requires matching provenance, algorithm version and configuration profile; warnings identify which checks failed. This is a screening check, not proof that every modelling assumption is identical: charger constraints, tariffs, solar inputs, priorities and other settings are not all persisted in the source run summary.
+
+### Persisted-run reproducibility fingerprints
+
+Each newly created research experiment now includes a SHA-256 fingerprint for every selected saved simulation record. The canonical fingerprint covers the persisted simulation type, provenance, solver status, site limit, slot duration, EV count, saved metrics and saved result payload. Research summaries retain the per-run fingerprints and an ordered group fingerprint manifest. Repeated fingerprinting of an unchanged record is deterministic; a change to fingerprinted content changes its digest.
+
+These are record-integrity and traceability fingerprints, not proof of bit-for-bit solver replay. Legacy simulation records do not consistently retain solver parameters, dependency lock state, runtime image digest or source commit. The API explicitly marks these manifests as not replay-ready and does not invent missing execution metadata.
