@@ -378,3 +378,21 @@ class EnergySensitivityExperiment(Base):
     input_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class ForecastValidationRun(Base):
+    """Versioned rolling-origin forecast validation metadata and aggregate results."""
+    __tablename__ = "forecast_validation_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    schema_version: Mapped[str] = mapped_column(String(80), nullable=False, default="megavolt.rolling-origin-forecast.v1")
+    model_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    data_provenance: Mapped[str] = mapped_column(String(160), nullable=False)
+    dataset_sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    observation_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    configuration_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    metrics_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    folds_json: Mapped[list] = mapped_column(JSON, nullable=False)
+    commit_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
