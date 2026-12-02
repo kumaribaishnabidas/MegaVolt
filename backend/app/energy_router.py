@@ -518,7 +518,7 @@ def save_evening_peak_benchmark_run(payload: dict = Body(...), db: Session = Dep
         schema_version="megavolt.evening-peak-benchmark.v1",
         configuration_json=config, metrics_json=metrics,
         solver_status=str(result["solver_status"])[:24],
-        solver_seed=20261202, commit_sha=commit_sha.lower() if commit_sha else None,
+        solver_seed=result.get("solver_seed", 20261202), commit_sha=commit_sha.lower() if commit_sha else None,
     )
     db.add(item)
     db.commit()
