@@ -48,6 +48,11 @@ def run_evening_peak_benchmark(
     if site_limit_kw is not None:
         if isinstance(site_limit_kw, bool) or not isinstance(site_limit_kw, (int, float)) or not 20 <= site_limit_kw <= 1000:
             raise ValueError("site_limit_kw must be between 20 and 1000.")
+        if site_limit_kw < max(config["building_kw"]):
+            raise ValueError(
+                f"site_limit_kw must be at least the selected scenario's peak building load "
+                f"({max(config['building_kw'])} kW) so the benchmark baseline is feasible."
+            )
         config["site_limit_kw"] = float(site_limit_kw)
     building = list(config["building_kw"])
     horizon = len(building)
