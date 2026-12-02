@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-from app.energy_router import analyze_saved_history, create_research_experiment, get_research_experiment
+from app.energy_router import analyze_saved_history, create_research_experiment, get_research_experiment, bhubaneswar_evening_peak_benchmark
 
 
 class FakeSession:
@@ -140,3 +140,22 @@ def test_get_research_experiment_returns_not_found():
     with pytest.raises(HTTPException) as error:
         get_research_experiment(999, ExperimentSession([]))
     assert error.value.status_code == 404
+
+
+
+def test_evening_peak_api_passes_bounded_custom_assumptions():
+    result = bhubaneswar_evening_peak_benchmark(
+        "apartment",
+        ev_count=15,
+        transformer_rating_kva=200,
+        site_limit_kw=125,
+    )
+    assert result["ev_count"] == 15
+    assert result["transformer_rating_kva"] == 200
+    assert result["site_grid_import_ceiling_kw"] == 125
+
+
+def test_evening_peak_api_maps_invalid_scenario_to_422():
+    with pytest.raises(HTTPException) as exc:
+        bhubaneswar_evening_peak_benchmark("unknown")
+    assert exc.value.status_code == 422
