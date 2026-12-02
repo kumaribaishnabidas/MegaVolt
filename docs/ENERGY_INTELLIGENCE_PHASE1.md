@@ -181,7 +181,7 @@ The matrix is a deterministic sensitivity design, not a statistical factorial st
 The registered simulation request and optimizer now accept optional, slot-aligned `solar_generation_kw` and `tariff_per_kwh` arrays.
 
 - Solar is subtracted from building-plus-EV demand when enforcing the configured site grid-import ceiling. Surplus solar can therefore support EV charging in that slot.
-- The optimizer preserves its first-stage priority-weighted unmet-energy objective, then minimizes maximum modeled grid import, then minimizes tariff-weighted EV charging cost when tariffs are supplied. A final deterministic load-sensitive tie-break is applied after those objectives.
+- The optimizer preserves its first-stage priority-weighted unmet-energy objective, then minimizes maximum modeled grid import, then minimizes tariff-weighted modeled grid-import cost when tariffs are supplied. For fixed building and solar profiles, this is equivalent to minimizing the incremental grid cost attributable to EV charging. A final deterministic load-sensitive tie-break is applied after those objectives.
 - When tariff data is omitted, the optimizer retains its load-sensitive scheduling behavior after the peak-import stage.
 - Tariff optimization prices modeled grid import after solar offset, so EV charging that uses otherwise-surplus solar does not incur an assumed grid-energy cost. The reported estimated EV charging cost is the incremental grid-import cost above the building-only baseline, under the supplied tariff assumptions.
 - Results include `coordinated_grid_import_kw`, `uncontrolled_grid_import_kw`, `solar_generation_kw`, `tariff_per_kwh`, grid-import peak metrics and `estimated_ev_charging_cost`.
