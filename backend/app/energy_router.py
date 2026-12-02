@@ -439,11 +439,16 @@ def electrical_scenario_assessment(payload: dict = Body(...)):
 
 
 @router.get("/benchmarks/evening-peak")
-def bhubaneswar_evening_peak_benchmark(scenario: str = Query(default="apartment")):
-    """Return a deterministic synthetic 18:00–22:00 apartment or IT-park benchmark."""
+def bhubaneswar_evening_peak_benchmark(
+    scenario: str = Query(default="apartment"),
+    ev_count: int | None = Query(default=None, ge=3, le=60),
+    transformer_rating_kva: float | None = Query(default=None, ge=25, le=2000),
+    site_limit_kw: float | None = Query(default=None, ge=20, le=1000),
+):
+    """Return a deterministic synthetic 18:00–22:00 benchmark with bounded overrides."""
     from app.evening_peak_benchmark import run_evening_peak_benchmark
 
     try:
-        return run_evening_peak_benchmark(scenario)
+        return run_evening_peak_benchmark(scenario, ev_count, transformer_rating_kva, site_limit_kw)
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from exc
