@@ -749,3 +749,13 @@ html[data-theme="dark"] .landing-dark-section .landing-feature-link {
   color:#ffffff !important;
   background:#0877c9 !important;
 }
+
+/* Contrast corrections from the full Playwright axe report. */
+.landing-nav .landing-links a { color:#f8fbff !important; }
+.landing-nav .landing-links a:hover { color:#8bd8ff !important; }
+.landing-nav .theme-toggle-mark { color:#07549a !important; }
+.landing-facts small { color:#586a7a !important; }
+.landing-page .demo-synthetic-tag { color:#11685d !important; }
+.landing-page .landing-feature-icon { color:#07549a !important; }
+.landing-page .landing-dark-section .landing-section-heading>p:not(.landing-kicker) { color:#c2d1df !important; }
+.landing-page .landing-dark-section .landing-feature-link { color:#ffffff !important; }
