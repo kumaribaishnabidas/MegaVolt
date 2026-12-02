@@ -10,7 +10,7 @@ const starterPrompts = [
 function loadConversation(key) {
   if (typeof window === "undefined") return [];
   try {
-    const stored = JSON.parse(window.sessionStorage.getItem(key) || "[]");
+    const stored = JSON.parse(window.localStorage.getItem(key) || "[]");
     if (!Array.isArray(stored)) return [];
     return stored.filter((item) =>
       item && ["user", "assistant"].includes(item.role) && typeof item.content === "string"
@@ -33,8 +33,8 @@ export default function AIAssistant({ memoryKey = "public" }) {
 
   useEffect(() => {
     try {
-      if (messages.length) window.sessionStorage.setItem(conversationKey, JSON.stringify(messages.slice(-12)));
-      else window.sessionStorage.removeItem(conversationKey);
+      if (messages.length) window.localStorage.setItem(conversationKey, JSON.stringify(messages.slice(-12)));
+      else window.localStorage.removeItem(conversationKey);
     } catch {
       // Chat still works if browser storage is unavailable.
     }
@@ -93,7 +93,7 @@ export default function AIAssistant({ memoryKey = "public" }) {
             {messages.length === 0 && (
               <div className="space-y-3">
                 <div className="ai-message ai-message-assistant">
-                  Ask me how a charging plan was built or what a chart means. I can explain saved project results, but I can’t change a schedule or operate equipment.
+                  Ask about MegaVolt, EV charging coordination, optimization, solar-aware planning, cost concepts, fairness, research or the demo. I cannot access private site records or operate equipment.
                 </div>
                 {available ? <div className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Try asking</p>
@@ -106,7 +106,7 @@ export default function AIAssistant({ memoryKey = "public" }) {
                 <div className={item.role === "user" ? "ai-message ai-message-user" : "ai-message ai-message-assistant"}>{item.content}</div>
               </div>
             ))}
-            {busy && <div className="ai-message ai-message-assistant">I’m checking the saved results...</div>}
+            {busy && <div className="ai-message ai-message-assistant">I’m preparing an explanation...</div>}
             {error && <div className="rounded-lg border border-rose-300/20 bg-rose-300/5 p-3 text-xs text-rose-200">{error}</div>}
           </div>
           <form className="ai-assistant-composer" onSubmit={submit}>
@@ -121,7 +121,7 @@ export default function AIAssistant({ memoryKey = "public" }) {
             />
             <button type="submit" disabled={!available || busy || !draft.trim()} aria-label="Send message">Send</button>
           </form>
-          <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">Your recent chat is saved only in this browser tab. Clear it any time. The public assistant cannot access private site records or operate equipment. Don’t enter passwords or private details.</p>
+          <p className="px-4 pb-3 text-[10px] leading-4 text-slate-500">Your recent chat is saved in this browser on this device. Clear it any time. The assistant cannot access private site records or operate equipment. Don’t enter passwords or private details.</p>
         </section>
       )}
       <button type="button" className="ai-assistant-launcher" onClick={() => setOpen((value) => !value)} aria-expanded={open} >
