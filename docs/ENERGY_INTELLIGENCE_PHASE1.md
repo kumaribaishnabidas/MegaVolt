@@ -219,3 +219,40 @@ The production CP-SAT optimizer accepts an optional non-negative integer `solver
 The synthetic objective benchmark passes each scenario's deterministic seed into the production optimizer and writes `solver_seed` to each CSV trial row. Repeated trials should distinguish two ideas: a fixed seed/input repeatability check, and different seeded synthetic scenarios used to sample scenario variability. A different scenario seed changes generated EV/load assumptions; it does not itself establish statistical significance or algorithm superiority.
 
 Validation includes repeated identical-input runs for multiple seeds and invalid-seed rejection. Record the commit SHA, OR-Tools version, scenario seed, solver seed, input configuration, solver status and objective-stage statuses alongside any research result.
+
+
+## Rolling-origin forecast validation
+
+The backend forecasting utilities now include an expanding-window rolling-origin backtest, and `backend/scripts/rolling_origin_forecast.py` exports reproducible fold-level and aggregate research artifacts.
+
+### Input format
+
+Supply a chronological CSV with exactly these required columns (additional columns are ignored):
+
+```csv
+timestamp,load_kw
+2026-01-01T00:00:00+05:30,18.4
+2026-01-01T00:30:00+05:30,17.9
+2026-01-01T01:00:00+05:30,17.2
+```
+
+Run from the `backend/` directory:
+
+```bash
+python scripts/rolling_origin_forecast.py path/to/load-history.csv \
+  --min-train-size 48 --horizon 4 --step-size 4 \
+  --output-prefix benchmark-results/rolling-origin
+```
+
+The runner writes a versioned JSON artifact with aggregate metrics, fold metadata, Python/NumPy versions, configuration and provenance notes, plus a CSV with one row per fold. Set `MEGAVOLT_COMMIT_SHA` in the environment when recording a run to include the source revision. The models are deterministic, so no random seed is used.
+
+### Validation protocol
+
+- Timestamps must be valid ISO-8601 strings, strictly increasing, unique, and consistently timezone-aware or consistently timezone-naive.
+- The default initial training window is 48 slots; each fold forecasts the next four slots and advances by four slots. Training history expands at each origin.
+- Each fold fits its linear trend using only the historical prefix before that fold's test window. A last-observed-value persistence forecast is reported as a baseline.
+- Reports include MAE, RMSE and sMAPE for every fold and pooled out-of-sample predictions. sMAPE is defined as zero for a slot where both actual and predicted values are zero.
+- The CSV must contain real timestamped history supplied by the operator. The script does not bundle fabricated site measurements or fetch telemetry.
+- Results remain research/decision-support evidence, not a guarantee of future site accuracy. Document site, meter, units, sampling interval, missing-data handling and data provenance before interpreting results.
+
+Tests cover fold chronology, expanding training sizes, zero-load sMAPE behavior, invalid timestamp order/alignment, minimum history, and a leakage guard proving that changing observations after the first test window does not alter that fold's result.
