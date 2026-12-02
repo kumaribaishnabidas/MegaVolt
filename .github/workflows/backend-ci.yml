@@ -1,0 +1,61 @@
+name: MegaVolt backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: megavolt
+          POSTGRES_USER: megavolt
+          POSTGRES_PASSWORD: megavolt
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U megavolt -d megavolt"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://megavolt:megavolt@localhost:5432/megavolt
+      MEGAVOLT_AUTH_ENABLED: "false"
+      MQTT_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+      - name: Run backend tests
+        working-directory: backend
+        run: python -m pytest
+      - name: Build backend container with source identifier
+        run: |
+          docker build \
+            --build-arg SOURCE_COMMIT_SHA="${GITHUB_SHA}" \
+            --tag megavolt-api:ci \
+            backend
