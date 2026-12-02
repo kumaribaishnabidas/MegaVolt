@@ -87,3 +87,12 @@ def test_compare_flags_different_base_profiles():
     result = compare_sensitivity_experiments({"experiment_ids":[1,2]}, db)
     assert result["schema_compatible"] is False
     assert result["compatibility_checks"]["base_profiles"] is False
+
+
+def test_compare_flags_different_battery_assumptions():
+    db = FakeDB()
+    save_sensitivity_experiment({"name": "No battery", "input": payload()}, db)
+    save_sensitivity_experiment({"name": "Battery scenario", "input": payload(battery_capacity_kwh=20, initial_battery_soc_kwh=10, battery_charge_limit_kw=5, battery_discharge_limit_kw=5)}, db)
+    result = compare_sensitivity_experiments({"experiment_ids": [1, 2]}, db)
+    assert result["schema_compatible"] is False
+    assert result["compatibility_checks"]["battery_assumptions"] is False
