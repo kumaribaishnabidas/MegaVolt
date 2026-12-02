@@ -354,3 +354,19 @@ def test_optimizer_excludes_zero_energy_requests_from_fairness():
 
     assert result["fairness"]["eligible_ev_count"] == 1
     assert result["fairness"]["fulfillment_by_ev"] == {"EV-POSITIVE": pytest.approx(1)}
+
+
+def test_optimizer_exposes_per_stage_optimality_proof_status():
+    request = ev(identifier="EV-STAGE-STATUS", arrival=0, departure=2, energy=1, power=1)
+    result = optimize_schedule(
+        5, 60, [1, 1], [request], tariff_per_kwh=[8, 6]
+    )
+
+    assert result["lexicographic_optimality_proven"] is True
+    assert result["objective_stage_statuses"] == {
+        "priority_weighted_energy": "OPTIMAL",
+        "fulfillment_fairness": "OPTIMAL",
+        "grid_import_peak": "OPTIMAL",
+        "tariff_cost": "OPTIMAL",
+        "load_sensitive_tiebreak": "OPTIMAL",
+    }
