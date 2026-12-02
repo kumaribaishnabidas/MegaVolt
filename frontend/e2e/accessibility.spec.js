@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("homepage has no critical WCAG accessibility violations", async ({ page }) => {
+test("public homepage has no serious or critical WCAG accessibility violations", async ({ page }) => {
   await page.goto("/");
   const report = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

@@ -21,7 +21,7 @@ services:
       - key: MEGAVOLT_AUTH_ENABLED
         value: "true"
       - key: MEGAVOLT_REGISTRATION_ENABLED
-        value: "true"
+        value: "false"
       - key: DEMO_MODE_ENABLED
         value: "true"
       - key: MEGAVOLT_AUTH_SECRET
@@ -39,7 +39,7 @@ services:
       - key: MEGAVOLT_GOOGLE_VIEWER_EMAILS
         sync: false
       - key: CORS_ALLOWED_ORIGINS
-        value: https://megavolt-web.onrender.com,https://megavolt-chhatralekha.vercel.app
+        value: https://megavolt-web.onrender.com
       - key: SENTRY_ENVIRONMENT
         value: production
       - key: TELEMETRY_STALE_AFTER_SECONDS
