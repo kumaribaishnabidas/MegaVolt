@@ -385,3 +385,7 @@ The manifest deliberately reports `replay_ready: false`. A complete dependency-l
 
 
 The requirements digest is a fingerprint of the checked-in version-range specification, not a resolved lockfile: transitive dependency versions can still vary. MegaVolt currently does not check in a fully resolved Python lockfile. The manifest records selected installed package versions to improve diagnostics, while leaving replay readiness false until a resolved dependency set and immutable deployment image can be verified.
+
+### Backend image source identification
+
+The backend Dockerfile accepts an optional `SOURCE_COMMIT_SHA` build argument and exposes it as `GIT_COMMIT_SHA` for the replay manifest. Local and CI image builds can pass the checked-out commit with `docker build --build-arg SOURCE_COMMIT_SHA="$(git rev-parse HEAD)" -f backend/Dockerfile backend`. Render's runtime-provided `RENDER_GIT_COMMIT` remains preferred when available. Builds that omit the argument and run outside Render correctly report the source commit as unavailable; the Dockerfile does not guess it. This identifies source, but does not make the image immutable or supply its registry digest.
