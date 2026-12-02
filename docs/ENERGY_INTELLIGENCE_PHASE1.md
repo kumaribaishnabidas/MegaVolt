@@ -282,3 +282,8 @@ The Forecasting page allows selection of two to four saved validation runs. The 
 ### Forecast comparison report exports
 
 When two to four saved validation runs are selected, the comparison workspace can export a CSV containing run identifiers, dataset fingerprints, model versions, validation configurations, aggregate trend/persistence MAE, RMSE and sMAPE, metric deltas relative to the first selected run, and fold-level metrics with training/test-window metadata. CSV cells are quoted and formula-like text is prefixed to reduce spreadsheet formula-injection risk. The Print / Save PDF action opens the browser print dialog with a report-focused landscape layout; choose the browser's Save as PDF destination to create a PDF. Reports contain computed validation summaries and fingerprints, not raw source observations.
+
+
+### Fold-wise forecast accuracy charts
+
+Expanded saved validation runs now include an interactive line chart comparing the linear-trend model with the last-value persistence baseline across chronological future-only folds. Users can switch between MAE (kW), RMSE (kW) and sMAPE (%). The chart complements the fold table: it helps reveal variation between validation windows that can be hidden by pooled averages. Lower error is better. These visualizations remain retrospective research diagnostics and do not establish accuracy on future or unmeasured site conditions.
