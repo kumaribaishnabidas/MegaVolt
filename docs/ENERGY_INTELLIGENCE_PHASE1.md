@@ -376,3 +376,9 @@ Research group comparison now checks the complete per-group distribution of the 
 Each newly created research experiment now includes a SHA-256 fingerprint for every selected saved simulation record. The canonical fingerprint covers the persisted simulation type, provenance, solver status, site limit, slot duration, EV count, saved metrics and saved result payload. Research summaries retain the per-run fingerprints and an ordered group fingerprint manifest. Repeated fingerprinting of an unchanged record is deterministic; a change to fingerprinted content changes its digest.
 
 These are record-integrity and traceability fingerprints, not proof of bit-for-bit solver replay. Legacy simulation records do not consistently retain solver parameters, dependency lock state, runtime image digest or source commit. The API explicitly marks these manifests as not replay-ready and does not invent missing execution metadata.
+
+### Solver replay manifests (new simulation runs)
+
+New `/api/simulation/run` records now retain a versioned replay manifest inside the saved result. It includes the exact validated request snapshot (building load, EV requests, solar and tariff assumptions), a SHA-256 input digest, the optimizer's explicit CP-SAT configuration (time limit, worker count, random seed and objective-stage order), Python and OR-Tools versions, and a deployment commit SHA when the platform exposes one. The read-only endpoint `GET /api/energy/history/{run_id}/reproducibility` returns this manifest. Older runs are reported as `legacy_metadata_unavailable`; no historical inputs are guessed or reconstructed.
+
+The manifest deliberately reports `replay_ready: false`. A complete dependency-lock digest and deployment image digest are not yet captured, and matching solver inputs/settings alone do not guarantee bit-for-bit identical schedules across builds or platforms. The endpoint is an auditability aid, not a replay executor or an engineering certification.
