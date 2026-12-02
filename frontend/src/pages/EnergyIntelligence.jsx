@@ -59,6 +59,10 @@ export default function EnergyIntelligence() {
   const [electricalResult, setElectricalResult] = useState(null);
   const [electricalBusy, setElectricalBusy] = useState(false);
   const [electricalError, setElectricalError] = useState("");
+  const [benchmarkType, setBenchmarkType] = useState("apartment");
+  const [benchmarkResult, setBenchmarkResult] = useState(null);
+  const [benchmarkBusy, setBenchmarkBusy] = useState(false);
+  const [benchmarkError, setBenchmarkError] = useState("");
 
   useEffect(() => {
     api.get("/api/simulation/history?limit=100")
@@ -106,6 +110,20 @@ export default function EnergyIntelligence() {
 
   function updateElectrical(key, value) {
     setElectricalInputs((current) => ({ ...current, [key]: value }));
+  }
+
+  async function runEveningBenchmark() {
+    setBenchmarkBusy(true);
+    setBenchmarkError("");
+    setBenchmarkResult(null);
+    try {
+      const response = await api.get("/api/energy/benchmarks/evening-peak?scenario=" + benchmarkType);
+      setBenchmarkResult(response);
+    } catch (err) {
+      setBenchmarkError(err.message || "Evening peak benchmark could not be completed.");
+    } finally {
+      setBenchmarkBusy(false);
+    }
   }
 
   async function runElectricalAssessment() {
@@ -225,6 +243,47 @@ export default function EnergyIntelligence() {
     </header>
 
     <EnergySensitivity />
+
+    <section className="panel space-y-5 p-5 md:p-6">
+      <div>
+        <p className="eyebrow">TX-ELE-03 · BHUBANESWAR DEMONSTRATION</p>
+        <h3 className="font-semibold text-white">18:00–22:00 evening peak stress test</h3>
+        <p className="muted mt-1">Run a reproducible synthetic residential or IT park fleet through unmanaged ASAP charging and the CP-SAT coordinator. Each scenario uses sixteen 15-minute slots.</p>
+      </div>
+      {benchmarkError && <Notice type="error">{benchmarkError}</Notice>}
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="field-label min-w-52">Site scenario
+          <select className="field-input mt-2 w-full" value={benchmarkType} onChange={(event) => { setBenchmarkType(event.target.value); setBenchmarkResult(null); }}>
+            <option value="apartment">Residential apartment · 12 EVs</option>
+            <option value="it_park">IT park campus · 30 EVs</option>
+          </select>
+        </label>
+        <button type="button" className="primary-button" disabled={benchmarkBusy} onClick={runEveningBenchmark}>{benchmarkBusy ? "Running benchmark…" : "Run evening peak stress test"}</button>
+      </div>
+      {benchmarkResult && <>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard label="Unmanaged peak" value={benchmarkResult.unmanaged.peak_total_load_kw.toFixed(1)} unit="kW" />
+          <MetricCard label="Coordinated peak" value={benchmarkResult.coordinated.peak_total_load_kw.toFixed(1)} unit="kW" />
+          <MetricCard label="Peak reduction" value={benchmarkResult.peak_reduction_kw.toFixed(1)} unit="kW" detail={benchmarkResult.peak_reduction_percent.toFixed(1) + "% relative to unmanaged"} />
+          <MetricCard label="Unmet EV energy" value={benchmarkResult.energy_unmet_kwh.toFixed(2)} unit="kWh" detail={benchmarkResult.energy_delivered_kwh.toFixed(2) + " kWh delivered"} />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-white/10 text-slate-400"><th className="p-2">Electrical metric</th><th className="p-2">Unmanaged</th><th className="p-2">Coordinated</th></tr></thead>
+            <tbody>
+              <tr className="border-b border-white/5"><td className="p-2">Peak transformer loading</td><td className="p-2">{benchmarkResult.unmanaged.peak_transformer_loading_percent.toFixed(1)}%</td><td className="p-2">{benchmarkResult.coordinated.peak_transformer_loading_percent.toFixed(1)}%</td></tr>
+              <tr className="border-b border-white/5"><td className="p-2">Slots above nameplate</td><td className="p-2">{benchmarkResult.unmanaged.over_nameplate_slots}</td><td className="p-2">{benchmarkResult.coordinated.over_nameplate_slots}</td></tr>
+              <tr className="border-b border-white/5"><td className="p-2">Maximum phase imbalance</td><td className="p-2">{benchmarkResult.unmanaged.max_phase_imbalance_percent.toFixed(1)}%</td><td className="p-2">{benchmarkResult.coordinated.max_phase_imbalance_percent.toFixed(1)}%</td></tr>
+              <tr className="border-b border-white/5"><td className="p-2">Estimated maximum voltage drop</td><td className="p-2">{benchmarkResult.unmanaged.max_estimated_voltage_drop_percent.toFixed(2)}%</td><td className="p-2">{benchmarkResult.coordinated.max_estimated_voltage_drop_percent.toFixed(2)}%</td></tr>
+              <tr className="border-b border-white/5"><td className="p-2">Estimated winding hot-spot</td><td className="p-2">{benchmarkResult.unmanaged.max_estimated_hotspot_temperature_c.toFixed(1)}°C</td><td className="p-2">{benchmarkResult.coordinated.max_estimated_hotspot_temperature_c.toFixed(1)}°C</td></tr>
+              <tr><td className="p-2">Over-nameplate duration</td><td className="p-2">{benchmarkResult.unmanaged.over_nameplate_duration_minutes} min</td><td className="p-2">{benchmarkResult.coordinated.over_nameplate_duration_minutes} min</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-slate-500">{benchmarkResult.scenario_label} · {benchmarkResult.ev_count} EVs · {benchmarkResult.transformer_rating_kva} kVA transformer · {benchmarkResult.solver} ({benchmarkResult.solver_status}). Data provenance: {benchmarkResult.data_provenance}.</p>
+        <Notice>{benchmarkResult.note} Transformer, phase and feeder indicators are approximate screening estimates, not measured Bhubaneswar utility data or protection settings.</Notice>
+      </>}
+    </section>
 
     {error && <Notice type="error">{error}</Notice>}
 
