@@ -106,8 +106,15 @@ export default function EnergyIntelligence() {
   const [benchmarkResult, setBenchmarkResult] = useState(null);
   const [benchmarkBusy, setBenchmarkBusy] = useState(false);
   const [benchmarkError, setBenchmarkError] = useState("");
+  const [benchmarkHistory, setBenchmarkHistory] = useState([]);
+  const [benchmarkHistoryError, setBenchmarkHistoryError] = useState("");
+  const [benchmarkSaveBusy, setBenchmarkSaveBusy] = useState(false);
+  const [benchmarkRunName, setBenchmarkRunName] = useState("Evening peak benchmark");
 
   useEffect(() => {
+    api.get("/api/energy/benchmarks/evening-peak/runs?limit=10")
+      .then((response) => setBenchmarkHistory(response.items || []))
+      .catch((err) => setBenchmarkHistoryError(err.message || "Benchmark history could not be loaded."));
     api.get("/api/simulation/history?limit=100")
       .then((records) => {
         setSavedRuns(records);
@@ -174,6 +181,20 @@ export default function EnergyIntelligence() {
       setBenchmarkError(err.message || "Evening peak benchmark could not be completed.");
     } finally {
       setBenchmarkBusy(false);
+    }
+  }
+
+  async function saveEveningBenchmark() {
+    if (!benchmarkResult) return;
+    setBenchmarkSaveBusy(true);
+    setBenchmarkHistoryError("");
+    try {
+      const saved = await api.post("/api/energy/benchmarks/evening-peak/runs", { name: benchmarkRunName, result: benchmarkResult });
+      setBenchmarkHistory((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 10));
+    } catch (err) {
+      setBenchmarkHistoryError(err.message || "Benchmark run could not be saved.");
+    } finally {
+      setBenchmarkSaveBusy(false);
     }
   }
 
@@ -335,6 +356,23 @@ export default function EnergyIntelligence() {
           <MetricCard label="Unmet EV energy" value={benchmarkResult.energy_unmet_kwh.toFixed(2)} unit="kWh" detail={benchmarkResult.energy_delivered_kwh.toFixed(2) + " kWh delivered"} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-700/60 p-3">
+          <label className="field-label min-w-52 flex-1">Save this run as
+            <input className="field-input mt-2 w-full" maxLength="160" value={benchmarkRunName} onChange={(event) => setBenchmarkRunName(event.target.value)} />
+          </label>
+          <button type="button" className="secondary-button" disabled={benchmarkSaveBusy || !benchmarkRunName.trim()} onClick={saveEveningBenchmark}>{benchmarkSaveBusy ? "Saving…" : "Save benchmark run"}</button>
+        </div>
+        {benchmarkHistoryError && <Notice type="error">{benchmarkHistoryError}</Notice>}
+        <div className="panel p-4 space-y-3">
+          <h4 className="font-semibold text-white">Recent benchmark history</h4>
+          {benchmarkHistory.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+            <thead><tr className="text-slate-400"><th className="py-2 pr-3">Run</th><th className="py-2 pr-3">Scenario</th><th className="py-2 pr-3">EVs</th><th className="py-2 pr-3">Peak reduction</th><th className="py-2">Solver</th></tr></thead>
+            <tbody>{benchmarkHistory.map((run) => <tr key={run.id} className="border-t border-slate-700/50">
+              <td className="py-2 pr-3">{run.name}</td><td className="py-2 pr-3">{run.scenario === "it_park" ? "IT park" : "Apartment"}</td>
+              <td className="py-2 pr-3">{run.configuration.ev_count}</td><td className="py-2 pr-3">{Number(run.metrics.peak_reduction_kw).toFixed(1)} kW</td><td className="py-2">{run.solver_status}</td>
+            </tr>)}</tbody>
+          </table></div> : <p className="muted text-sm">No saved benchmark runs yet. Save a run to build a reproducible history.</p>}
+        </div>
           <p className="text-xs text-slate-500">Slot-by-slot curves use the same synthetic benchmark output as the summary above.</p>
           <button type="button" className="secondary-button" onClick={() => downloadEveningBenchmarkCsv(benchmarkResult)}>Export benchmark CSV</button>
         </div>
