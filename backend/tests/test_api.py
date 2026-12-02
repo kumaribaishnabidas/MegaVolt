@@ -853,6 +853,9 @@ def test_simulation_persists_reproducibility_manifest_and_exposes_it(client):
     assert len(manifest["input_snapshot_sha256"]) == 64
     assert manifest["solver_configuration"]["random_seed"] == 0
     assert manifest["runtime"]["python_version"]
+    assert len(manifest["runtime"]["dependency_spec_sha256"]) == 64
+    assert manifest["runtime"]["resolved_packages"]["ortools"]
+    assert "container_image_digest" in manifest["runtime"]
     assert manifest["replay_ready"] is False
 
     detail = client.get(f"/api/energy/history/{run_id}/reproducibility")
