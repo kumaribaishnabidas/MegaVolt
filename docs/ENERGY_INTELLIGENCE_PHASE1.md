@@ -337,3 +337,7 @@ The `GET /api/energy/benchmarks/evening-peak` endpoint accepts optional `ev_coun
 
 
 For feasibility, a custom site import ceiling must also be at least the selected scenario's peak building-only load (96 kW for the apartment preset, 220 kW for the IT-park preset). This prevents asking the optimizer to satisfy a ceiling that the non-EV building load already exceeds.
+
+### Reproducible evening-peak benchmark history
+
+Benchmark summaries can be saved with `POST /api/energy/benchmarks/evening-peak/runs`, listed with `GET /api/energy/benchmarks/evening-peak/runs?limit=10` (optionally filtered by `scenario`), and retrieved by ID. The Energy Intelligence page provides a save action and a recent-history table. Each record stores the scenario, EV count, transformer rating, site import ceiling, solver status/seed, headline unmanaged-versus-coordinated metrics, and optional source commit SHA. The database intentionally stores compact summaries rather than per-slot traces; download the CSV from the live result when detailed slot-level data is required. Records retain the `synthetic_demo` provenance label and are not measured-site evidence.
