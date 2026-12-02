@@ -1006,7 +1006,7 @@ def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
 @app.post("/api/simulation/run")
 def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     try:
-        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
+        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs,solar_generation_kw=payload.solar_generation_kw,tariff_per_kwh=payload.tariff_per_kwh),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
         record = SimulationRun(
             simulation_type=result["simulation_type"], data_provenance=payload.data_provenance, solver_status=result["status"],
             site_limit_kw=payload.site_limit_kw, slot_minutes=payload.slot_minutes,
