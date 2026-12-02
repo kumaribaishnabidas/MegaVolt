@@ -736,3 +736,16 @@ button:disabled:hover { transform: none; box-shadow: none; }
 .landing-resource-grid a:hover { transform:translateY(-3px); border-color:#8bc8dc; box-shadow:0 12px 28px rgba(16,52,74,.10); }
 html[data-theme="dark"] .landing-resource-grid small { color:#b5c6d0 !important; }
 @media (prefers-reduced-motion:reduce) { .landing-resource-grid a { transition:none; } .landing-resource-grid a:hover { transform:none; } }
+
+/* Public landing contrast fixes verified against browser accessibility findings. */
+html[data-theme="light"] .landing-dark-section .landing-feature-link {
+  color:#ffffff !important;
+  background:#0877c9 !important;
+  border-color:#0877c9 !important;
+}
+html[data-theme="light"] .landing-disclaimer { color:#526477 !important; }
+html[data-theme="dark"] .landing-disclaimer { color:#c0ced8 !important; }
+html[data-theme="dark"] .landing-dark-section .landing-feature-link {
+  color:#ffffff !important;
+  background:#0877c9 !important;
+}
