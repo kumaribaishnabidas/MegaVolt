@@ -1,6 +1,8 @@
 import asyncio
 import platform
 import hashlib
+import importlib.metadata
+from pathlib import Path
 import ortools
 import logging
 import json
@@ -1016,6 +1018,23 @@ def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: S
             or None
         )
         input_snapshot = payload.model_dump(mode="json")
+        requirements_path = Path(__file__).resolve().parent / "requirements.txt"
+        dependency_spec_sha256 = (
+            hashlib.sha256(requirements_path.read_bytes()).hexdigest()
+            if requirements_path.is_file()
+            else None
+        )
+        resolved_packages = {}
+        for distribution in ("fastapi", "sqlalchemy", "ortools", "numpy", "pandas", "pydantic", "uvicorn"):
+            try:
+                resolved_packages[distribution] = importlib.metadata.version(distribution)
+            except importlib.metadata.PackageNotFoundError:
+                resolved_packages[distribution] = None
+        image_digest = (
+            os.getenv("RENDER_IMAGE_DIGEST", "").strip()
+            or os.getenv("CONTAINER_IMAGE_DIGEST", "").strip()
+            or None
+        )
         result["reproducibility_manifest"] = {
             "schema": "megavolt.solver-replay-manifest.v1",
             "input_snapshot": input_snapshot,
@@ -1027,10 +1046,14 @@ def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: S
                 "python_version": platform.python_version(),
                 "ortools_version": getattr(ortools, "__version__", None),
                 "source_commit_sha": source_commit,
+                "dependency_spec_sha256": dependency_spec_sha256,
+                "resolved_packages": resolved_packages,
+                "container_image_digest": image_digest,
             },
             "replay_ready": False,
             "readiness_gaps": [
-                "A complete dependency-lock digest and deployment image digest are not captured.",
+                "The requirements file is a version-range specification, not a fully resolved dependency lock; its digest alone cannot reproduce transitive dependencies.",
+                "A deployment image digest is recorded only when the hosting platform exposes one.",
                 "A matching source commit and runtime environment must be verified before replay.",
                 "CP-SAT does not guarantee bit-for-bit identical schedules across different solver builds or platforms.",
             ],
