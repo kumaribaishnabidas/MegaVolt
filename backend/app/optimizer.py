@@ -63,7 +63,15 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         return {
             "solver": "Google OR-Tools CP-SAT",
             "solver_seed": solver_seed,
-            "status": "OPTIMAL",
+            "solver_configuration": {
+                "engine": "OR-Tools CP-SAT",
+                "max_time_seconds": 8.0,
+                "num_search_workers": 1,
+                "random_seed": solver_seed,
+                "objective_stages": ["priority_weighted_energy", "fulfillment_fairness", "grid_import_peak", "tariff_cost", "load_sensitive_tiebreak"],
+                "configuration_schema": "megavolt.cpsat-config.v1",
+            },
+                        "status": "OPTIMAL",
             "lexicographic_optimality_proven": True,
             "objective_stage_statuses": {
                 "priority_weighted_energy": "OPTIMAL",
@@ -414,7 +422,15 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     return {
         "solver": "Google OR-Tools CP-SAT",
         "solver_seed": solver_seed,
-        # The full lexicographic objective is proven optimal only when both
+            "solver_configuration": {
+                "engine": "OR-Tools CP-SAT",
+                "max_time_seconds": 8.0,
+                "num_search_workers": 1,
+                "random_seed": solver_seed,
+                "objective_stages": ["priority_weighted_energy", "fulfillment_fairness", "grid_import_peak", "tariff_cost", "load_sensitive_tiebreak"],
+                "configuration_schema": "megavolt.cpsat-config.v1",
+            },
+                    # The full lexicographic objective is proven optimal only when both
         # optimization stages prove optimality independently.
         "status": (
             "OPTIMAL"
