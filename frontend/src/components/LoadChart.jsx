@@ -38,5 +38,5 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
     },
   };
 
-  return <div className="h-80 w-full"><Line data={data} options={options} /></div>;
+  return <div className="h-80 w-full"><Line data={data} options={options} role="img" aria-label={title} /></div>;
 }
