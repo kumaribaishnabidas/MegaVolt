@@ -486,7 +486,7 @@ def save_evening_peak_benchmark_run(payload: dict = Body(...), db: Session = Dep
             "ev_count": int(result["ev_count"]),
             "transformer_rating_kva": float(result["transformer_rating_kva"]),
             "site_grid_import_ceiling_kw": float(result["site_grid_import_ceiling_kw"]),
-            "time_window": result.get("time_window", {}),
+            "time_window": {},
         }
         if isinstance(result["ev_count"], bool) or not 3 <= config["ev_count"] <= 60:
             raise ValueError("Invalid EV count.")
@@ -494,6 +494,17 @@ def save_evening_peak_benchmark_run(payload: dict = Body(...), db: Session = Dep
             raise ValueError("Invalid transformer rating.")
         if not math.isfinite(config["site_grid_import_ceiling_kw"]) or not 20 <= config["site_grid_import_ceiling_kw"] <= 1000:
             raise ValueError("Invalid site ceiling.")
+        window = result.get("time_window", {})
+        if not isinstance(window, dict):
+            raise ValueError("time_window must be an object.")
+        slot_minutes = int(window.get("slot_minutes", 15))
+        slot_count = int(window.get("slot_count", 16))
+        if not 1 <= slot_minutes <= 1440 or not 1 <= slot_count <= 96:
+            raise ValueError("Invalid benchmark time window.")
+        config["time_window"] = {"slot_minutes": slot_minutes, "slot_count": slot_count}
+        solver_seed = result.get("solver_seed", 20261202)
+        if isinstance(solver_seed, bool) or not isinstance(solver_seed, int) or not 0 <= solver_seed <= 2147483647:
+            raise ValueError("solver_seed must be a non-negative 32-bit integer.")
         def finite_metric(value, label):
             number = float(value)
             if not math.isfinite(number):
@@ -518,7 +529,7 @@ def save_evening_peak_benchmark_run(payload: dict = Body(...), db: Session = Dep
         schema_version="megavolt.evening-peak-benchmark.v1",
         configuration_json=config, metrics_json=metrics,
         solver_status=str(result["solver_status"])[:24],
-        solver_seed=result.get("solver_seed", 20261202), commit_sha=commit_sha.lower() if commit_sha else None,
+        solver_seed=solver_seed, commit_sha=commit_sha.lower() if commit_sha else None,
     )
     db.add(item)
     db.commit()
