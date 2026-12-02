@@ -392,3 +392,21 @@ def test_optimizer_rejects_invalid_solver_seed():
         optimize_schedule(5, 60, [0], [request], solver_seed=-1)
     with pytest.raises(ValueError, match="solver_seed"):
         optimize_schedule(5, 60, [0], [request], solver_seed=1.5)
+
+
+def test_optimizer_exposes_explicit_solver_configuration_for_research_manifest():
+    request = ev(identifier="EV-MANIFEST", arrival=0, departure=2, energy=1, power=1)
+    result = optimize_schedule(5, 60, [1, 1], [request], solver_seed=17)
+    config = result["solver_configuration"]
+    assert config["configuration_schema"] == "megavolt.cpsat-config.v1"
+    assert config["engine"] == "OR-Tools CP-SAT"
+    assert config["max_time_seconds"] == 8.0
+    assert config["num_search_workers"] == 1
+    assert config["random_seed"] == 17
+    assert config["objective_stages"][-1] == "load_sensitive_tiebreak"
+
+
+def test_empty_ev_scenario_still_reports_solver_configuration():
+    result = optimize_schedule(5, 60, [1], [], solver_seed=9)
+    assert result["solver_configuration"]["random_seed"] == 9
+    assert result["solver_configuration"]["num_search_workers"] == 1
