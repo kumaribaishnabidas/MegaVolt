@@ -165,7 +165,8 @@ export default function EnergyIntelligence() {
       const siteLimit = Number(benchmarkSiteLimit);
       if (!Number.isInteger(evCount) || evCount < 3 || evCount > 60) throw new Error("EV fleet size must be a whole number from 3 to 60.");
       if (!Number.isFinite(transformer) || transformer < 25 || transformer > 2000) throw new Error("Transformer rating must be between 25 and 2000 kVA.");
-      if (!Number.isFinite(siteLimit) || siteLimit < 20 || siteLimit > 1000) throw new Error("Site import ceiling must be between 20 and 1000 kW.");
+      const minimumSiteLimit = benchmarkType === "apartment" ? 96 : 220;
+      if (!Number.isFinite(siteLimit) || siteLimit < minimumSiteLimit || siteLimit > 1000) throw new Error("For this preset, site import ceiling must be at least " + minimumSiteLimit + " kW and no more than 1000 kW.");
       const params = new URLSearchParams({ scenario: benchmarkType, ev_count: String(evCount), transformer_rating_kva: String(transformer), site_limit_kw: String(siteLimit) });
       const response = await api.get("/api/energy/benchmarks/evening-peak?" + params.toString());
       setBenchmarkResult(response);
@@ -322,7 +323,7 @@ export default function EnergyIntelligence() {
           <input className="field-input mt-2 w-full" type="number" min="25" max="2000" step="5" value={benchmarkTransformer} onChange={(event) => { setBenchmarkTransformer(event.target.value); setBenchmarkResult(null); }} />
         </label>
         <label className="field-label min-w-36">Site ceiling (kW)
-          <input className="field-input mt-2 w-full" type="number" min="20" max="1000" step="1" value={benchmarkSiteLimit} onChange={(event) => { setBenchmarkSiteLimit(event.target.value); setBenchmarkResult(null); }} />
+          <input className="field-input mt-2 w-full" type="number" min={benchmarkType === "apartment" ? 96 : 220} max="1000" step="1" value={benchmarkSiteLimit} onChange={(event) => { setBenchmarkSiteLimit(event.target.value); setBenchmarkResult(null); }} />
         </label>
         <button type="button" className="primary-button" disabled={benchmarkBusy} onClick={runEveningBenchmark}>{benchmarkBusy ? "Running benchmark…" : "Run evening peak stress test"}</button>
       </div>
