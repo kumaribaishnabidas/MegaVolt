@@ -544,7 +544,7 @@ export default function EnergyIntelligence() {
               const second = researchExperiments.find((item) => String(item.id) === researchCompareRight);
               const comparison = compareResearchExperiments(first, second);
               return <div className="space-y-3">
-                {!comparison.comparable && <Notice type="warning">These groups differ in provenance or algorithm version. Treat the comparison as exploratory.</Notice>}
+                {!comparison.comparable && <Notice type="warning">{comparison.warnings.filter((warning) => !warning.startsWith("Group means") && !warning.startsWith("Differences do not")).join(" ")} Treat the comparison as exploratory.</Notice>}
                 <div className="overflow-x-auto"><table className="w-full text-left text-sm">
                   <thead><tr className="text-slate-400"><th className="py-2 pr-3">Metric (group mean)</th><th className="pr-3">First</th><th className="pr-3">Second</th><th>Second − first</th></tr></thead>
                   <tbody>{comparison.metrics.map((metric) => <tr key={metric.key} className="border-t border-slate-700/50">
