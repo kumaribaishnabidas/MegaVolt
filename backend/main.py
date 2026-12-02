@@ -1,4 +1,6 @@
 import asyncio
+import platform
+import ortools
 import logging
 import json
 import os
@@ -1007,6 +1009,31 @@ def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
 def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     try:
         result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs,solar_generation_kw=payload.solar_generation_kw,tariff_per_kwh=payload.tariff_per_kwh),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
+        source_commit = (
+            os.getenv("RENDER_GIT_COMMIT", "").strip()
+            or os.getenv("GIT_COMMIT_SHA", "").strip()
+            or None
+        )
+        input_snapshot = payload.model_dump(mode="json")
+        result["reproducibility_manifest"] = {
+            "schema": "megavolt.solver-replay-manifest.v1",
+            "input_snapshot": input_snapshot,
+            "input_snapshot_sha256": __import__("hashlib").sha256(
+                json.dumps(input_snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+            ).hexdigest(),
+            "solver_configuration": result.get("solver_configuration"),
+            "runtime": {
+                "python_version": platform.python_version(),
+                "ortools_version": getattr(ortools, "__version__", None),
+                "source_commit_sha": source_commit,
+            },
+            "replay_ready": False,
+            "readiness_gaps": [
+                "A complete dependency-lock digest and deployment image digest are not captured.",
+                "A matching source commit and runtime environment must be verified before replay.",
+                "CP-SAT does not guarantee bit-for-bit identical schedules across different solver builds or platforms.",
+            ],
+        }
         record = SimulationRun(
             simulation_type=result["simulation_type"], data_provenance=payload.data_provenance, solver_status=result["status"],
             site_limit_kw=payload.site_limit_kw, slot_minutes=payload.slot_minutes,
