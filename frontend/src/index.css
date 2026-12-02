@@ -729,3 +729,10 @@ button:disabled:hover { transform: none; box-shadow: none; }
 .dashboard-experience .text-slate-400 { color:#6b8191 !important; }
 .dashboard-experience .text-slate-500 { color:#718697 !important; }
 .dashboard-experience .metric-accent:after { background:rgba(14,142,190,.06); }
+
+/* WCAG AA contrast and hover affordance for resource descriptions. */
+.landing-resource-grid small { color:#526477 !important; }
+.landing-resource-grid a { transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease; }
+.landing-resource-grid a:hover { transform:translateY(-3px); border-color:#8bc8dc; box-shadow:0 12px 28px rgba(16,52,74,.10); }
+html[data-theme="dark"] .landing-resource-grid small { color:#b5c6d0 !important; }
+@media (prefers-reduced-motion:reduce) { .landing-resource-grid a { transition:none; } .landing-resource-grid a:hover { transform:none; } }
