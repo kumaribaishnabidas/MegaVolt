@@ -173,7 +173,7 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
           {demoError && <p className="landing-note text-rose-300" role="alert">{demoError}</p>}
           <p className="landing-note">A student engineering project from Bhubaneswar, Odisha</p>
         </div>
-        <div className="landing-hero-visual">
+        <div className="landing-hero-visual"><img className="landing-ev-illustration" src="/megavolt-ev-hero.svg" alt="Electric car charging beside a solar canopy and charging station" />
           <div className="landing-visual-top"><span>ONE SITE. MANY CHARGING REQUESTS.</span><span>SIMULATION</span></div>
           <div className="landing-grid-art">
             <p>Illustrative example — not measured site data</p>
