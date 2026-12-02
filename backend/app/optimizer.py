@@ -18,7 +18,9 @@ def solver_status_name(status):
     }.get(status, "UNKNOWN")
 
 
-def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_schedule_kw=None, solar_generation_kw=None, tariff_per_kwh=None):
+def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_schedule_kw=None, solar_generation_kw=None, tariff_per_kwh=None, solver_seed=0):
+    if not isinstance(solver_seed, int) or isinstance(solver_seed, bool) or solver_seed < 0:
+        raise ValueError("solver_seed must be a non-negative integer.")
     if slot_minutes not in (15, 20, 30, 60):
         raise ValueError("slot_minutes must be one of 15, 20, 30, or 60.")
     if not building_load_kw:
@@ -60,6 +62,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         overload_slots = sum(value > site_limit_kw + 1e-6 for value in grid_import)
         return {
             "solver": "Google OR-Tools CP-SAT",
+            "solver_seed": solver_seed,
             "status": "OPTIMAL",
             "lexicographic_optimality_proven": True,
             "objective_stage_statuses": {
@@ -157,7 +160,10 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     model.minimize(weighted_unmet)
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 8.0
-    solver.parameters.num_search_workers = 8
+    # A single worker plus an explicit seed makes tie-breaking repeatable for
+    # identical inputs and OR-Tools versions; this is not a cross-version guarantee.
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = solver_seed
     status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise RuntimeError("OR-Tools could not find a feasible charging schedule.")
@@ -407,6 +413,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
 
     return {
         "solver": "Google OR-Tools CP-SAT",
+        "solver_seed": solver_seed,
         # The full lexicographic objective is proven optimal only when both
         # optimization stages prove optimality independently.
         "status": (
