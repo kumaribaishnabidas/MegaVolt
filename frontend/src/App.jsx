@@ -226,6 +226,8 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
                     {active === "live-demo" && <LiveCoordination />}
           </div>
 
+          </Suspense>
+
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />
 
         <AIAssistant memoryKey={user?.username || "demo"} />
