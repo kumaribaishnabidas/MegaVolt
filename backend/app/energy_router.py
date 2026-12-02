@@ -243,7 +243,6 @@ def create_research_experiment(payload: dict = Body(...), db: Session = Depends(
                 "slot_minutes": run.slot_minutes,
                 "ev_count": run.ev_count,
                 "metrics": values,
-            ,
                 "reproducibility": _run_reproducibility_snapshot(run),
             })
     except (TypeError, ValueError, KeyError) as exc:
