@@ -6,6 +6,18 @@ floating-point feasibility errors inside the solver.
 from math import isfinite
 from ortools.sat.python import cp_model
 
+
+def solver_status_name(status):
+    """Return a stable, API-safe name for a CP-SAT solve status."""
+    return {
+        cp_model.OPTIMAL: "OPTIMAL",
+        cp_model.FEASIBLE: "FEASIBLE",
+        cp_model.INFEASIBLE: "INFEASIBLE",
+        cp_model.MODEL_INVALID: "MODEL_INVALID",
+        cp_model.UNKNOWN: "UNKNOWN",
+    }.get(status, "UNKNOWN")
+
+
 def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_schedule_kw=None, solar_generation_kw=None, tariff_per_kwh=None):
     if slot_minutes not in (15, 20, 30, 60):
         raise ValueError("slot_minutes must be one of 15, 20, 30, or 60.")
@@ -49,6 +61,14 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
         return {
             "solver": "Google OR-Tools CP-SAT",
             "status": "OPTIMAL",
+            "lexicographic_optimality_proven": True,
+            "objective_stage_statuses": {
+                "priority_weighted_energy": "OPTIMAL",
+                "fulfillment_fairness": "OPTIMAL",
+                "grid_import_peak": "OPTIMAL",
+                "tariff_cost": "OPTIMAL" if tariffs is not None else "SKIPPED",
+                "load_sensitive_tiebreak": "OPTIMAL",
+            },
             "slot_minutes": slot_minutes,
             "site_limit_kw": site_limit_kw,
             "building_load_kw": building_load_kw,
@@ -396,6 +416,20 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
             and status == cp_model.OPTIMAL
             else "FEASIBLE"
         ),
+        "lexicographic_optimality_proven": (
+            stage_one_status == cp_model.OPTIMAL
+            and fairness_status == cp_model.OPTIMAL
+            and stage_two_status == cp_model.OPTIMAL
+            and tariff_status == cp_model.OPTIMAL
+            and status == cp_model.OPTIMAL
+        ),
+        "objective_stage_statuses": {
+            "priority_weighted_energy": solver_status_name(stage_one_status),
+            "fulfillment_fairness": solver_status_name(fairness_status),
+            "grid_import_peak": solver_status_name(stage_two_status),
+            "tariff_cost": solver_status_name(tariff_status) if tariffs is not None else "SKIPPED",
+            "load_sensitive_tiebreak": solver_status_name(status),
+        },
         "slot_minutes": slot_minutes,
         "site_limit_kw": site_limit_kw,
         "building_load_kw": building_load_kw,
