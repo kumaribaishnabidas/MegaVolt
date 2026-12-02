@@ -5,10 +5,34 @@ const METRICS = [
   { key: "unmet_energy_kwh", label: "Mean unmet EV energy", unit: "kWh" },
 ];
 
+function configurationProfile(group) {
+  const runs = group.metrics?.per_run;
+  if (!Array.isArray(runs) || runs.length === 0) return null;
+  const counts = new Map();
+  for (const run of runs) {
+    const fields = [run.ev_count, run.site_limit_kw, run.slot_minutes];
+    if (fields.some((value) => value === null || value === undefined || !Number.isFinite(Number(value)))) return null;
+    const signature = JSON.stringify({
+      ev_count: Number(run.ev_count),
+      site_limit_kw: Number(run.site_limit_kw),
+      slot_minutes: Number(run.slot_minutes),
+    });
+    counts.set(signature, (counts.get(signature) || 0) + 1);
+  }
+  return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([configuration, count]) => ({
+    configuration: JSON.parse(configuration), run_count: count,
+  }));
+}
+
 export function compareResearchExperiments(left, right) {
   if (!left || !right || left.id === right.id) throw new Error("Choose two different research experiments.");
   const sameProvenance = left.data_provenance === right.data_provenance;
   const sameAlgorithm = left.algorithm_version === right.algorithm_version;
+  const leftConfigurationProfile = configurationProfile(left);
+  const rightConfigurationProfile = configurationProfile(right);
+  const configurationKnown = leftConfigurationProfile !== null && rightConfigurationProfile !== null;
+  const sameConfigurationProfile = configurationKnown &&
+    JSON.stringify(leftConfigurationProfile) === JSON.stringify(rightConfigurationProfile);
   const metrics = METRICS.map((metric) => {
     const a = left.metrics?.distributions?.[metric.key];
     const b = right.metrics?.distributions?.[metric.key];
@@ -28,10 +52,16 @@ export function compareResearchExperiments(left, right) {
   return {
     sameProvenance,
     sameAlgorithm,
-    comparable: sameProvenance && sameAlgorithm,
+    configurationKnown,
+    sameConfigurationProfile,
+    leftConfigurationProfile,
+    rightConfigurationProfile,
+    comparable: sameProvenance && sameAlgorithm && sameConfigurationProfile,
     warnings: [
       ...(!sameProvenance ? ["Data provenance differs between groups."] : []),
       ...(!sameAlgorithm ? ["Algorithm versions differ between groups."] : []),
+      ...(!configurationKnown ? ["Run configuration metadata is incomplete; fleet size, site limit and slot duration could not be fully checked."] : []),
+      ...(configurationKnown && !sameConfigurationProfile ? ["The groups have different EV fleet-size, site-import-limit or slot-duration configuration profiles."] : []),
       "Group means are descriptive summaries. Different run settings, sample sizes and selected run membership may affect results.",
       "Differences do not establish causality or statistical significance.",
     ],
