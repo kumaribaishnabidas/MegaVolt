@@ -458,3 +458,5 @@ html[data-theme="dark"] .landing-page .landing-video-section .landing-section-he
 html[data-theme="dark"] .landing-page .landing-video-section .landing-section-heading>p:not(.landing-kicker){color:#bed0d9;}
 html[data-theme="dark"] .landing-page .landing-video-meta{color:#b3c4ce;}
 html[data-theme="dark"] .landing-page .landing-stack p:not(.landing-kicker){color:#b3c4ce;}
+
+html[data-theme="dark"] .landing-page .landing-benefit-list p::before{color:#006f83;}
