@@ -1,12 +1,15 @@
 """Read-only energy intelligence endpoints for scenario analysis."""
 from statistics import mean, median, stdev
+import hashlib
+import json
+import math
 from math import isfinite
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment
+from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment, ForecastValidationRun
 from app.energy_sensitivity import evaluate_energy_sensitivity
 
 from app.energy_intelligence import (
@@ -339,3 +342,74 @@ def compare_sensitivity_experiments(payload: dict = Body(...), db: Session = Dep
         "compatibility_checks": compatibility_checks,
         "comparison_note": "Snapshots are returned side by side. A compatible flag means the stored schema, slot duration, series length, base profiles and battery assumptions match; multiplier grids can still differ. This comparison does not establish causality or statistical significance.",
     }
+
+
+# Rolling-origin forecast validation snapshots retain metrics and fold summaries,
+# but never the raw load series. Dataset SHA-256 supports exact-data comparisons.
+def _forecast_validation_summary(item: ForecastValidationRun) -> dict:
+    return {"id": item.id, "name": item.name, "description": item.description, "schema_version": item.schema_version, "model_version": item.model_version, "data_provenance": item.data_provenance, "dataset_sha256": item.dataset_sha256, "observation_count": item.observation_count, "configuration": item.configuration_json, "metrics": item.metrics_json, "folds": item.folds_json, "commit_sha": item.commit_sha, "created_at": item.created_at.isoformat(), "raw_observations_persisted": False}
+
+
+@router.post("/forecast-validation-runs")
+def save_forecast_validation_run(payload: dict = Body(...), db: Session = Depends(get_db)):
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Validation record must be a JSON object.")
+    allowed = {"name", "description", "model_version", "data_provenance", "timestamps", "load_kw", "configuration", "metrics", "folds", "commit_sha"}
+    unexpected = set(payload) - allowed
+    if unexpected:
+        raise HTTPException(422, f"Unsupported validation fields: {', '.join(sorted(unexpected))}")
+    name, description = payload.get("name"), payload.get("description", "")
+    model_version, provenance = payload.get("model_version"), payload.get("data_provenance")
+    timestamps, loads = payload.get("timestamps"), payload.get("load_kw")
+    configuration, metrics, folds = payload.get("configuration"), payload.get("metrics"), payload.get("folds")
+    commit_sha = payload.get("commit_sha")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise HTTPException(422, "Name must contain 1 to 160 characters.")
+    if not isinstance(description, str) or len(description) > 1000:
+        raise HTTPException(422, "Description must be 1000 characters or fewer.")
+    if not isinstance(model_version, str) or not model_version.strip() or len(model_version) > 80:
+        raise HTTPException(422, "model_version must contain 1 to 80 characters.")
+    if not isinstance(provenance, str) or not provenance.strip() or len(provenance) > 160:
+        raise HTTPException(422, "data_provenance must contain 1 to 160 characters.")
+    if not isinstance(timestamps, list) or not isinstance(loads, list) or len(timestamps) != len(loads) or len(loads) < 15 or len(loads) > 100000:
+        raise HTTPException(422, "Provide 15 to 100000 aligned timestamp and load observations.")
+    try:
+        canonical = []
+        for timestamp, load in zip(timestamps, loads):
+            if not isinstance(timestamp, str) or not timestamp.strip():
+                raise ValueError("timestamps must be non-empty strings.")
+            numeric = float(load)
+            if not math.isfinite(numeric) or numeric < 0:
+                raise ValueError("load_kw values must be finite and non-negative.")
+            canonical.append({"timestamp": timestamp, "load_kw": numeric})
+        fingerprint = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")).hexdigest()
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(422, f"Invalid dataset fingerprint input: {exc}") from exc
+    if not isinstance(configuration, dict) or not isinstance(metrics, dict) or not isinstance(folds, list) or not folds or len(folds) > 1000:
+        raise HTTPException(422, "configuration and metrics must be objects and folds must contain 1 to 1000 entries.")
+    if commit_sha is not None and (not isinstance(commit_sha, str) or len(commit_sha) != 40 or any(ch not in "0123456789abcdefABCDEF" for ch in commit_sha)):
+        raise HTTPException(422, "commit_sha must be a 40-character hexadecimal Git commit SHA.")
+    item = ForecastValidationRun(name=name.strip(), description=description.strip(), schema_version="megavolt.rolling-origin-forecast.v1", model_version=model_version.strip(), data_provenance=provenance.strip(), dataset_sha256=fingerprint, observation_count=len(loads), configuration_json=configuration, metrics_json=metrics, folds_json=folds, commit_sha=commit_sha.lower() if commit_sha else None)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _forecast_validation_summary(item)
+
+
+@router.get("/forecast-validation-runs")
+def list_forecast_validation_runs(limit: int = Query(default=50, ge=1, le=100), dataset_sha256: str | None = Query(default=None, min_length=64, max_length=64), db: Session = Depends(get_db)):
+    query = db.query(ForecastValidationRun)
+    if dataset_sha256 is not None:
+        if any(ch not in "0123456789abcdefABCDEF" for ch in dataset_sha256):
+            raise HTTPException(422, "dataset_sha256 must be hexadecimal.")
+        query = query.filter(ForecastValidationRun.dataset_sha256 == dataset_sha256.lower())
+    items = query.order_by(ForecastValidationRun.created_at.desc(), ForecastValidationRun.id.desc()).limit(limit).all()
+    return {"items": [_forecast_validation_summary(item) for item in items], "count": len(items)}
+
+
+@router.get("/forecast-validation-runs/{run_id}")
+def get_forecast_validation_run(run_id: int, db: Session = Depends(get_db)):
+    item = db.get(ForecastValidationRun, run_id)
+    if item is None:
+        raise HTTPException(404, "Forecast validation run not found.")
+    return _forecast_validation_summary(item)
