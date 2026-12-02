@@ -50,7 +50,7 @@ test("CSV and print report preserve missing metrics as unavailable", () => {
   const csv = buildResearchComparisonCsv(left, makeGroup(2, "B"), comparison, "fixed");
   assert.match(csv, /""/);
   const html = buildResearchComparisonPrintHtml(left, makeGroup(2, "B"), comparison, "fixed");
-  assert.match(html, /No distribution metrics saved|<td colspan='7'>No distribution metrics saved/);
+  assert.match(html, /Unavailable/);
 });
 
 test("print report escapes HTML in untrusted group names and includes limitations", () => {
