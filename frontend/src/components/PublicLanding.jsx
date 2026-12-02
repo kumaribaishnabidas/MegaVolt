@@ -6,15 +6,15 @@ import { api } from "../services/api";
 
 const features = [
   ["EV", "Smart EV charging coordination", "Allocate charging requests around building demand and a selected site ceiling.", "Ready in demo"],
-  ["◷", "Interactive simulated-time engine", "Set arrival and departure windows, then compare schedules across a 24-slot day.", "Ready to explore"],
-  ["⌂", "Multi-site infrastructure", "Switch between two synthetic sites with separate limits, fleets, profiles and run histories.", "Demo environment"],
-  ["▣", "EV vehicle profiles", "Review car, two-wheeler and three-wheeler battery sizes and charger power limits.", "Ready to explore"],
-  ["⌁", "Electrical load analytics", "Inspect demand, capacity headroom, baseline and coordinated curves.", "Ready in demo"],
-  ["✦", "Dataset-backed assistant", "Ask questions about the selected demo site’s saved optimizer results.", "Demo guide"],
-  ["⌖", "EV station discovery", "Verified public locations and live availability are not connected yet.", "Not connected"],
-  ["◉", "Notifications and messaging", "Review synthetic in-app notices. External messages are off in the demo.", "Demo only"],
-  ["▤", "Simulation history", "Review seeded optimizer runs, create new scenarios and compare the outcomes.", "Ready in demo"],
-  ["◎", "Role-based access", "Explore five seeded demo roles with site-scoped permissions.", "Demo environment"],
+  ["TIME", "Interactive simulated-time engine", "Set arrival and departure windows, then compare schedules across a 24-slot day.", "Ready to explore"],
+  ["SITE", "Multi-site infrastructure", "Switch between two synthetic sites with separate limits, fleets, profiles and run histories.", "Demo environment"],
+  ["EV", "EV vehicle profiles", "Review car, two-wheeler and three-wheeler battery sizes and charger power limits.", "Ready to explore"],
+  ["LOAD", "Electrical load analytics", "Inspect demand, capacity headroom, baseline and coordinated curves.", "Ready in demo"],
+  ["DATA", "Dataset-backed assistant", "Ask questions about the selected demo site’s saved optimizer results.", "Demo guide"],
+  ["MAP", "EV station discovery", "Verified public locations and live availability are not connected yet.", "Not connected"],
+  ["INFO", "Notifications and messaging", "Review synthetic in-app notices. External messages are off in the demo.", "Demo only"],
+  ["HIST", "Simulation history", "Review seeded optimizer runs, create new scenarios and compare the outcomes.", "Ready in demo"],
+  ["ROLE", "Role-based access", "Explore five seeded demo roles with site-scoped permissions.", "Demo environment"],
 ];
 
 const steps = [
@@ -145,7 +145,7 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
           <button type="button" className="landing-button landing-button-small" onClick={onExplore}>Explore the demo</button>
         </div>
         <details className="landing-mobile-menu">
-          <summary aria-label="Open navigation">☰</summary>
+          <summary aria-label="Open navigation">MENU</summary>
           <nav aria-label="Main navigation">
             <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
             <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
