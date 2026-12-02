@@ -1,10 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend } from "chart.js";
+import { Line } from "react-chartjs-2";
 import { compareForecastRuns } from "../utils/forecastComparison";
 import { buildForecastComparisonCsv } from "../utils/forecastReport";
 import { parseForecastCsv } from "../utils/forecastCsv";
 import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
+
+const foldMetricOptions = [
+  { value: "mae_kw", label: "Mean absolute error (MAE)", unit: "kW" },
+  { value: "rmse_kw", label: "Root mean square error (RMSE)", unit: "kW" },
+  { value: "smape_percent", label: "Symmetric mean absolute percentage error (sMAPE)", unit: "%" },
+];
+
+const foldChartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: "index", intersect: false },
+  plugins: {
+    legend: { position: "bottom", labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 8 } },
+    tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${Number(context.parsed.y).toFixed(3)}` } },
+  },
+  scales: {
+    x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.08)" }, title: { display: true, text: "Chronological validation fold", color: "#94a3b8" } },
+    y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.1)" }, title: { display: true, text: "Forecast error", color: "#94a3b8" } },
+  },
+};
 
 function formatMetric(value) {
   return Number.isFinite(value) ? value.toFixed(3) : "—";
@@ -29,6 +53,7 @@ export default function Forecasting() {
   const [historyError, setHistoryError] = useState("");
   const [expandedRun, setExpandedRun] = useState(null);
   const [selectedRunIds, setSelectedRunIds] = useState([]);
+  const [foldMetric, setFoldMetric] = useState("mae_kw");
 
   async function refresh(nextHorizon = horizon) {
     setBusy(true);
@@ -249,6 +274,31 @@ export default function Forecasting() {
           {expandedRun === run.id && <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
             <p className="break-all text-xs text-slate-500">Dataset SHA-256: {run.dataset_sha256}</p>
             <p className="text-xs text-slate-400">Provenance: {run.data_provenance} · Configuration: {run.configuration.min_train_size} training / {run.configuration.horizon} horizon / {run.configuration.step_size} step</p>
+            <section className="rounded-xl border border-white/10 bg-slate-950/30 p-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div><h4 className="font-semibold text-white">Forecast accuracy across validation folds</h4><p className="mt-1 text-xs text-slate-500">Each point evaluates a future-only test window. Lower error is better; folds are chronological.</p></div>
+                <label className="field-label min-w-56">Error metric
+                  <select className="field-input mt-1" value={foldMetric} onChange={(event) => setFoldMetric(event.target.value)}>
+                    {foldMetricOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+              </div>
+              {(() => {
+                const metric = foldMetricOptions.find((option) => option.value === foldMetric) || foldMetricOptions[0];
+                const chartData = {
+                  labels: run.folds.map((fold) => `Fold ${fold.fold}`),
+                  datasets: [
+                    { label: "Linear trend", data: run.folds.map((fold) => fold.linear_trend?.[metric.value] ?? null), borderColor: "#22d3ee", backgroundColor: "rgba(34,211,238,.14)", pointBackgroundColor: "#22d3ee", pointRadius: 3, borderWidth: 2, tension: 0.2, spanGaps: false },
+                    { label: "Persistence baseline", data: run.folds.map((fold) => fold.persistence_baseline?.[metric.value] ?? null), borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,.12)", pointBackgroundColor: "#fbbf24", pointRadius: 3, borderWidth: 2, tension: 0.2, spanGaps: false },
+                  ],
+                };
+                return <div className="mt-4">
+                  <p className="mb-2 text-xs text-slate-400">Metric unit: {metric.unit}</p>
+                  <div className="h-64 min-w-0"><Line data={chartData} options={foldChartOptions} /></div>
+                </div>;
+              })()}
+              <p className="mt-2 text-xs leading-5 text-slate-500">The chart compares the trend model with the last-value persistence baseline for this saved run. It does not imply that either model is accurate for unmeasured future operating conditions.</p>
+            </section>
             <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead><tr className="border-b border-white/10 text-slate-400"><th className="py-2 pr-3">Fold</th><th className="py-2 pr-3">Training slots</th><th className="py-2 pr-3">Test period</th><th className="py-2 pr-3">Trend MAE</th><th className="py-2">Persistence MAE</th></tr></thead><tbody>{run.folds.map((fold) => <tr key={fold.fold} className="border-b border-white/5 text-slate-300"><td className="py-2 pr-3">{fold.fold}</td><td className="py-2 pr-3">{fold.training_slots}</td><td className="py-2 pr-3">{fold.test_start} – {fold.test_end}</td><td className="py-2 pr-3">{formatMetric(fold.linear_trend.mae_kw)} kW</td><td className="py-2">{formatMetric(fold.persistence_baseline.mae_kw)} kW</td></tr>)}</tbody></table></div>
             <p className="text-xs leading-5 text-slate-500">{run.metrics.validation_note} Raw observations persisted: no.</p>
           </div>}
