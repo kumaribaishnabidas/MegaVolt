@@ -83,13 +83,13 @@ def test_higher_priority_ev_receives_energy_first_when_capacity_is_insufficient(
     assert result["ev_energy_unmet_kwh"]["EV-LOW"] == pytest.approx(1)
 
 
-def test_load_sensitive_objective_prefers_lower_building_load_slot():
+def test_peak_objective_shaves_and_balances_coincident_demand():
     request = ev(identifier="EV-SHIFT", arrival=0, departure=2, energy=2, power=2)
 
     result = optimize_schedule(5, 60, [1, 2], [request])
 
-    assert result["ev_charge_kw"]["EV-SHIFT"] == pytest.approx([2, 0])
-    assert result["coordinated_total_load_kw"] == pytest.approx([3, 2])
+    assert result["ev_charge_kw"]["EV-SHIFT"] == pytest.approx([1.5, 0.5])
+    assert result["coordinated_total_load_kw"] == pytest.approx([2.5, 2.5])
 
 
 
@@ -194,9 +194,9 @@ def test_optimizer_returns_per_ev_coordination_allocation_summary():
     assert summary["arrival_slot"] == 1
     assert summary["departure_slot"] == 4
     assert summary["available_slots"] == 3
-    assert summary["scheduled_slots"] == 2
+    assert summary["scheduled_slots"] == 3
     assert summary["first_charge_slot"] == 1
-    assert summary["last_charge_slot"] == 2
+    assert summary["last_charge_slot"] == 3
     assert summary["requested_energy_kwh"] == pytest.approx(3)
     assert summary["delivered_energy_kwh"] == pytest.approx(3)
     assert summary["unmet_energy_kwh"] == pytest.approx(0)
@@ -289,15 +289,15 @@ def test_solar_generation_reduces_grid_import_and_can_supply_ev_charging():
     assert result["solar_generation_kw"] == [6, 5]
 
 
-def test_tariff_aware_optimizer_prefers_lower_cost_slot_when_peak_is_equal():
-    request = ev(identifier="EV-TARIFF", arrival=0, departure=2, energy=2, power=2)
+def test_tariff_aware_optimizer_prefers_cheaper_slot_without_worsening_peak():
+    request = ev(identifier="EV-TARIFF", arrival=0, departure=4, energy=1, power=1)
     result = optimize_schedule(
-        10, 60, [0, 0], [request], tariff_per_kwh=[10, 1]
+        10, 60, [0, 0, 1, 1], [request], tariff_per_kwh=[10, 1, 5, 5]
     )
 
-    assert result["ev_charge_kw"]["EV-TARIFF"] == pytest.approx([0, 2])
-    assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(2)
-    assert result["metrics"]["coordinated_grid_import_peak_kw"] == pytest.approx(2)
+    assert result["ev_charge_kw"]["EV-TARIFF"] == pytest.approx([0, 1, 0, 0])
+    assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(1)
+    assert result["metrics"]["coordinated_grid_import_peak_kw"] == pytest.approx(1)
 
 
 def test_optimizer_rejects_misaligned_solar_and_tariff_profiles():
