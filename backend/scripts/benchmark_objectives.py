@@ -104,7 +104,7 @@ def run_benchmarks(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     columns = [
         "data_class", "scenario_profile", "availability_mode", "priority_mode", "trial", "seed", "fleet_size", "site_limit_kw",
-        "slot_minutes", "horizon_slots", "production_status",
+        "slot_minutes", "horizon_slots", "solver_seed", "production_status",
         "production_runtime_seconds", "production_peak_kw",
         "production_peak_reduction_kw", "production_energy_delivered_kwh",
         "production_energy_unmet_kwh", "minimax_status",
