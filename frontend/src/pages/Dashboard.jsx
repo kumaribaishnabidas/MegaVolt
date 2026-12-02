@@ -85,24 +85,35 @@ export default function Dashboard({ simulation, onNavigate }) {
       ]
     : [{ label: "Building load", data: profile.map((point) => point.building_load_kw), color: "#38bdf8", fill: "rgba(56,189,248,.08)" }];
 
+  const daypartUsage = useMemo(() => {
+    if (!profile.length) return [];
+    const labels = ["12 AM–4 AM", "4 AM–8 AM", "8 AM–12 PM", "12 PM–4 PM", "4 PM–8 PM", "8 PM–12 AM"];
+    return labels.map((label, index) => {
+      const start = Math.floor((profile.length * index) / 6);
+      const end = Math.max(start + 1, Math.floor((profile.length * (index + 1)) / 6));
+      const values = profile.slice(start, end).map((point) => Number(point.building_load_kw)).filter(Number.isFinite);
+      return { label, average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0 };
+    });
+  }, [profile]);
+
   const capacityTone = profileStats.utilization !== null && profileStats.utilization >= 100
     ? "rose" : profileStats.utilization !== null && profileStats.utilization >= 80 ? "amber" : "green";
 
   return (
-    <div className="space-y-6">
+    <div className="dashboard-experience space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">OPERATIONS OVERVIEW</p>
-          <h2 className="section-title">Site dashboard</h2>
-          <p className="muted mt-1">A consolidated view of building demand, EV requests and charging coordination.</p>
+          <p className="eyebrow">YOUR ENERGY AT A GLANCE</p>
+          <h2 className="section-title">Your charging overview</h2>
+          <p className="muted mt-1">See how your building is using power and what needs your attention today.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold ${health === "ready" ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" : health === "checking" ? "border-amber-400/25 bg-amber-400/10 text-amber-200" : "border-rose-400/25 bg-rose-400/10 text-rose-300"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${health === "ready" ? "bg-emerald-400" : health === "checking" ? "bg-amber-300" : "bg-rose-400"}`} />
-            API / DB {health}
+            {health === "ready" ? "All systems ready" : health === "checking" ? "Checking connection" : "Connection unavailable"}
           </span>
           <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={refresh} disabled={loading}>
-            {loading ? "Refreshing…" : "↻ Refresh"}
+            {loading ? "Updating…" : "Refresh data"}
           </button>
         </div>
       </div>
@@ -128,8 +139,8 @@ export default function Dashboard({ simulation, onNavigate }) {
       <section className="panel p-5 md:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-white">Site capacity snapshot</h3>
-            <p className="muted mt-1">Building-only peak compared with the configured scheduling ceiling.</p>
+            <h3 className="font-semibold text-white">Your available power</h3>
+            <p className="muted mt-1">A simple view of how close your building is to its configured power limit.</p>
           </div>
           {profileStats.utilization !== null && <span className={`rounded-lg px-3 py-1.5 text-xs font-bold ${capacityTone === "rose" ? "bg-rose-400/10 text-rose-300" : capacityTone === "amber" ? "bg-amber-400/10 text-amber-200" : "bg-emerald-400/10 text-emerald-300"}`}>{profileStats.utilization.toFixed(1)}% used</span>}
         </div>
@@ -152,17 +163,17 @@ export default function Dashboard({ simulation, onNavigate }) {
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <section className="panel p-5 md:p-6">
           <div className="mb-5">
-            <h3 className="font-semibold text-white">{simulation ? "Latest simulation comparison" : "Saved building demand"}</h3>
-            <p className="muted mt-1">Power profile across the configured time slots.</p>
+            <h3 className="font-semibold text-white">{simulation ? "Your latest charging plan" : "Power use through the day"}</h3>
+            <p className="muted mt-1">Follow your building demand across the day. Run a charging plan to compare coordinated and unmanaged demand.</p>
           </div>
           {chartLabels.length
             ? <LoadChart labels={chartLabels} series={chartSeries} title="" />
             : <div className="empty-state">No load profile saved. Add building demand to begin.</div>}
         </section>
         <section className="panel p-5 md:p-6">
-          <p className="eyebrow">QUICK ACTIONS</p>
-          <h3 className="mt-2 font-semibold text-white">Manage your site</h3>
-          <p className="muted mt-1">Jump directly to the next task.</p>
+          <p className="eyebrow">YOUR NEXT STEPS</p>
+          <h3 className="mt-2 font-semibold text-white">What would you like to do?</h3>
+          <p className="muted mt-1">Choose a task to get started. You can come back here anytime.</p>
           <div className="mt-5 grid gap-3">
             <button type="button" className="quick-action" onClick={() => onNavigate("evs")}><span className="quick-action-icon">▣</span><span><strong>Manage EV fleet</strong><small>Register or update charging requests</small></span><span className="ml-auto text-slate-500">→</span></button>
             <button type="button" className="quick-action" onClick={() => onNavigate("load")}><span className="quick-action-icon">⌁</span><span><strong>Update load profile</strong><small>Set demand values and site capacity</small></span><span className="ml-auto text-slate-500">→</span></button>
@@ -171,6 +182,24 @@ export default function Dashboard({ simulation, onNavigate }) {
           <p className="mt-5 text-[11px] text-slate-500">{lastUpdated ? `Last refreshed at ${lastUpdated.toLocaleTimeString()}` : "Waiting for backend data"}</p>
         </section>
       </div>
+
+      {daypartUsage.length > 0 && <section className="panel p-5 md:p-6">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div><h3 className="font-semibold text-white">When does your building use the most power?</h3><p className="muted mt-1">Average building demand grouped into six parts of the day.</p></div>
+          <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700">Based on saved data</span>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6" role="img" aria-label="Average building demand by time of day">
+          {daypartUsage.map((item) => {
+            const max = Math.max(...daypartUsage.map((part) => part.average), 1);
+            const height = Math.max(6, (item.average / max) * 100);
+            return <div key={item.label} className="daypart-card">
+              <div className="daypart-track"><div className="daypart-fill" style={{ height: `${height}%` }} /></div>
+              <strong>{item.average.toFixed(1)} kW</strong><span>{item.label}</span>
+            </div>;
+          })}
+        </div>
+        <p className="mt-4 text-xs text-slate-500">This view summarizes the building load profile only. It does not include EV charging unless shown in a simulation comparison.</p>
+      </section>}
 
       {metrics && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Coordinated peak" value={metrics.coordinated_peak_kw.toFixed(1)} unit="kW" tone="green" detail="Latest simulation" />
