@@ -77,9 +77,11 @@ function groupSection(group, label) {
   ).join("");
   const distributionRows = Object.entries(group.metrics?.distributions || {}).map(([key, stats]) =>
     "<tr><td>" + escapeHtml(key) + "</td><td>" + escapeHtml(stats.count) +
-    "</td><td>" + escapeHtml(stats.mean) + "</td><td>" + escapeHtml(stats.median) +
-    "</td><td>" + escapeHtml(stats.sample_stddev) + "</td><td>" + escapeHtml(stats.min) +
-    "</td><td>" + escapeHtml(stats.max) + "</td></tr>"
+    "</td><td>" + (stats.mean == null ? "Unavailable" : escapeHtml(stats.mean)) +
+    "</td><td>" + (stats.median == null ? "Unavailable" : escapeHtml(stats.median)) +
+    "</td><td>" + (stats.sample_stddev == null ? "Unavailable" : escapeHtml(stats.sample_stddev)) +
+    "</td><td>" + (stats.min == null ? "Unavailable" : escapeHtml(stats.min)) +
+    "</td><td>" + (stats.max == null ? "Unavailable" : escapeHtml(stats.max)) + "</td></tr>"
   ).join("");
   return "<section><h2>" + escapeHtml(label) + ": " + escapeHtml(group.name) + "</h2>" +
     "<p><b>ID:</b> " + escapeHtml(group.id) + " · <b>Created:</b> " + escapeHtml(group.created_at) +
