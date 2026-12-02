@@ -267,3 +267,8 @@ Rolling-origin forecast evaluations can now be saved through the energy research
 - `GET /api/energy/forecast-validation-runs/{id}` retrieves one immutable record.
 
 Records use schema `megavolt.rolling-origin-forecast.v1`. The API computes SHA-256 over canonical timestamp/load pairs and stores the digest, observation count, provenance, model/configuration metadata, aggregate metrics and fold summaries. Raw timestamp/load observations are not stored. The fingerprint supports exact-input matching, not proof of data origin or authenticity; operators remain responsible for documenting provenance. The API recomputes validation results from the submitted series before saving, so callers cannot substitute arbitrary metric or fold values. Only the dataset fingerprint, observation count, configuration, computed metrics and fold summaries are retained.
+
+
+### Forecasting page workflow
+
+The dashboard navigation exposes a Load forecasting workspace. Users can upload a CSV with `timestamp` and `load_kw` headers, label the dataset provenance and model version, configure the expanding-window training size, forecast horizon and origin step, and run validation. The backend recomputes the trend and persistence metrics and saves the validation record. The page lists the latest 30 records and expands each record to show its dataset fingerprint, configuration and fold-level results. The CSV is processed in the browser and sent for fingerprinting/evaluation; raw observations are not persisted in the research record. Users should retain their source CSV to reproduce a run.
