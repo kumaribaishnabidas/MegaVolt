@@ -570,3 +570,72 @@ html[data-theme="light"] .demo-nav button[aria-current="page"]{background:#e4f8f
 html[data-theme="light"] .demo-panel{background:#fff;border-color:#dce6ef;}
 html[data-theme="light"] .demo-panel-heading h3,html[data-theme="light"] .demo-site-card strong,html[data-theme="light"] .demo-scenario-card h3{color:#173b50;}
 html[data-theme="light"] .demo-panel-heading p,html[data-theme="light"] .demo-info-note{color:#60798a;}
+
+/* Cross-device layout pass: consistent desktop density and comfortable mobile stacking. */
+:root{--mv-content-max:1600px;--mv-surface-border:rgba(148,163,184,.18);}
+.app-shell,.demo-shell{width:100%;min-width:0;overflow-x:clip;}
+.app-shell>.mx-auto,.workspace-layout,.demo-content{box-sizing:border-box;}
+.workspace-layout{width:min(100% - 48px,var(--mv-content-max));gap:24px;grid-template-columns:240px minmax(0,1fr);}
+.workspace-layout>.nav-shell{max-height:calc(100vh - 116px);overflow-y:auto;}
+.workspace-main,.page-content,.demo-content{min-width:0;}
+.page-content{width:100%;}
+.page-content>*,.demo-content>*{min-width:0;max-width:100%;}
+.page-content .grid,.demo-content .grid{align-items:stretch;}
+.page-content .panel,.demo-panel{min-width:0;}
+.page-content .panel h2,.page-content .panel h3,.demo-panel h2,.demo-panel h3{overflow-wrap:anywhere;}
+.page-content .data-table,.demo-panel .data-table{width:100%;min-width:620px;border-collapse:separate;border-spacing:0;}
+.page-content .overflow-x-auto,.demo-panel .overflow-x-auto{width:100%;max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+.demo-shell{grid-template-columns:248px minmax(0,1fr);}
+.demo-nav{min-width:0;}
+.demo-content{overflow:hidden;}
+.demo-content .demo-page-heading>div{min-width:0;}
+.demo-content .demo-page-heading p{overflow-wrap:anywhere;}
+.demo-header-controls{min-width:0;}
+.demo-header-controls>*{max-width:100%;}
+
+@media(min-width:1440px){
+ .workspace-layout{grid-template-columns:252px minmax(0,1fr);gap:28px;}
+ .page-content{font-size:15px;}
+ .page-content .metric-accent{min-height:138px;}
+ .demo-shell{grid-template-columns:260px minmax(0,1fr);}
+ .demo-content{padding-left:clamp(28px,3vw,52px);padding-right:clamp(28px,3vw,52px);}
+}
+@media(min-width:768px) and (max-width:1023px){
+ .workspace-layout{width:calc(100% - 40px);}
+ .workspace-main{width:100%;}
+ .page-content .grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .demo-nav{gap:8px;}
+ .demo-nav button{padding:9px 12px;}
+ .demo-content .grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:767px){
+ .workspace-layout{width:100%;padding:0 14px;gap:0;}
+ .workspace-main{width:100%;min-width:0;}
+ .page-content{padding-left:0!important;padding-right:0!important;}
+ .page-content .grid{grid-template-columns:minmax(0,1fr)!important;}
+ .page-content .metric-accent{min-height:0;}
+ .page-content .panel{padding:14px!important;}
+ .page-content button,.demo-content button{max-width:100%;overflow-wrap:anywhere;}
+ .demo-shell{display:flex;flex-direction:column;}
+ .demo-content{overflow:visible;padding-left:14px;padding-right:14px;}
+ .demo-nav{scroll-snap-type:x proximity;scroll-padding-inline:14px;}
+ .demo-nav button{scroll-snap-align:start;}
+ .demo-content .grid{grid-template-columns:minmax(0,1fr)!important;}
+ .demo-site-card{align-items:flex-start;flex-direction:column;}
+ .demo-scenario-card{min-width:0;}
+ .demo-panel{border-radius:14px;}
+ .demo-panel .overflow-x-auto{margin-inline:0;}
+ .demo-panel .data-table{min-width:680px;}
+ .demo-panel .demo-guided-path{grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:380px){
+ .workspace-layout{padding:0 10px;}
+ .app-header>.mx-auto{padding-left:10px!important;padding-right:10px!important;}
+ .demo-content{padding-left:10px;padding-right:10px;}
+ .demo-header-controls{grid-template-columns:minmax(0,1fr)!important;}
+ .demo-nav{padding-left:10px;padding-right:10px;}
+ .header-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+}
+@media(prefers-reduced-motion:reduce){
+ .app-header,.demo-header,.page-content .panel,.demo-panel{scroll-behavior:auto;transition:none!important;}
+}
