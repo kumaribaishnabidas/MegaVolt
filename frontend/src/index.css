@@ -639,3 +639,29 @@ html[data-theme="light"] .demo-panel-heading p,html[data-theme="light"] .demo-in
 @media(prefers-reduced-motion:reduce){
  .app-header,.demo-header,.page-content .panel,.demo-panel{scroll-behavior:auto;transition:none!important;}
 }
+
+
+/* Responsive workspace navigation correction: show one navigation system at a time. */
+@media (max-width:1023px){
+  .workspace-layout>.nav-shell{display:none!important;}
+  .workspace-layout{display:block;}
+  .workspace-layout>.workspace-main{width:100%;min-width:0;}
+}
+@media (min-width:1024px){
+  .workspace-layout{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:start;gap:24px;}
+  .workspace-layout>.nav-shell{display:flex!important;flex-direction:column;}
+  .workspace-layout>.workspace-main{min-width:0;}
+}
+@media (max-width:767px){
+  .app-header>.mx-auto{align-items:flex-start;gap:10px;padding-top:12px!important;padding-bottom:12px!important;}
+  .app-header>.mx-auto>div:first-child{min-width:0;}
+  .app-header>.mx-auto>div:first-child .megavolt-logo{max-width:54px;height:42px!important;}
+  .app-header>.mx-auto>div:nth-child(2){width:100%;display:flex;align-items:center;justify-content:flex-start;gap:7px;}
+  .app-header .environment-pill{margin-left:auto;padding:6px 8px;font-size:8px;}
+  .workspace-main>.feature-pager{margin-block:10px;}
+  .page-content{overflow-wrap:anywhere;}
+}
+@media (min-width:1024px) and (max-width:1279px){
+  .workspace-layout{grid-template-columns:216px minmax(0,1fr);gap:18px;}
+  .workspace-layout .nav-item{gap:8px;padding-inline:8px;}
+}
