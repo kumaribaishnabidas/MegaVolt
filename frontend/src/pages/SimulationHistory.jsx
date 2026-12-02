@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../services/api";
 import Notice from "../components/Notice";
 import MetricCard from "../components/MetricCard";
@@ -34,6 +34,7 @@ export default function SimulationHistory() {
   const [reproducibility, setReproducibility] = useState(null);
   const [reproducibilityLoading, setReproducibilityLoading] = useState(false);
   const [reproducibilityError, setReproducibilityError] = useState("");
+  const reproducibilityRequestId = useRef(0);
   const [busy, setBusy] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
@@ -100,16 +101,19 @@ export default function SimulationHistory() {
   }
 
   async function loadReproducibility(id) {
+    const requestId = ++reproducibilityRequestId.current;
     setReproducibility(null);
     setReproducibilityError("");
     setReproducibilityLoading(true);
     try {
       const result = await api.get(`/api/energy/history/${id}/reproducibility`);
-      setReproducibility(result);
+      if (requestId === reproducibilityRequestId.current) setReproducibility(result);
     } catch (err) {
-      setReproducibilityError(err.message || "Reproducibility metadata could not be loaded.");
+      if (requestId === reproducibilityRequestId.current) {
+        setReproducibilityError(err.message || "Reproducibility metadata could not be loaded.");
+      }
     } finally {
-      setReproducibilityLoading(false);
+      if (requestId === reproducibilityRequestId.current) setReproducibilityLoading(false);
     }
   }
 
@@ -322,7 +326,7 @@ export default function SimulationHistory() {
     </section>}
 
     {detail && <section className="panel p-5 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => { setDetail(null); setReproducibility(null); setReproducibilityError(""); }}>Close details</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => { reproducibilityRequestId.current += 1; setDetail(null); setReproducibility(null); setReproducibilityError(""); setReproducibilityLoading(false); }}>Close details</button></div>
       <section className="rounded-xl border border-white/10 p-4 space-y-3" aria-live="polite">
         <div><h4 className="font-semibold text-white">Run reproducibility record</h4><p className="mt-1 text-xs text-slate-400">Captured inputs and runtime fingerprints help audit this saved simulation. They do not guarantee identical solver replay.</p></div>
         {reproducibilityLoading ? <p className="text-sm text-slate-400">Loading reproducibility metadata…</p>
