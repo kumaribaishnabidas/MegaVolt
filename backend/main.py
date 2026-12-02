@@ -1,5 +1,6 @@
 import asyncio
 import platform
+import hashlib
 import ortools
 import logging
 import json
@@ -1018,7 +1019,7 @@ def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: S
         result["reproducibility_manifest"] = {
             "schema": "megavolt.solver-replay-manifest.v1",
             "input_snapshot": input_snapshot,
-            "input_snapshot_sha256": __import__("hashlib").sha256(
+            "input_snapshot_sha256": hashlib.sha256(
                 json.dumps(input_snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
             ).hexdigest(),
             "solver_configuration": result.get("solver_configuration"),
