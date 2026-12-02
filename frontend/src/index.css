@@ -721,3 +721,11 @@ button:disabled:hover { transform: none; box-shadow: none; }
   .dashboard-experience .panel,.dashboard-experience .daypart-card { transition:none; }
   .dashboard-experience .panel:hover,.dashboard-experience .daypart-card:hover { transform:none; }
 }
+
+.dashboard-experience .text-cyan-300 { color:#087fa8 !important; }
+.dashboard-experience .text-emerald-300 { color:#16835d !important; }
+.dashboard-experience .text-amber-300 { color:#a85d08 !important; }
+.dashboard-experience .text-rose-300 { color:#bd3e58 !important; }
+.dashboard-experience .text-slate-400 { color:#6b8191 !important; }
+.dashboard-experience .text-slate-500 { color:#718697 !important; }
+.dashboard-experience .metric-accent:after { background:rgba(14,142,190,.06); }
