@@ -287,3 +287,36 @@ When two to four saved validation runs are selected, the comparison workspace ca
 ### Fold-wise forecast accuracy charts
 
 Expanded saved validation runs now include an interactive line chart comparing the linear-trend model with the last-value persistence baseline across chronological future-only folds. Users can switch between MAE (kW), RMSE (kW) and sMAPE (%). The chart complements the fold table: it helps reveal variation between validation windows that can be hidden by pooled averages. Lower error is better. These visualizations remain retrospective research diagnostics and do not establish accuracy on future or unmeasured site conditions.
+
+
+## Electrical engineering scenario screening — phase 2 foundation
+
+The additive `POST /api/energy/electrical-assessment` endpoint evaluates three aligned per-phase real-power profiles (`phase_a_kw`, `phase_b_kw`, `phase_c_kw`) against user-supplied electrical assumptions. It reports:
+- Per-slot phase-load imbalance as maximum absolute phase deviation from the average divided by average phase load.
+- Transformer apparent loading as total three-phase real power divided by configured power factor and nameplate kVA.
+- Approximate feeder voltage drop using the most-loaded phase current, nominal balanced phase voltage and a two-conductor R/X approximation.
+- A first-order top-oil and winding hot-spot temperature screen using user-supplied rated rises and thermal time constants.
+
+The endpoint is advisory and does not control or protect equipment. All asset ratings, impedances, ambient temperature and thermal constants must be sourced from verified equipment/site data or explicitly labelled assumptions. The voltage-drop calculation is an approximation, not an unbalanced multi-phase load-flow solution. The thermal calculation is not an IEC/IEEE loss-of-life model and must not be used to set relay or trip thresholds. The built-in 10%, 5%, 100% and 110 C indicators are screening flags only, not universal regulatory limits.
+
+Example request:
+
+```json
+{
+  "phase_a_kw": [24, 30, 35],
+  "phase_b_kw": [22, 28, 33],
+  "phase_c_kw": [20, 27, 32],
+  "slot_minutes": 15,
+  "nominal_voltage_ll_v": 415,
+  "power_factor": 0.95,
+  "feeder_length_km": 0.18,
+  "resistance_ohm_per_km": 0.38,
+  "reactance_ohm_per_km": 0.08,
+  "transformer_rating_kva": 250,
+  "ambient_temperature_c": 35,
+  "top_oil_rise_at_rated_c": 55,
+  "winding_hotspot_gradient_at_rated_c": 25,
+  "oil_time_constant_minutes": 180,
+  "winding_time_constant_minutes": 7
+}
+```
