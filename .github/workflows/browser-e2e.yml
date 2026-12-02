@@ -29,6 +29,11 @@ jobs:
           npm install --no-save @playwright/test @axe-core/playwright
           npx playwright install --with-deps chromium
       - name: Start isolated Compose stack
+        env:
+          MEGAVOLT_AUTH_ENABLED: "true"
+          MEGAVOLT_AUTH_SECRET: "megavolt-ci-only-auth-secret-32-characters"
+          MEGAVOLT_REGISTRATION_ENABLED: "false"
+          DEMO_MODE_ENABLED: "true"
         run: docker compose up -d --build
       - name: Wait for frontend
         run: |
