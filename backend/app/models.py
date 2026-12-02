@@ -73,6 +73,23 @@ class SimulationRun(Base):
     result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
 
 
+class ResearchExperiment(Base):
+    """Immutable summary of a reproducible group of saved simulation runs."""
+
+    __tablename__ = "research_experiments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    algorithm_version: Mapped[str] = mapped_column(String(80), nullable=False, default="unspecified")
+    data_provenance: Mapped[str] = mapped_column(String(40), nullable=False, default="unspecified")
+    source_run_ids_json: Mapped[list] = mapped_column(JSON, nullable=False)
+    metrics_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True
+    )
+
+
 class TelemetryReading(Base):
     __tablename__ = "telemetry_readings"
     __table_args__ = (
@@ -346,3 +363,18 @@ class DemoLoginRateLimit(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
+
+
+class EnergySensitivityExperiment(Base):
+    """Saved input/result snapshot for reproducible sensitivity analysis."""
+
+    __tablename__ = "energy_sensitivity_experiments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
+    provenance: Mapped[str] = mapped_column(String(120), nullable=False, default="caller-supplied assumptions")
+    schema_version: Mapped[str] = mapped_column(String(80), nullable=False, default="megavolt.energy-sensitivity.v1")
+    input_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    result_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)

@@ -83,13 +83,13 @@ def test_higher_priority_ev_receives_energy_first_when_capacity_is_insufficient(
     assert result["ev_energy_unmet_kwh"]["EV-LOW"] == pytest.approx(1)
 
 
-def test_load_sensitive_objective_prefers_lower_building_load_slot():
+def test_peak_objective_shaves_and_balances_coincident_demand():
     request = ev(identifier="EV-SHIFT", arrival=0, departure=2, energy=2, power=2)
 
     result = optimize_schedule(5, 60, [1, 2], [request])
 
-    assert result["ev_charge_kw"]["EV-SHIFT"] == pytest.approx([2, 0])
-    assert result["coordinated_total_load_kw"] == pytest.approx([3, 2])
+    assert result["ev_charge_kw"]["EV-SHIFT"] == pytest.approx([1.5, 0.5])
+    assert result["coordinated_total_load_kw"] == pytest.approx([2.5, 2.5])
 
 
 
@@ -194,9 +194,9 @@ def test_optimizer_returns_per_ev_coordination_allocation_summary():
     assert summary["arrival_slot"] == 1
     assert summary["departure_slot"] == 4
     assert summary["available_slots"] == 3
-    assert summary["scheduled_slots"] == 2
+    assert summary["scheduled_slots"] == 3
     assert summary["first_charge_slot"] == 1
-    assert summary["last_charge_slot"] == 2
+    assert summary["last_charge_slot"] == 3
     assert summary["requested_energy_kwh"] == pytest.approx(3)
     assert summary["delivered_energy_kwh"] == pytest.approx(3)
     assert summary["unmet_energy_kwh"] == pytest.approx(0)
@@ -274,3 +274,121 @@ def test_optimizer_rejects_invalid_frozen_schedule_shape_and_ids():
         optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-A": [0]})
     with pytest.raises(ValueError, match="invalid power"):
         optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-A": [0, -1]})
+
+
+def test_solar_generation_reduces_grid_import_and_can_supply_ev_charging():
+    request = ev(identifier="EV-SOLAR", arrival=0, departure=2, energy=4, power=2)
+    result = optimize_schedule(
+        1, 60, [4, 4], [request], solar_generation_kw=[6, 5]
+    )
+
+    assert result["ev_energy_delivered_kwh"]["EV-SOLAR"] == pytest.approx(4)
+    assert result["coordinated_grid_import_kw"] == pytest.approx([0, 1])
+    assert max(result["coordinated_grid_import_kw"]) <= 1.000001
+    assert result["coordination_analysis"]["bottleneck_slot_count"] == 0
+    assert result["solar_generation_kw"] == [6, 5]
+
+
+def test_tariff_aware_optimizer_prefers_cheaper_slot_without_worsening_peak():
+    request = ev(identifier="EV-TARIFF", arrival=0, departure=4, energy=1, power=1)
+    result = optimize_schedule(
+        10, 60, [0, 0, 1, 1], [request], tariff_per_kwh=[10, 1, 5, 5]
+    )
+
+    assert result["ev_charge_kw"]["EV-TARIFF"] == pytest.approx([0, 1, 0, 0])
+    assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(1)
+    assert result["metrics"]["coordinated_grid_import_peak_kw"] == pytest.approx(1)
+
+
+def test_optimizer_rejects_misaligned_solar_and_tariff_profiles():
+    request = ev(identifier="EV-VALIDATE", arrival=0, departure=2, energy=1, power=1)
+    with pytest.raises(ValueError, match="Solar generation"):
+        optimize_schedule(5, 60, [0, 0], [request], solar_generation_kw=[1])
+    with pytest.raises(ValueError, match="Tariffs"):
+        optimize_schedule(5, 60, [0, 0], [request], tariff_per_kwh=[1])
+
+
+def test_tariff_cost_uses_solar_surplus_before_grid_energy():
+    request = ev(identifier="EV-SOLAR-COST", arrival=0, departure=2, energy=2, power=2)
+    result = optimize_schedule(
+        10, 60, [0, 0], [request],
+        solar_generation_kw=[2, 0],
+        tariff_per_kwh=[10, 1],
+    )
+
+    assert result["ev_charge_kw"]["EV-SOLAR-COST"] == pytest.approx([2, 0])
+    assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(0)
+
+
+
+def test_optimizer_improves_fulfilment_fairness_after_preserving_priority_weighted_energy():
+    first = ev(identifier="EV-FAIR-A", arrival=0, departure=1, energy=2, power=2)
+    second = ev(identifier="EV-FAIR-B", arrival=0, departure=1, energy=2, power=2)
+
+    result = optimize_schedule(2, 60, [0], [first, second])
+
+    assert result["ev_energy_delivered_kwh"]["EV-FAIR-A"] == pytest.approx(1)
+    assert result["ev_energy_delivered_kwh"]["EV-FAIR-B"] == pytest.approx(1)
+    assert result["fairness"]["fulfillment_gap"] == pytest.approx(0)
+    assert result["fairness"]["jain_fairness_index"] == pytest.approx(1)
+    assert result["fairness"]["mean_fulfillment_percent"] == pytest.approx(50)
+
+
+def test_optimizer_keeps_priority_objective_ahead_of_fairness():
+    high_priority = ev(identifier="EV-PRIORITY-HIGH", arrival=0, departure=1, energy=1, power=1, priority=2)
+    low_priority = ev(identifier="EV-PRIORITY-LOW", arrival=0, departure=1, energy=1, power=1, priority=1)
+
+    result = optimize_schedule(1, 60, [0], [low_priority, high_priority])
+
+    assert result["ev_energy_delivered_kwh"]["EV-PRIORITY-HIGH"] == pytest.approx(1)
+    assert result["ev_energy_delivered_kwh"]["EV-PRIORITY-LOW"] == pytest.approx(0)
+    assert result["fairness"]["fulfillment_gap"] == pytest.approx(1)
+    assert result["fairness"]["jain_fairness_index"] == pytest.approx(0.5)
+
+
+def test_optimizer_excludes_zero_energy_requests_from_fairness():
+    positive = ev(identifier="EV-POSITIVE", arrival=0, departure=1, energy=1, power=1)
+    zero = ev(identifier="EV-ZERO", arrival=0, departure=1, energy=0, power=1)
+
+    result = optimize_schedule(2, 60, [0], [positive, zero])
+
+    assert result["fairness"]["eligible_ev_count"] == 1
+    assert result["fairness"]["fulfillment_by_ev"] == {"EV-POSITIVE": pytest.approx(1)}
+
+
+def test_optimizer_exposes_per_stage_optimality_proof_status():
+    request = ev(identifier="EV-STAGE-STATUS", arrival=0, departure=2, energy=1, power=1)
+    result = optimize_schedule(
+        5, 60, [1, 1], [request], tariff_per_kwh=[8, 6]
+    )
+
+    assert result["lexicographic_optimality_proven"] is True
+    assert result["objective_stage_statuses"] == {
+        "priority_weighted_energy": "OPTIMAL",
+        "fulfillment_fairness": "OPTIMAL",
+        "grid_import_peak": "OPTIMAL",
+        "tariff_cost": "OPTIMAL",
+        "load_sensitive_tiebreak": "OPTIMAL",
+    }
+
+@pytest.mark.parametrize("seed", [0, 7, 20261202])
+def test_optimizer_repeats_same_schedule_for_same_solver_seed(seed):
+    requests = [
+        ev(identifier="EV-REPEAT-A", arrival=0, departure=3, energy=3, power=2),
+        ev(identifier="EV-REPEAT-B", arrival=1, departure=3, energy=2, power=1),
+    ]
+    first = optimize_schedule(4, 60, [1, 2, 1], requests, solver_seed=seed)
+    second = optimize_schedule(4, 60, [1, 2, 1], requests, solver_seed=seed)
+
+    assert first["solver_seed"] == seed
+    assert second["solver_seed"] == seed
+    assert first["ev_charge_kw"] == second["ev_charge_kw"]
+    assert first["objective_stage_statuses"] == second["objective_stage_statuses"]
+
+
+def test_optimizer_rejects_invalid_solver_seed():
+    request = ev(identifier="EV-BAD-SEED", arrival=0, departure=1, energy=1, power=1)
+    with pytest.raises(ValueError, match="solver_seed"):
+        optimize_schedule(5, 60, [0], [request], solver_seed=-1)
+    with pytest.raises(ValueError, match="solver_seed"):
+        optimize_schedule(5, 60, [0], [request], solver_seed=1.5)

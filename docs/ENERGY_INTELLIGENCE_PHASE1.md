@@ -1,0 +1,221 @@
+# MegaVolt Phase 1 — Energy Intelligence Development
+
+## Scope
+
+This feature branch extends MegaVolt's software-only decision-support capabilities while retaining the approved React, FastAPI, PostgreSQL, NumPy/Pandas and OR-Tools stack.
+
+Implemented in this increment:
+
+- Forecast uncertainty band: the existing chronological linear-trend forecast now returns a heuristic 80% residual band alongside its existing persistence comparison and holdout metrics.
+- EV fairness: per-request energy fulfilment ratios, Jain fairness index, mean fulfilment and fulfilment gap.
+- Solar and battery scenario: solar-first load offset, bounded battery charging/discharging, state-of-charge accounting and estimated grid import.
+- Cost and carbon estimates: per-slot charging energy multiplied by user-configured tariff and carbon-intensity assumptions.
+- Site digital-twin snapshot: a read-only, per-slot representation of supplied building, EV and solar scenario values with configured-limit flags.
+- Research comparison: paired baseline/candidate peak and mean load metrics plus runtime input.
+- Frontend workspace: Energy intelligence navigation page for entering aligned scenario series and viewing the calculations.
+- API endpoints under `/api/energy`: `/fairness`, `/economics`, `/site-balance`, `/digital-twin`, and `/research/compare`.
+
+## Saved-run analysis
+
+Use `POST /api/energy/history/{run_id}/analysis` with an optional JSON object containing `solar_generation_kw`, `tariff_per_kwh`, `carbon_intensity_kg_per_kwh`, and battery parameters. The endpoint reads the existing `SimulationRun` snapshot and returns fairness, site-balance and digital-twin summaries. When the saved result contains unmanaged and coordinated aggregate load profiles, it also returns a paired descriptive peak/mean comparison. Solver runtime is returned as unavailable because it is not persisted in the current optimizer record. It does not update the saved record. Tariff and carbon arrays must be supplied together and must match the saved run slot count. If solar is omitted, the analysis assumes zero solar generation. If tariff and carbon assumptions are omitted, cost and emissions are not calculated.
+
+## Persistent research experiment history
+
+- `POST /api/energy/research/experiments` creates a persistent experiment from 2–100 unique saved simulation run IDs.
+- `GET /api/energy/research/experiments?limit=50` lists recent experiment snapshots; `GET /api/energy/research/experiments/{id}` retrieves one.
+- Each record stores its name, description, caller-supplied algorithm/configuration version, source run IDs, provenance label, per-run metric snapshots and descriptive distributions (count, mean, median, sample standard deviation, minimum and maximum).
+- The additive PostgreSQL migration is schema version 11. Experiment snapshots retain their metrics even if an older source simulation is later removed by history retention.
+- Solver runtime is intentionally `null` because the source optimizer records do not persist a consistent runtime measure. Mixed source provenance is labelled `mixed`; synthetic records are not presented as measured site data.
+- These summaries are descriptive across selected runs. Interpret them alongside solver status, site settings, EV counts, provenance and unmet energy; they do not prove causal algorithm superiority.
+
+Example request:
+
+```json
+{
+  "name": "Evening coordination repeatability",
+  "description": "Repeated saved simulation trials",
+  "algorithm_version": "phase1-cp-sat-v1",
+  "run_ids": [12, 15, 18]
+}
+```
+
+### Research report exports
+
+The Benchmark Analysis page can export each persisted experiment snapshot as:
+- CSV: one experiment metadata row, one row per recorded run metric, and one row per metric distribution. The CSV includes source IDs, provenance, solver status, site limit, slot duration, EV count, sample count, mean, median, sample standard deviation, minimum and maximum where available.
+- JSON: a versioned `megavolt.research-experiment.v1` envelope containing the complete stored experiment snapshot and export timestamp.
+
+Exports are generated locally in the browser from the API response; no additional backend endpoint or third-party reporting service is required. CSV values are quoted and spreadsheet formula-leading cells are prefixed to reduce formula-injection risk. A missing sample standard deviation (for example, one valid observation) remains blank/null rather than being represented as zero. Solver runtime remains unavailable if it was not persisted by the optimizer.
+
+## API input examples
+
+All endpoints accept JSON objects with keys matching the corresponding calculation function in `backend/app/energy_intelligence.py`.
+
+### Fairness
+
+```json
+{
+  "requested_energy_kwh": {"EV-01": 20, "EV-02": 10},
+  "delivered_energy_kwh": {"EV-01": 16, "EV-02": 8}
+}
+```
+
+### Economics
+
+```json
+{
+  "charging_power_kw": [4, 6, 3],
+  "slot_minutes": 60,
+  "tariff_per_kwh": [6.5, 9.0, 7.0],
+  "carbon_intensity_kg_per_kwh": [0.72, 0.66, 0.70]
+}
+```
+
+### Solar and battery balance
+
+```json
+{
+  "building_load_kw": [30, 35, 28],
+  "ev_charge_kw": [8, 10, 6],
+  "solar_generation_kw": [4, 16, 10],
+  "slot_minutes": 60,
+  "battery_capacity_kwh": 20,
+  "initial_battery_soc_kwh": 8,
+  "battery_charge_limit_kw": 5,
+  "battery_discharge_limit_kw": 5,
+  "round_trip_efficiency": 0.9
+}
+```
+
+## Calculation assumptions
+
+- Energy per slot is power in kW multiplied by slot duration in hours.
+- Tariffs and carbon intensity are scenario inputs. They are not fetched from a utility, DISCOM or live grid-intensity provider.
+- The battery model uses a configurable round-trip efficiency and equal square-root one-way charge/discharge efficiencies.
+- Solar generation offsets the combined building and EV load first. Surplus may charge the simulated battery; a deficit may be partially supplied by the battery.
+- The fairness index is calculated from EV energy-fulfilment ratios, not from charging time or monetary value. Zero-request EVs are excluded.
+- The digital-twin view is a snapshot of supplied arrays, not a live synchronized model of physical assets.
+- Research comparisons are descriptive. Claims of algorithm superiority require matched inputs, equal delivered energy, constraint checks, repeated trials and documented statistical analysis.
+- The forecast band is a heuristic residual band, not a calibrated confidence or prediction interval. The existing forecaster still uses a single ordered profile; multi-day timestamped data is needed for stronger validation.
+
+## Safety and data integrity
+
+- These endpoints are advisory calculations and do not issue charger, inverter, battery, relay or breaker commands.
+- No physical electrical limits are inferred from these scenario values.
+- Label synthetic demo data, user-supplied unverified data and future measured telemetry distinctly.
+- Do not describe estimated cost or emissions as a bill, verified carbon accounting, or official utility value.
+- Keep any future hardware integration receive-only unless a separately reviewed and approved safety architecture is established.
+
+## Validation
+
+Run the backend suite from the backend directory:
+
+```bash
+pytest -q
+```
+
+The new pure-function tests cover fairness, cost and carbon arithmetic, battery state-of-charge bounds, digital-twin limit flags, research metrics, forecast interval shape and derived analysis of saved simulation snapshots. Full backend, frontend, browser and Docker integration workflows must pass before this branch is considered ready for review.
+
+## Follow-up work
+
+1. Add timestamped multi-day forecast datasets and rolling-origin backtesting.
+2. Persist scenario assumptions and analysis outputs as versioned research runs.
+3. Add a scenario chart for solar, battery, grid import and site ceiling.
+4. Expand benchmark exports with reproducible multi-seed comparison reports and uncertainty summaries across matched configurations.
+5. Extend the site representation with verified asset metadata only when authoritative source data is available.
+
+
+## Phase 1.5 — conservative experiment comparison primitive
+
+The frontend research utilities now include `compareResearchExperiments(left, right)` for comparing two persisted experiment snapshots without overstating what the stored data supports.
+
+- Requires two different experiment IDs and matching algorithm/configuration version and provenance labels.
+- Checks that each experiment contains a single consistent site-limit, slot-duration and fleet-size configuration, and that those configurations match between experiments.
+- Returns per-metric means and right-minus-left deltas for peak reduction, grid peak, EV fulfilment, unmet energy and Jain fairness when those metrics are available.
+- Missing metrics remain unavailable; they are never silently converted to zero.
+- Incompatible experiments return explicit reasons and are marked not comparable. Mixed configurations within one experiment are also flagged.
+- The result is explicitly descriptive. It does not calculate statistical significance, causal effects or confidence intervals.
+
+The comparison helper is intentionally separate from the saved-experiment API and does not mutate or re-save snapshots. Tests cover matched experiments, configuration mismatch, mixed configurations, missing metrics and self-comparison. The next UI step is to expose this result as a comparison view with the incompatibility reasons visible before users interpret deltas.
+
+
+
+### Phase 1.5 — saved experiment comparison UI
+
+Benchmark Analysis now offers a comparison workspace for two persistent experiments. It fetches each full saved snapshot, checks configuration compatibility, and displays metric means with right-minus-left deltas. A mismatch warning and the exact reasons are shown when algorithm version, provenance, site limit, slot duration, fleet size, or required metadata are inconsistent or missing. Users can export the comparison snapshot as CSV or versioned JSON. The comparison is descriptive only and does not claim statistical significance or causality. Browser E2E coverage exercises a site-limit mismatch and both exports.
+
+
+### Phase 1.5 — multi-experiment trend analysis
+
+Benchmark Analysis supports selecting three or more persisted experiment snapshots and building chronological descriptive trend tables. Experiments are grouped only when algorithm version, provenance, site limit, slot duration and fleet size all match, and each source experiment has internally consistent configuration metadata. Groups with fewer than three experiments are not charted and are listed as excluded; missing configuration or timestamps are also reported explicitly. Metric values that are absent remain unavailable rather than being treated as zero. CSV and versioned JSON exports preserve configuration, experiment IDs, timestamps, sample counts and exclusion reasons. The trend view is descriptive only and does not calculate significance, correlation, confidence intervals or causal effects.
+
+
+## What-if Simulation Studio
+
+The existing site-limit sensitivity workbench is expanded with a per-EV charger-power assumption. Users can select 50%, 75%, 100%, 125% or 150% of each request's baseline max_power_kw, then run the existing 3/5/7-point site-ceiling sweep. Each case is submitted independently to the existing optimizer API and saved through the existing simulation-history path. The result matrix includes both scenario assumptions and optimizer metrics, and a browser-generated CSV export records each completed run and history ID.
+
+The transform changes only the request's maximum charging power; EV identity, arrival/departure window, requested energy, priority, building profile and slot duration remain unchanged. Values are capped at the API's existing 350 kW per-request validation ceiling. These are software what-if assumptions, not changes to installed charger hardware or measured fleet capability. Saved-site-derived cases remain unverified scenario transformations. The CSV quotes cells and prefixes spreadsheet formula-leading values. No new backend endpoint, database table or optimizer dependency is introduced.
+
+
+### Fleet-size sensitivity extension
+
+The What-if Simulation Studio adds deterministic fleet scaling at 1×, 1.5×, 2× and 3× the supplied EV request count. Added requests cycle through the existing request templates while receiving distinct synthetic IDs; arrival/departure windows, requested energy, per-request power before the separate charger multiplier, priority and other request attributes are preserved. The optimizer's existing 500-request API limit is enforced before any run. Result rows and CSV exports include the assumed fleet scale and resulting EV count. This is a synthetic replication experiment, not a forecast of real fleet composition or measured future demand; this control does not create or update fleet records. Unit and browser E2E tests cover deterministic scaling, bounds, and combined site-ceiling/charger-power/fleet-size runs.
+
+
+## Multi-variable What-if Simulation Studio
+
+The What-if Simulation Studio supports both its original single-variable site-ceiling sweep and a bounded multi-variable experiment mode. The latter executes a fixed 3 × 3 × 3 design:
+
+- Three site scheduling ceilings generated around the configured centre.
+- Three assumed charger-power factors: 75%, 100% and 125%.
+- Three synthetic fleet-size factors: 1×, 1.5× and 2×.
+
+This produces at most 27 independent optimizer calls and 27 saved simulation-history records per matrix. The site-ceiling, charger-power and fleet-size combinations are recorded in the result matrix and CSV export. The run budget is enforced in the pure matrix builder before any API call. Each run is still a separate persisted simulation; partial results remain available if a later run fails.
+
+The matrix is a deterministic sensitivity design, not a statistical factorial study with randomized trials. Fleet-size scaling duplicates the supplied request templates and labels them as synthetic scenario inputs. Charger-power factors transform per-request software inputs within the existing 350 kW API validation ceiling. The feature does not alter physical equipment, create live fleet records, or infer safe electrical limits. The multi-variable matrix does not yet sweep tariff or solar assumptions; however, the main CP-SAT simulation request now accepts aligned solar-generation and tariff profiles for individual runs.
+
+
+## TX-ELE-03 — solar- and tariff-aware scheduling increment
+
+The registered simulation request and optimizer now accept optional, slot-aligned `solar_generation_kw` and `tariff_per_kwh` arrays.
+
+- Solar is subtracted from building-plus-EV demand when enforcing the configured site grid-import ceiling. Surplus solar can therefore support EV charging in that slot.
+- The optimizer preserves its first-stage priority-weighted unmet-energy objective, then minimizes the maximum gap between positive-request EV fulfilment ratios, then minimizes maximum modeled grid import, and then minimizes tariff-weighted modeled grid-import cost when tariffs are supplied. A final deterministic load-sensitive tie-break is applied after those objectives.
+- Fairness is an active CP-SAT objective, not only a post-run report. Each EV's delivered/requested energy ratio is represented in basis points; zero-energy requests are excluded. The fairness stage is constrained to the best priority-weighted unmet-energy result, so it cannot take energy away from a higher-priority request to improve equality.
+- The optimizer returns the per-EV fulfilment ratios, Jain fairness index, mean fulfilment and max-minus-min fulfilment gap. The simulation report displays these metrics and explains the priority-first interpretation.
+- When tariff data is omitted, the optimizer retains its load-sensitive scheduling behavior after the peak-import stage.
+- Tariff optimization prices modeled grid import after solar offset, so EV charging that uses otherwise-surplus solar does not incur an assumed grid-energy cost. The reported estimated EV charging cost is the incremental grid-import cost above the building-only baseline, under the supplied tariff assumptions.
+- Results include `coordinated_grid_import_kw`, `uncontrolled_grid_import_kw`, `solar_generation_kw`, `tariff_per_kwh`, grid-import peak metrics and `estimated_ev_charging_cost`.
+- The existing gross building-plus-EV load profiles remain available for comparison. Grid-import overload counts now account for the supplied solar assumption.
+- Both input arrays must be finite, non-negative and contain exactly one value per building-load slot. They are optional, so existing API clients remain compatible.
+
+Example request fields:
+
+```json
+{
+  "solar_generation_kw": [2, 5, 1],
+  "tariff_per_kwh": [8.5, 5.0, 9.0]
+}
+```
+
+These are scenario assumptions, not live solar telemetry or utility tariffs. The configured site limit is interpreted by this increment as a grid-import ceiling after modeled solar generation; no physical feeder, inverter, battery or protection device is controlled. Cost output is an estimate in the caller's configured tariff currency.
+
+Validation added: optimizer tests cover solar-supported charging, grid-import capacity, tariff slot selection and invalid profile lengths; API tests cover input pass-through and schema rejection of misaligned assumptions.
+
+### Optimizer objective proof status
+
+Each lexicographic CP-SAT solve is bounded by the configured solver time limit. A feasible incumbent is useful, but it is not the same as a proven optimum. Simulation responses therefore expose:
+
+- `objective_stage_statuses`: the CP-SAT status for priority-weighted energy, fulfilment fairness, grid-import peak, tariff cost (or `SKIPPED` when no tariff is supplied), and the final load-sensitive tie-break.
+- `lexicographic_optimality_proven`: true only when every applicable stage reports `OPTIMAL`.
+- Overall `status` remains `FEASIBLE` if any applicable stage stops with a feasible-but-unproven result.
+
+When an earlier stage returns `FEASIBLE`, later stages preserve that stage's best incumbent value; the API does not claim that the corresponding objective value is globally optimal. Consumers and research exports should retain these status fields when interpreting schedule quality.
+
+## Reproducible seeded optimizer trials
+
+The production CP-SAT optimizer accepts an optional non-negative integer `solver_seed` (default `0`) and returns the seed with its result. It uses one search worker and the explicit seed to make tie-breaking repeatable for identical inputs under the same OR-Tools version and execution environment. This is not a guarantee of bit-for-bit identity across OR-Tools versions, platforms or changed solver parameters.
+
+The synthetic objective benchmark passes each scenario's deterministic seed into the production optimizer and writes `solver_seed` to each CSV trial row. Repeated trials should distinguish two ideas: a fixed seed/input repeatability check, and different seeded synthetic scenarios used to sample scenario variability. A different scenario seed changes generated EV/load assumptions; it does not itself establish statistical significance or algorithm superiority.
+
+Validation includes repeated identical-input runs for multiple seeds and invalid-seed rejection. Record the commit SHA, OR-Tools version, scenario seed, solver seed, input configuration, solver status and objective-stage statuses alongside any research result.

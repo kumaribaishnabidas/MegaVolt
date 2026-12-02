@@ -62,6 +62,7 @@ def test_benchmark_runner_writes_comparable_csv_trial(tmp_path):
     assert row["priority_mode"] in {"uniform", "high_first"}
     assert row["fleet_size"] == "1"
     assert row["site_limit_kw"] == "8.0"
+    assert row["solver_seed"] == row["seed"]
     assert row["production_status"] in {"OPTIMAL", "FEASIBLE"}
     assert row["minimax_status"] in {"OPTIMAL", "FEASIBLE"}
     assert float(row["production_runtime_seconds"]) >= 0

@@ -14,14 +14,23 @@ function formatSlotLabel(index, slotMinutes = 60) {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
+function parseOptionalProfile(raw, slotCount, label) {
+  if (!raw.trim()) return undefined;
+  const values = raw.split(",").map((value) => Number(value.trim()));
+  if (values.length !== slotCount || values.some((value) => !Number.isFinite(value) || value < 0)) {
+    throw new Error(`${label} must contain exactly ${slotCount} finite, non-negative comma-separated values.`);
+  }
+  return values;
+}
+
 function downloadScheduleCsv(result) {
   const evIds = Object.keys(result.ev_charge_kw || {});
-  const headers = ["slot", "time_label", "building_load_kw", "unmanaged_total_kw", "coordinated_total_kw", "site_limit_kw", ...evIds.map((id) => "ev_" + id + "_kw")];
+  const headers = ["slot", "time_label", "building_load_kw", "solar_generation_kw", "tariff_per_kwh", "unmanaged_total_kw", "coordinated_total_kw", "unmanaged_grid_import_kw", "coordinated_grid_import_kw", "site_limit_kw", ...evIds.map((id) => "ev_" + id + "_kw")];
   const rows = [headers];
   result.building_load_kw.forEach((buildingKw, index) => {
     const minutes = index * (result.slot_minutes ?? 60);
     const timeLabel = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
-    rows.push([index, timeLabel, buildingKw, result.uncontrolled_total_load_kw[index] ?? "", result.coordinated_total_load_kw[index] ?? "", result.site_limit_kw, ...evIds.map((id) => result.ev_charge_kw[id]?.[index] ?? 0)]);
+    rows.push([index, timeLabel, buildingKw, result.solar_generation_kw?.[index] ?? 0, result.tariff_per_kwh?.[index] ?? "", result.uncontrolled_total_load_kw[index] ?? "", result.coordinated_total_load_kw[index] ?? "", result.uncontrolled_grid_import_kw?.[index] ?? result.uncontrolled_total_load_kw[index] ?? "", result.coordinated_grid_import_kw?.[index] ?? result.coordinated_total_load_kw[index] ?? "", result.site_limit_kw, ...evIds.map((id) => result.ev_charge_kw[id]?.[index] ?? 0)]);
   });
   const csv = rows.map((row) => row.map((value) => JSON.stringify(String(value))).join(",")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -40,6 +49,8 @@ export default function Simulation({ onResult }) {
   const [siteScenarioMessage, setSiteScenarioMessage] = useState("");
   const [source, setSource] = useState("demo");
   const [limit, setLimit] = useState(100);
+  const [solarProfile, setSolarProfile] = useState("");
+  const [tariffProfile, setTariffProfile] = useState("");
   const [savedSlotMinutes, setSavedSlotMinutes] = useState(60);
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -96,6 +107,15 @@ export default function Simulation({ onResult }) {
       setError("Enter a finite site capacity greater than zero.");
       return;
     }
+    let solarGeneration;
+    let tariff;
+    try {
+      solarGeneration = parseOptionalProfile(solarProfile, scenario.building_load_kw.length, "Solar generation");
+      tariff = parseOptionalProfile(tariffProfile, scenario.building_load_kw.length, "Tariff");
+    } catch (profileError) {
+      setError(profileError.message);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -106,6 +126,8 @@ export default function Simulation({ onResult }) {
       const output = await api.post("/api/simulation/run", {
         ...scenario,
         site_limit_kw: siteLimit,
+        ...(solarGeneration ? { solar_generation_kw: solarGeneration } : {}),
+        ...(tariff ? { tariff_per_kwh: tariff } : {}),
         data_provenance: source === "demo" ? "synthetic_demo" : "user_supplied_unverified",
       });
       setResult(output);
@@ -166,29 +188,44 @@ export default function Simulation({ onResult }) {
           </button>
         </div>
       </div>
-      <p className="text-xs text-slate-500">The selected site capacity is saved to PostgreSQL when the simulation runs.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <label className="field-label">Solar generation per slot (kW)
+          <textarea className="field-input mt-2 min-h-24 w-full" value={solarProfile} onChange={(event) => setSolarProfile(event.target.value)} placeholder={`Optional · ${scenario?.building_load_kw.length ?? 24} comma-separated values`} />
+          <span className="mt-1 block text-xs font-normal text-slate-500">Optional scenario assumption. Solar reduces modeled grid import and may support EV charging.</span>
+        </label>
+        <label className="field-label">Electricity tariff per slot (currency/kWh)
+          <textarea className="field-input mt-2 min-h-24 w-full" value={tariffProfile} onChange={(event) => setTariffProfile(event.target.value)} placeholder={`Optional · ${scenario?.building_load_kw.length ?? 24} comma-separated values`} />
+          <span className="mt-1 block text-xs font-normal text-slate-500">Optional scenario assumption. Lower tariff slots are preferred after capacity and peak-import objectives.</span>
+        </label>
+      </div>
+      <p className="text-xs text-slate-500">Enter exactly one non-negative value per slot, separated by commas. Leave a field blank to disable that assumption. The selected site capacity is saved to PostgreSQL when the simulation runs.</p>
     </section>
 
     {metrics && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Unmanaged peak" value={metrics.uncontrolled_peak_kw.toFixed(1)} unit="kW" tone="rose" />
-        <MetricCard label="Coordinated peak" value={metrics.coordinated_peak_kw.toFixed(1)} unit="kW" tone="green" />
-        <MetricCard label="Peak reduction" value={metrics.peak_reduction_percent.toFixed(2)} unit="%" tone="cyan" />
+        <MetricCard label="Unmanaged gross peak" value={metrics.uncontrolled_peak_kw.toFixed(1)} unit="kW" tone="rose" />
+        <MetricCard label="Coordinated gross peak" value={metrics.coordinated_peak_kw.toFixed(1)} unit="kW" tone="green" />
+        <MetricCard label="Gross peak reduction" value={metrics.peak_reduction_percent.toFixed(2)} unit="%" tone="cyan" />
         <MetricCard label="Energy completion" value={metrics.completion_rate_percent.toFixed(1)} unit="%" tone="green" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <MetricCard label="Unmanaged grid-import peak" value={(metrics.uncontrolled_grid_import_peak_kw ?? metrics.uncontrolled_peak_kw).toFixed(1)} unit="kW" tone="rose" />
+        <MetricCard label="Coordinated grid-import peak" value={(metrics.coordinated_grid_import_peak_kw ?? metrics.coordinated_peak_kw).toFixed(1)} unit="kW" tone="green" />
+        {metrics.estimated_ev_charging_cost != null && <MetricCard label="Estimated EV charging cost" value={metrics.estimated_ev_charging_cost.toFixed(2)} unit="configured currency" tone="cyan" />}
       </div>
       <section className="panel p-5 md:p-6">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-semibold">Total site demand</h3>
+            <h3 className="font-semibold">Grid import demand</h3>
             <p className="muted mt-1">Solver: {result.solver} · Status: {result.status}</p>
             <p className="mt-1 text-xs text-slate-500">The chart compares the unmanaged baseline with the returned coordinated schedule.</p>
           </div>
           <div className="flex flex-wrap gap-2"><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => downloadScheduleCsv(result)}>↓ Export schedule CSV</button><SimulationReport result={result} scenarioLabel={source === "site" ? "User-managed saved scenario" : "Synthetic demonstration scenario"} /></div>
         </div>
         <LoadChart labels={labels} series={[
-          { label: "Unmanaged", data: result.uncontrolled_total_load_kw, color: "#fb7185" },
-          { label: "Coordinated", data: result.coordinated_total_load_kw, color: "#34d399" },
-          { label: "Site limit", data: labels.map(() => result.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+          { label: "Unmanaged grid import", data: result.uncontrolled_grid_import_kw || result.uncontrolled_total_load_kw, color: "#fb7185" },
+          { label: "Coordinated grid import", data: result.coordinated_grid_import_kw || result.coordinated_total_load_kw, color: "#34d399" },
+          { label: "Grid-import ceiling", data: labels.map(() => result.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
         ]} title="" />
       </section>
       <ChargingTimeline result={result} />
@@ -198,6 +235,15 @@ export default function Simulation({ onResult }) {
         <MetricCard label="Energy unmet" value={metrics.total_energy_unmet_kwh.toFixed(2)} unit="kWh" tone="amber" />
         <MetricCard label="Coordinated overload" value={metrics.coordinated_overload_duration_hours.toFixed(1)} unit="hours" tone={metrics.coordinated_overload_slots ? "rose" : "green"} />
       </div>
+      {result.fairness && <section className="panel space-y-3 p-5 md:p-6">
+        <div><h3 className="font-semibold">EV fulfilment fairness</h3><p className="muted mt-1">The scheduler improves fulfilment equality only after preserving the priority-weighted energy outcome.</p></div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Jain fairness index</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{Number(result.fairness.jain_fairness_index ?? 1).toFixed(3)}</p></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Fulfilment gap</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{(Number(result.fairness.fulfillment_gap ?? 0) * 100).toFixed(1)} pp</p></div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-xs text-slate-400">Mean fulfilment</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{Number(result.fairness.mean_fulfillment_percent ?? 100).toFixed(1)}%</p></div>
+        </div>
+        <p className="text-xs text-slate-500">{result.fairness.interpretation}</p>
+      </section>}
       <section className="panel space-y-4 p-5 md:p-6">
         <div><h3 className="font-semibold">Coordination decision analysis</h3><p className="muted mt-1">Potential contention and per-EV unmet-energy explanations from this schedule.</p></div>
         <div className="grid gap-3 sm:grid-cols-3">

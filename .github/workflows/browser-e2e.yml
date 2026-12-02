@@ -27,7 +27,7 @@ jobs:
         working-directory: frontend
         run: |
           npm install --no-save @playwright/test @axe-core/playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Start isolated Compose stack
         run: docker compose up -d --build
       - name: Wait for frontend

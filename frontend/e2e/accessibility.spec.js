@@ -1,8 +1,12 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("homepage has no critical WCAG accessibility violations", async ({ page }) => {
+test("authenticated demo dashboard has no serious WCAG accessibility violations", async ({ page }) => {
   await page.goto("/");
+  const explore = page.getByRole("button", { name: /Get started/ });
+  await expect(explore).toBeVisible();
+  await explore.click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
   const report = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

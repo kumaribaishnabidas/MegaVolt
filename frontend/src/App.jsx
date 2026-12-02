@@ -11,20 +11,23 @@ import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
 import Telemetry from "./pages/Telemetry";
 import OperationsCenter from "./pages/OperationsCenter";
 import LiveCoordination from "./pages/LiveCoordination";
+import EnergyIntelligence from "./pages/EnergyIntelligence";
 import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
+import EVAnimation from "./components/EVAnimation";
 
 const navigation = [
-  { id: "dashboard", label: "Homepage", icon: "◫", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
-  { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
-  { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
-  { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
-  { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
-  { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
-  { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
+  { id: "dashboard", label: "Homepage", icon: "H", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
+  { id: "evs", label: "Vehicle requests", icon: "EV", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
+  { id: "load", label: "Building demand", icon: "L", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
+  { id: "simulation", label: "Charging plan", icon: "P", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
+  { id: "history", label: "Saved runs", icon: "R", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
+  { id: "scenario-lab", label: "Compare scenarios", icon: "S", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
+  { id: "benchmark", label: "Benchmarks", icon: "B", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
   { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
-  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
-  { id: "live-demo", label: "Live coordination", icon: "↻", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "operations", label: "System status", icon: "O", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
+  { id: "live-demo", label: "Live coordination", icon: "LC", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "energy-lab", label: "Energy intelligence", icon: "EN", hint: "Solar, battery, fairness and cost analysis", features: ["Solar and battery scenario modelling","Estimated cost and carbon analysis","EV fairness and research comparisons"] },
 ];
 
 function IndiaClock() {
@@ -111,7 +114,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 
   return (
     <main className="app-shell min-h-screen">
-      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one">🚙</span><span className="ev-bg-car ev-bg-car-two">🚗</span><span className="ev-bg-car ev-bg-car-three">🚘</span><span className="ev-bg-road" /></div>
+      <EVAnimation />
       <header className="app-header">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
@@ -128,7 +131,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
             <div className="ml-auto flex items-center justify-end"><ThemeToggle theme={theme} onToggle={onToggleTheme} /></div>
             
             {user && <><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onProfile}>My profile</button><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={onLogoutRoute}>Sign out</button></>}
-            <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" >⌘K <span className="hidden sm:inline">Quick navigation</span></button>
+            <button type="button" onClick={() => setPaletteOpen(true)} className="secondary-button !px-3 !py-2 text-xs" >Ctrl K <span className="hidden sm:inline">Quick navigation</span></button>
             <span className="environment-pill"><span className="status-dot" /> Project prototype</span>
           </div>
         </div>
@@ -164,7 +167,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
             onClick={() => setMobileNavOpen((open) => !open)}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span aria-hidden="true">{mobileNavOpen ? "▾" : "☰"}</span>
+              <span aria-hidden="true">{mobileNavOpen ? "Close" : "Menu"}</span>
               <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Menu</span>
             </span>
             <span className="min-w-0 truncate text-sm font-semibold text-cyan-100">{activeNav.label}</span>
@@ -192,7 +195,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
         <div className="workspace-layout">
           <nav aria-label="Main navigation" className="nav-shell hidden lg:grid"><div className="px-3 pb-2 pt-1"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">Workspace</p><p className="mt-1 text-xs text-slate-500">Navigate MegaVolt features</p></div>
             {navigation.map((item) => (
-              <button key={item.id} type="button" aria-label={item.label} aria-current={active === item.id ? "page" : undefined} onClick={() => selectPage(item.id)} className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}>
+              <button key={item.id} type="button" aria-current={active === item.id ? "page" : undefined} onClick={() => selectPage(item.id)} className={`nav-item ${active === item.id ? "nav-item-active" : ""}`}>
                 <span className="nav-icon" aria-hidden="true">{item.icon}</span>
                 <span className="min-w-0 text-left"><span className="block truncate text-sm font-semibold">{item.label}</span><span className="mt-0.5 hidden truncate text-[11px] font-normal opacity-65 xl:block">{item.hint}</span></span>
               </button>
@@ -212,6 +215,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
           {active === "telemetry" && <Telemetry />}
                     {active === "operations" && <OperationsCenter />}
                     {active === "live-demo" && <LiveCoordination />}
+                    {active === "energy-lab" && <EnergyIntelligence />}
           </div>
 
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} onNavigate={selectPage} />

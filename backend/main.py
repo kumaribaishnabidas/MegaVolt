@@ -29,6 +29,7 @@ from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
 from app.demo_router import router as demo_router, record_demo_activity
+from app.energy_router import router as energy_router
 from app.demo_seed import DEMO_ORGANIZATION_ID, RESIDENTIAL_SITE_ID, ensure_demo_seeded
 
 
@@ -83,6 +84,7 @@ CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORI
 app.add_middleware(CORSMiddleware,allow_origins=CORS_ALLOWED_ORIGINS,allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 app.include_router(audit_router)
 app.include_router(demo_router)
+app.include_router(energy_router)
 
 DEMO_LOGIN_LIMIT = 10
 DEMO_LOGIN_WINDOW_SECONDS = 300
@@ -1004,7 +1006,7 @@ def delete_simulation_history_item(run_id: int, db: Session = Depends(get_db)):
 @app.post("/api/simulation/run")
 def simulate(payload:SimulationRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     try:
-        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
+        result = {**optimize_schedule(payload.site_limit_kw,payload.slot_minutes,payload.building_load_kw,payload.evs,solar_generation_kw=payload.solar_generation_kw,tariff_per_kwh=payload.tariff_per_kwh),"simulation_type":"synthetic_scenario","data_provenance":payload.data_provenance}
         record = SimulationRun(
             simulation_type=result["simulation_type"], data_provenance=payload.data_provenance, solver_status=result["status"],
             site_limit_kw=payload.site_limit_kw, slot_minutes=payload.slot_minutes,

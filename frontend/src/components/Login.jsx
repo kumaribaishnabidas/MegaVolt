@@ -3,6 +3,7 @@ import BrandLogo from "./BrandLogo";
 import GoogleSignInButton from "./GoogleSignInButton";
 import PasswordField from "./PasswordField";
 import ThemeToggle from "./ThemeToggle";
+import EVAnimation from "./EVAnimation";
 
 function passwordIssues(password) {
   const issues = [];
@@ -117,6 +118,7 @@ export default function Login({ onLogin, onRegister, onDemoLogin, demoEnabled = 
 
   return (
     <main className="auth-page">
+      <EVAnimation />
       <section className="auth-layout" aria-label="MegaVolt sign in">
         <aside className="auth-visual">
           <button className="auth-back" type="button" onClick={onBack} disabled={authBusy}>← Back to MegaVolt</button>

@@ -58,6 +58,8 @@ class SimulationRequest(BaseModel):
     building_load_kw: list[float] = Field(min_length=1, max_length=288)
     evs: list[EVRequest] = Field(max_length=500)
     data_provenance: Literal["synthetic_demo", "user_supplied_unverified", "unspecified"] = "unspecified"
+    solar_generation_kw: list[float] | None = Field(default=None, max_length=288)
+    tariff_per_kwh: list[float] | None = Field(default=None, max_length=288)
 
     @field_validator("building_load_kw")
     @classmethod
@@ -66,6 +68,18 @@ class SimulationRequest(BaseModel):
             raise ValueError("Building loads must be finite and non-negative.")
         return values
 
+    @model_validator(mode="after")
+    def validate_energy_assumptions(self):
+        for label, values in (
+            ("Solar generation", self.solar_generation_kw),
+            ("Tariffs", self.tariff_per_kwh),
+        ):
+            if values is not None:
+                if len(values) != len(self.building_load_kw):
+                    raise ValueError(f"{label} must contain the same number of slots as building load.")
+                if any(not 0 <= value < float("inf") for value in values):
+                    raise ValueError(f"{label} values must be finite and non-negative.")
+        return self
 
 
 class TelemetryMessage(BaseModel):

@@ -1,0 +1,341 @@
+"""Read-only energy intelligence endpoints for scenario analysis."""
+from statistics import mean, median, stdev
+from math import isfinite
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment
+from app.energy_sensitivity import evaluate_energy_sensitivity
+
+from app.energy_intelligence import (
+    analyze_saved_simulation,
+    build_site_digital_twin_snapshot,
+    compare_research_schedules,
+    estimate_energy_cost_and_emissions,
+    evaluate_charging_fairness,
+    simulate_site_energy_balance,
+)
+
+router = APIRouter(prefix="/api/energy", tags=["energy intelligence"])
+
+
+def _run_calculation(function, payload: dict):
+    try:
+        return function(**payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/fairness")
+def charging_fairness(payload: dict = Body(...)):
+    return _run_calculation(evaluate_charging_fairness, payload)
+
+
+@router.post("/economics")
+def energy_economics(payload: dict = Body(...)):
+    return _run_calculation(estimate_energy_cost_and_emissions, payload)
+
+
+@router.post("/site-balance")
+def site_energy_balance(payload: dict = Body(...)):
+    return _run_calculation(simulate_site_energy_balance, payload)
+
+
+@router.post("/digital-twin")
+def site_digital_twin(payload: dict = Body(...)):
+    return _run_calculation(build_site_digital_twin_snapshot, payload)
+
+
+@router.post("/research/compare")
+def research_comparison(payload: dict = Body(...)):
+    return _run_calculation(compare_research_schedules, payload)
+
+
+@router.post("/scenario-sensitivity")
+def energy_scenario_sensitivity(payload: dict = Body(...)):
+    """Compare bounded solar, tariff and carbon assumptions without changing a schedule."""
+    return _run_calculation(evaluate_energy_sensitivity, payload)
+
+
+
+@router.post("/history/{run_id}/analysis")
+def analyze_saved_history(
+    run_id: int,
+    payload: dict = Body(default={}),
+    db: Session = Depends(get_db),
+):
+    """Analyse a persisted optimizer result without modifying its saved record."""
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Analysis payload must be a JSON object.")
+    allowed = {
+        "solar_generation_kw", "tariff_per_kwh", "carbon_intensity_kg_per_kwh",
+        "battery_capacity_kwh", "initial_battery_soc_kwh",
+        "battery_charge_limit_kw", "battery_discharge_limit_kw",
+        "round_trip_efficiency",
+    }
+    unexpected = set(payload) - allowed
+    if unexpected:
+        raise HTTPException(422, f"Unsupported analysis fields: {', '.join(sorted(unexpected))}")
+    run = db.get(SimulationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Saved simulation run not found.")
+    try:
+        analysis = analyze_saved_simulation(
+            result_json=run.result_json or {},
+            site_limit_kw=run.site_limit_kw,
+            slot_minutes=run.slot_minutes,
+            **payload,
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    return {
+        "run": {
+            "id": run.id,
+            "created_at": run.created_at.isoformat(),
+            "status": run.solver_status,
+            "data_provenance": run.data_provenance,
+            "site_limit_kw": run.site_limit_kw,
+            "slot_minutes": run.slot_minutes,
+            "ev_count": run.ev_count,
+        },
+        **analysis,
+        "saved_record_modified": False,
+    }
+
+
+def _experiment_summary(experiment: ResearchExperiment) -> dict:
+    return {
+        "id": experiment.id,
+        "name": experiment.name,
+        "description": experiment.description,
+        "algorithm_version": experiment.algorithm_version,
+        "data_provenance": experiment.data_provenance,
+        "source_run_ids": experiment.source_run_ids_json,
+        "run_count": len(experiment.source_run_ids_json),
+        "metrics": experiment.metrics_json,
+        "created_at": experiment.created_at.isoformat(),
+    }
+
+
+def _metric_distribution(values: list[float]) -> dict:
+    if not values:
+        return {"count": 0, "mean": None, "median": None, "sample_stddev": None, "min": None, "max": None}
+    return {
+        "count": len(values),
+        "mean": mean(values),
+        "median": median(values),
+        "sample_stddev": stdev(values) if len(values) > 1 else None,
+        "min": min(values),
+        "max": max(values),
+    }
+
+
+@router.post("/research/experiments")
+def create_research_experiment(payload: dict = Body(...), db: Session = Depends(get_db)):
+    """Persist a reproducible, read-only summary across existing simulation runs."""
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Experiment payload must be a JSON object.")
+    allowed = {"name", "description", "algorithm_version", "run_ids"}
+    unexpected = set(payload) - allowed
+    if unexpected:
+        raise HTTPException(422, f"Unsupported experiment fields: {', '.join(sorted(unexpected))}")
+
+    name = payload.get("name")
+    description = payload.get("description", "")
+    algorithm_version = payload.get("algorithm_version", "unspecified")
+    run_ids = payload.get("run_ids")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise HTTPException(422, "Experiment name must contain 1 to 160 characters.")
+    if not isinstance(description, str) or len(description) > 1000:
+        raise HTTPException(422, "Experiment description must be 1000 characters or fewer.")
+    if not isinstance(algorithm_version, str) or not algorithm_version.strip() or len(algorithm_version.strip()) > 80:
+        raise HTTPException(422, "Algorithm version must contain 1 to 80 characters.")
+    if (
+        not isinstance(run_ids, list)
+        or not 2 <= len(run_ids) <= 100
+        or any(not isinstance(run_id, int) or isinstance(run_id, bool) or run_id <= 0 for run_id in run_ids)
+        or len(set(run_ids)) != len(run_ids)
+    ):
+        raise HTTPException(422, "Select 2 to 100 unique positive saved run IDs.")
+
+    runs = []
+    for run_id in run_ids:
+        run = db.get(SimulationRun, run_id)
+        if run is None:
+            raise HTTPException(404, f"Saved simulation run {run_id} was not found.")
+        runs.append(run)
+
+    per_run = []
+    metric_values = {
+        "peak_reduction_kw": [],
+        "mean_fulfillment_percent": [],
+        "peak_grid_import_kw": [],
+        "unmet_energy_kwh": [],
+    }
+    try:
+        for run in runs:
+            analysis = analyze_saved_simulation(
+                result_json=run.result_json or {},
+                site_limit_kw=run.site_limit_kw,
+                slot_minutes=run.slot_minutes,
+            )
+            fairness = analysis["fairness"]
+            research = analysis["research_comparison"]
+            energy = analysis["energy_balance"]
+            delivered = (run.result_json or {}).get("ev_energy_delivered_kwh") or {}
+            unmet = (run.result_json or {}).get("ev_energy_unmet_kwh") or {}
+            values = {
+                "peak_reduction_kw": research.get("peak_reduction_kw") if research else None,
+                "mean_fulfillment_percent": fairness.get("mean_fulfillment_percent"),
+                "peak_grid_import_kw": energy.get("peak_grid_import_kw"),
+                "unmet_energy_kwh": sum(float(value) for value in unmet.values()),
+            }
+            for key, value in values.items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
+                    metric_values[key].append(float(value))
+            per_run.append({
+                "run_id": run.id,
+                "created_at": run.created_at.isoformat(),
+                "solver_status": run.solver_status,
+                "data_provenance": run.data_provenance,
+                "site_limit_kw": run.site_limit_kw,
+                "slot_minutes": run.slot_minutes,
+                "ev_count": run.ev_count,
+                "metrics": values,
+            })
+    except (TypeError, ValueError, KeyError) as exc:
+        raise HTTPException(422, f"Could not analyse one of the saved runs: {exc}") from exc
+
+    provenances = {run.data_provenance for run in runs}
+    experiment = ResearchExperiment(
+        name=name.strip(),
+        description=description.strip(),
+        algorithm_version=algorithm_version.strip(),
+        data_provenance=next(iter(provenances)) if len(provenances) == 1 else "mixed",
+        source_run_ids_json=list(run_ids),
+        metrics_json={
+            "run_count": len(runs),
+            "per_run": per_run,
+            "distributions": {key: _metric_distribution(values) for key, values in metric_values.items()},
+            "runtime_seconds": None,
+            "runtime_note": "Solver runtime is not persisted consistently in the source simulation records and is not estimated.",
+            "comparison_note": "Descriptive statistics across selected saved runs. Interpret results alongside solver status, data provenance, scenario settings and energy completion; this summary does not establish causal superiority.",
+        },
+    )
+    db.add(experiment)
+    db.commit()
+    db.refresh(experiment)
+    return _experiment_summary(experiment)
+
+
+@router.get("/research/experiments")
+def list_research_experiments(
+    limit: int = Query(default=50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    experiments = db.query(ResearchExperiment).order_by(
+        ResearchExperiment.created_at.desc(), ResearchExperiment.id.desc()
+    ).limit(limit).all()
+    return {"items": [_experiment_summary(item) for item in experiments], "count": len(experiments)}
+
+
+@router.get("/research/experiments/{experiment_id}")
+def get_research_experiment(experiment_id: int, db: Session = Depends(get_db)):
+    experiment = db.get(ResearchExperiment, experiment_id)
+    if experiment is None:
+        raise HTTPException(404, "Research experiment not found.")
+    return _experiment_summary(experiment)
+
+
+# Persistent energy-sensitivity experiment snapshots. Inputs and result values are
+# retained together; these endpoints do not affect simulation schedules.
+def _sensitivity_summary(item: EnergySensitivityExperiment) -> dict:
+    return {
+        "id": item.id, "name": item.name, "description": item.description,
+        "provenance": item.provenance, "schema_version": item.schema_version,
+        "input": item.input_json, "result": item.result_json,
+        "created_at": item.created_at.isoformat(),
+    }
+
+
+@router.post("/sensitivity-experiments")
+def save_sensitivity_experiment(payload: dict = Body(...), db: Session = Depends(get_db)):
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Experiment payload must be a JSON object.")
+    allowed = {"name", "description", "provenance", "input"}
+    unexpected = set(payload) - allowed
+    if unexpected:
+        raise HTTPException(422, f"Unsupported experiment fields: {', '.join(sorted(unexpected))}")
+    name, description, provenance, input_payload = (
+        payload.get("name"), payload.get("description", ""),
+        payload.get("provenance", "caller-supplied assumptions"), payload.get("input")
+    )
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise HTTPException(422, "Experiment name must contain 1 to 160 characters.")
+    if not isinstance(description, str) or len(description) > 1000:
+        raise HTTPException(422, "Description must be 1000 characters or fewer.")
+    if not isinstance(provenance, str) or not provenance.strip() or len(provenance) > 120:
+        raise HTTPException(422, "Provenance must contain 1 to 120 characters.")
+    if not isinstance(input_payload, dict):
+        raise HTTPException(422, "input must be a JSON object.")
+    try:
+        result = evaluate_energy_sensitivity(**input_payload)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    item = EnergySensitivityExperiment(
+        name=name.strip(), description=description.strip(), provenance=provenance.strip(),
+        schema_version="megavolt.energy-sensitivity.v1",
+        input_json=input_payload, result_json=result,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _sensitivity_summary(item)
+
+
+@router.get("/sensitivity-experiments")
+def list_sensitivity_experiments(limit: int = Query(default=50, ge=1, le=100), db: Session = Depends(get_db)):
+    items = db.query(EnergySensitivityExperiment).order_by(
+        EnergySensitivityExperiment.created_at.desc(), EnergySensitivityExperiment.id.desc()
+    ).limit(limit).all()
+    return {"items": [_sensitivity_summary(item) for item in items], "count": len(items)}
+
+
+@router.get("/sensitivity-experiments/{experiment_id}")
+def get_sensitivity_experiment(experiment_id: int, db: Session = Depends(get_db)):
+    item = db.get(EnergySensitivityExperiment, experiment_id)
+    if item is None:
+        raise HTTPException(404, "Sensitivity experiment not found.")
+    return _sensitivity_summary(item)
+
+
+@router.post("/sensitivity-experiments/compare")
+def compare_sensitivity_experiments(payload: dict = Body(...), db: Session = Depends(get_db)):
+    if not isinstance(payload, dict) or set(payload) != {"experiment_ids"}:
+        raise HTTPException(422, "Provide only experiment_ids.")
+    ids = payload.get("experiment_ids")
+    if (not isinstance(ids, list) or not 2 <= len(ids) <= 50
+        or any(not isinstance(i, int) or isinstance(i, bool) or i <= 0 for i in ids)
+        or len(set(ids)) != len(ids)):
+
+        raise HTTPException(422, "Select 2 to 50 unique positive experiment IDs.")
+    items = [db.get(EnergySensitivityExperiment, i) for i in ids]
+    if any(item is None for item in items):
+        raise HTTPException(404, "One or more sensitivity experiments were not found.")
+    snapshots = [_sensitivity_summary(item) for item in items]
+    first = snapshots[0]
+    compatibility_checks = {
+        "schema_version": all(item["schema_version"] == first["schema_version"] for item in snapshots),
+        "slot_minutes": all(item["input"].get("slot_minutes") == first["input"].get("slot_minutes") for item in snapshots),
+        "series_length": all(len(item["input"].get("building_load_kw", [])) == len(first["input"].get("building_load_kw", [])) for item in snapshots),
+        "base_profiles": all(all(item["input"].get(key) == first["input"].get(key) for key in ("building_load_kw", "ev_charge_kw", "solar_generation_kw", "tariff_per_kwh", "carbon_intensity_kg_per_kwh")) for item in snapshots),
+        "battery_assumptions": all(all(item["input"].get(key, default) == first["input"].get(key, default) for key, default in (("battery_capacity_kwh", 0.0), ("initial_battery_soc_kwh", 0.0), ("battery_charge_limit_kw", 0.0), ("battery_discharge_limit_kw", 0.0), ("round_trip_efficiency", 0.90))) for item in snapshots),
+    }
+    compatible = all(compatibility_checks.values())
+    return {
+        "items": snapshots, "schema_compatible": compatible,
+        "compatibility_checks": compatibility_checks,
+        "comparison_note": "Snapshots are returned side by side. A compatible flag means the stored schema, slot duration, series length, base profiles and battery assumptions match; multiplier grids can still differ. This comparison does not establish causality or statistical significance.",
+    }

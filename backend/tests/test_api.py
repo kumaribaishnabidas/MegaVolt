@@ -610,13 +610,21 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("operational_events", "actor"),
         ("demo_login_rate_limits", "client_key"),
         ("demo_login_rate_limits", "window_id"),
+        ("research_experiments", "name"),
+        ("research_experiments", "source_run_ids_json"),
+        ("research_experiments", "metrics_json"),
+        ("energy_sensitivity_experiments", "name"),
+        ("energy_sensitivity_experiments", "input_json"),
+        ("energy_sensitivity_experiments", "result_json"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes
     assert "ix_telemetry_readings_received_at" in indexes
     assert "ix_demo_login_rate_limits_window" in indexes
+    assert "ix_research_experiments_created_at" in indexes
+    assert "ix_energy_sensitivity_experiments_created_at" in indexes
 
 
 def test_history_max_record_retention_keeps_newest_run(client, monkeypatch):
@@ -783,4 +791,40 @@ def test_load_forecast_uses_chronological_holdout_and_returns_baseline(client):
 
 def test_load_forecast_rejects_invalid_horizon(client):
     response = client.get("/api/analytics/load-forecast?horizon=25")
+    assert response.status_code == 422
+
+
+def test_simulation_api_passes_solar_and_tariff_assumptions_to_optimizer(client):
+    response = client.post("/api/simulation/run", json={
+        "site_limit_kw": 1,
+        "slot_minutes": 60,
+        "building_load_kw": [4, 4],
+        "solar_generation_kw": [6, 5],
+        "tariff_per_kwh": [10, 1],
+        "evs": [{
+            "id": "EV-API-SOLAR",
+            "arrival_slot": 0,
+            "departure_slot": 2,
+            "required_energy_kwh": 4,
+            "max_power_kw": 2,
+            "priority": 1
+        }]
+    })
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["solar_generation_kw"] == [6, 5]
+    assert result["tariff_per_kwh"] == [10, 1]
+    assert max(result["coordinated_grid_import_kw"]) <= 1.000001
+    assert result["metrics"]["estimated_ev_charging_cost"] is not None
+
+
+def test_simulation_api_rejects_misaligned_energy_assumption_profiles(client):
+    response = client.post("/api/simulation/run", json={
+        "site_limit_kw": 10,
+        "slot_minutes": 60,
+        "building_load_kw": [1, 2],
+        "solar_generation_kw": [1],
+        "evs": []
+    })
     assert response.status_code == 422

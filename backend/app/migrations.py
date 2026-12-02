@@ -138,6 +138,31 @@ MIGRATIONS = (
             "ON demo_login_rate_limits (window_id)",
         ),
     ),
+    (
+        11,
+        "persistent_research_experiment_history",
+        (
+            "CREATE TABLE IF NOT EXISTS research_experiments ("
+            "id SERIAL PRIMARY KEY, "
+            "name VARCHAR(160) NOT NULL, "
+            "description VARCHAR(1000) NOT NULL DEFAULT '', "
+            "algorithm_version VARCHAR(80) NOT NULL DEFAULT 'unspecified', "
+            "data_provenance VARCHAR(40) NOT NULL DEFAULT 'unspecified', "
+            "source_run_ids_json JSON NOT NULL, "
+            "metrics_json JSON NOT NULL, "
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_research_experiments_created_at "
+            "ON research_experiments (created_at DESC)",
+        ),
+    ),
+    (
+        12,
+        "persistent_energy_sensitivity_experiments",
+        (
+            "CREATE TABLE IF NOT EXISTS energy_sensitivity_experiments (id SERIAL PRIMARY KEY, name VARCHAR(160) NOT NULL, description VARCHAR(1000) NOT NULL DEFAULT '', provenance VARCHAR(120) NOT NULL DEFAULT 'caller-supplied assumptions', schema_version VARCHAR(80) NOT NULL DEFAULT 'megavolt.energy-sensitivity.v1', input_json JSON NOT NULL, result_json JSON NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_energy_sensitivity_experiments_created_at ON energy_sensitivity_experiments (created_at DESC)",
+        ),
+    ),
 )
 
 

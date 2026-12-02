@@ -93,7 +93,7 @@ export default function Dashboard({ simulation, onNavigate }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">OPERATIONS OVERVIEW</p>
-          <h2 className="section-title">Site dashboard</h2>
+          <h2 className="section-title">Dashboard Overview</h2>
           <p className="muted mt-1">A consolidated view of building demand, EV requests and charging coordination.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -165,8 +165,8 @@ export default function Dashboard({ simulation, onNavigate }) {
           <p className="muted mt-1">Jump directly to the next task.</p>
           <div className="mt-5 grid gap-3">
             <button type="button" className="quick-action" onClick={() => onNavigate("evs")}><span className="quick-action-icon">▣</span><span><strong>Manage EV fleet</strong><small>Register or update charging requests</small></span><span className="ml-auto text-slate-500">→</span></button>
-            <button type="button" className="quick-action" onClick={() => onNavigate("load")}><span className="quick-action-icon">⌁</span><span><strong>Update load profile</strong><small>Set demand values and site capacity</small></span><span className="ml-auto text-slate-500">→</span></button>
-            <button type="button" className="quick-action" onClick={() => onNavigate("simulation")}><span className="quick-action-icon">⏵</span><span><strong>Run coordination</strong><small>Compare unmanaged and optimized load</small></span><span className="ml-auto text-slate-500">→</span></button>
+            <button type="button" className="quick-action" onClick={() => onNavigate("load")}><span className="quick-action-icon">LOAD</span><span><strong>Update load profile</strong><small>Set demand values and site capacity</small></span><span className="ml-auto text-slate-500">→</span></button>
+            <button type="button" className="quick-action" onClick={() => onNavigate("simulation")}><span className="quick-action-icon">RUN</span><span><strong>Run coordination</strong><small>Compare unmanaged and optimized load</small></span><span className="ml-auto text-slate-500">→</span></button>
           </div>
           <p className="mt-5 text-[11px] text-slate-500">{lastUpdated ? `Last refreshed at ${lastUpdated.toLocaleTimeString()}` : "Waiting for backend data"}</p>
         </section>
