@@ -396,3 +396,18 @@ class ForecastValidationRun(Base):
     folds_json: Mapped[list] = mapped_column(JSON, nullable=False)
     commit_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+class EveningPeakBenchmarkRun(Base):
+    """Compact, reproducible snapshot of a synthetic evening-peak benchmark."""
+    __tablename__ = "evening_peak_benchmark_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    scenario: Mapped[str] = mapped_column(String(24), nullable=False, index=True)
+    schema_version: Mapped[str] = mapped_column(String(80), nullable=False, default="megavolt.evening-peak-benchmark.v1")
+    configuration_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    metrics_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    solver_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    solver_seed: Mapped[int] = mapped_column(Integer, nullable=False)
+    commit_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), index=True)
