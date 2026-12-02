@@ -365,3 +365,8 @@ Group comparison reports second-minus-first mean deltas, sample counts and avail
 ### Research experiment comparison exports
 
 When two saved research groups are selected, the Energy Intelligence page can export a combined CSV or open a print-ready report that can be saved as PDF through the browser's print dialog. The report includes each group's ID, name, description, algorithm version, provenance, creation time, source run IDs, per-run solver status and available configuration assumptions, distribution count/mean/median/sample standard deviation/minimum/maximum, and second-minus-first group mean differences. Missing metric values remain blank/unavailable rather than being coerced to zero. CSV text cells are quoted and formula-like text is neutralized; printable HTML escapes user-supplied text before rendering. The persisted group record does not contain a source commit SHA or every optimizer setting, so the report explicitly identifies that metadata limitation. These are descriptive summaries, not causal or statistical-significance claims.
+
+
+### Configuration-aware research comparability
+
+Research group comparison now checks the complete per-group distribution of the persisted EV fleet count, site import limit and slot duration (including how many runs use each configuration). A missing configuration field is treated as unknown, not as a match. The comparison's `comparable` flag requires matching provenance, algorithm version and configuration profile; warnings identify which checks failed. This is a screening check, not proof that every modelling assumption is identical: charger constraints, tariffs, solar inputs, priorities and other settings are not all persisted in the source run summary.
