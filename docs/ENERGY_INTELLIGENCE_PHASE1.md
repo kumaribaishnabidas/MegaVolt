@@ -277,3 +277,8 @@ The dashboard navigation exposes a Load forecasting workspace. Users can upload 
 ### Comparing saved forecast validation runs
 
 The Forecasting page allows selection of two to four saved validation runs. The comparison table shows trend and persistence MAE, RMSE and sMAPE, with metric deltas relative to the first selected run. It explicitly distinguishes (1) like-for-like runs with matching dataset SHA-256, model version and validation configuration, (2) same-dataset runs with different model/configuration settings, and (3) runs with different dataset fingerprints. Lower error metrics are better; cross-dataset comparisons are descriptive and should not be used to attribute performance changes to a model alone.
+
+
+### Forecast comparison report exports
+
+When two to four saved validation runs are selected, the comparison workspace can export a CSV containing run identifiers, dataset fingerprints, model versions, validation configurations, aggregate trend/persistence MAE, RMSE and sMAPE, metric deltas relative to the first selected run, and fold-level metrics with training/test-window metadata. CSV cells are quoted and formula-like text is prefixed to reduce spreadsheet formula-injection risk. The Print / Save PDF action opens the browser print dialog with a report-focused landscape layout; choose the browser's Save as PDF destination to create a PDF. Reports contain computed validation summaries and fingerprints, not raw source observations.
