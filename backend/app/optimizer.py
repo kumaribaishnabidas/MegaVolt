@@ -232,7 +232,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     bottleneck_slots = []
     for slot, building_kw in enumerate(building_load_kw):
         active = [ev for ev in evs if ev.arrival_slot <= slot < ev.departure_slot]
-        headroom = max(0.0, site_limit_kw - building_kw)
+        headroom = max(0.0, site_limit_kw - grid_base_load_kw[slot])
         rated = sum(ev.max_power_kw for ev in active)
         if rated > headroom + 1e-9:
             bottleneck_slots.append({
@@ -248,7 +248,7 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     for ev in evs:
         charger_window_max = ev.max_power_kw * (ev.departure_slot - ev.arrival_slot) * slot_minutes / 60
         individual_headroom_max = sum(
-            min(ev.max_power_kw, max(0.0, site_limit_kw - building_load_kw[slot])) * slot_minutes / 60
+            min(ev.max_power_kw, max(0.0, site_limit_kw - grid_base_load_kw[slot])) * slot_minutes / 60
             for slot in range(ev.arrival_slot, ev.departure_slot)
         )
         unmet = unmet_kwh[ev.id]
