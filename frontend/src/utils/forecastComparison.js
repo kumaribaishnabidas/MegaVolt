@@ -1,3 +1,9 @@
+function stableValue(value) {
+  if (Array.isArray(value)) return value.map(stableValue);
+  if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stableValue(value[key])]));
+  return value;
+}
+
 export function compareForecastRuns(runs) {
   if (!Array.isArray(runs) || runs.length < 2) {
     throw new Error("Select at least two saved validation runs to compare.");
@@ -6,7 +12,7 @@ export function compareForecastRuns(runs) {
   const sameDataset = others.every((run) => run.dataset_sha256 === baseline.dataset_sha256);
   const sameConfiguration = others.every((run) =>
     run.model_version === baseline.model_version &&
-    JSON.stringify(run.configuration) === JSON.stringify(baseline.configuration)
+    JSON.stringify(stableValue(run.configuration)) === JSON.stringify(stableValue(baseline.configuration))
   );
   const metricKeys = [
     ["linear_trend", "mae_kw", "Trend MAE"],
