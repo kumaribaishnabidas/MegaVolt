@@ -1,4 +1,4 @@
-"""Read-only energy intelligence endpoints for scenario analysis."""
+"""Energy intelligence calculations and persistent research endpoints."""
 from statistics import mean, median, stdev
 import hashlib
 import json
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment, ForecastValidationRun
 from app.energy_sensitivity import evaluate_energy_sensitivity
+from app.forecasting import rolling_origin_backtest
 
 from app.energy_intelligence import (
     analyze_saved_simulation,
@@ -354,14 +355,14 @@ def _forecast_validation_summary(item: ForecastValidationRun) -> dict:
 def save_forecast_validation_run(payload: dict = Body(...), db: Session = Depends(get_db)):
     if not isinstance(payload, dict):
         raise HTTPException(422, "Validation record must be a JSON object.")
-    allowed = {"name", "description", "model_version", "data_provenance", "timestamps", "load_kw", "configuration", "metrics", "folds", "commit_sha"}
+    allowed = {"name", "description", "model_version", "data_provenance", "timestamps", "load_kw", "configuration", "commit_sha"}
     unexpected = set(payload) - allowed
     if unexpected:
         raise HTTPException(422, f"Unsupported validation fields: {', '.join(sorted(unexpected))}")
     name, description = payload.get("name"), payload.get("description", "")
     model_version, provenance = payload.get("model_version"), payload.get("data_provenance")
     timestamps, loads = payload.get("timestamps"), payload.get("load_kw")
-    configuration, metrics, folds = payload.get("configuration"), payload.get("metrics"), payload.get("folds")
+    configuration = payload.get("configuration")
     commit_sha = payload.get("commit_sha")
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
         raise HTTPException(422, "Name must contain 1 to 160 characters.")
@@ -385,11 +386,20 @@ def save_forecast_validation_run(payload: dict = Body(...), db: Session = Depend
         fingerprint = hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")).hexdigest()
     except (TypeError, ValueError, OverflowError) as exc:
         raise HTTPException(422, f"Invalid dataset fingerprint input: {exc}") from exc
-    if not isinstance(configuration, dict) or not isinstance(metrics, dict) or not isinstance(folds, list) or not folds or len(folds) > 1000:
-        raise HTTPException(422, "configuration and metrics must be objects and folds must contain 1 to 1000 entries.")
+    if not isinstance(configuration, dict) or set(configuration) - {"min_train_size", "horizon", "step_size"}:
+        raise HTTPException(422, "configuration must contain only min_train_size, horizon and step_size.")
+    try:
+        result = rolling_origin_backtest(
+            timestamps, loads,
+            min_train_size=configuration.get("min_train_size", 12),
+            horizon=configuration.get("horizon", 4),
+            step_size=configuration.get("step_size"),
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(422, f"Could not validate supplied forecast history: {exc}") from exc
     if commit_sha is not None and (not isinstance(commit_sha, str) or len(commit_sha) != 40 or any(ch not in "0123456789abcdefABCDEF" for ch in commit_sha)):
         raise HTTPException(422, "commit_sha must be a 40-character hexadecimal Git commit SHA.")
-    item = ForecastValidationRun(name=name.strip(), description=description.strip(), schema_version="megavolt.rolling-origin-forecast.v1", model_version=model_version.strip(), data_provenance=provenance.strip(), dataset_sha256=fingerprint, observation_count=len(loads), configuration_json=configuration, metrics_json=metrics, folds_json=folds, commit_sha=commit_sha.lower() if commit_sha else None)
+    item = ForecastValidationRun(name=name.strip(), description=description.strip(), schema_version="megavolt.rolling-origin-forecast.v1", model_version=model_version.strip(), data_provenance=provenance.strip(), dataset_sha256=fingerprint, observation_count=len(loads), configuration_json={"min_train_size": result["initial_training_slots"], "horizon": result["forecast_horizon_slots"], "step_size": result["step_size_slots"]}, metrics_json={"linear_trend": result["linear_trend"], "persistence_baseline": result["persistence_baseline"], "fold_count": result["fold_count"], "observations_evaluated": result["observations_evaluated"], "validation_note": result["validation_note"]}, folds_json=result["folds"], commit_sha=commit_sha.lower() if commit_sha else None)
     db.add(item)
     db.commit()
     db.refresh(item)
