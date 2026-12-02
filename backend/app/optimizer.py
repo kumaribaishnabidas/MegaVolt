@@ -61,6 +61,14 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
             "ev_energy_delivered_kwh": {},
             "ev_energy_unmet_kwh": {},
             "ev_allocation_summary": {},
+            "fairness": {
+                "eligible_ev_count": 0,
+                "fulfillment_by_ev": {},
+                "jain_fairness_index": 1.0,
+                "fulfillment_gap": 0.0,
+                "mean_fulfillment_percent": 100.0,
+                "interpretation": "No positive-energy EV requests were supplied.",
+            },
             "coordination_analysis": {"bottleneck_slots": [], "ev_diagnostics": {}},
             "metrics": {
                 "uncontrolled_peak_kw": peak,
@@ -88,7 +96,6 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     power_w = {}
     unmet_watt_minutes = {}
     requested_watt_minutes = {}
-    fulfillment_basis_points = {}
 
     for ev in evs:
         requested = round(ev.required_energy_kwh * 60_000)
@@ -153,7 +160,6 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
             (requested - unmet_watt_minutes[ev.id]) * 10_000,
             requested,
         )
-        fulfillment_basis_points[ev.id] = fulfillment_bp
         eligible_fulfillment.append(fulfillment_bp)
     fairness_status = cp_model.OPTIMAL
     if eligible_fulfillment:
