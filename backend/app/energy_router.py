@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment, ForecastValidationRun
+from app.models import ResearchExperiment, SimulationRun, EnergySensitivityExperiment, ForecastValidationRun, EveningPeakBenchmarkRun
 from app.energy_sensitivity import evaluate_energy_sensitivity
 from app.forecasting import rolling_origin_backtest
 
@@ -452,3 +452,96 @@ def bhubaneswar_evening_peak_benchmark(
         return run_evening_peak_benchmark(scenario, ev_count, transformer_rating_kva, site_limit_kw)
     except ValueError as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+
+def _benchmark_run_summary(item: EveningPeakBenchmarkRun) -> dict:
+    return {
+        "id": item.id, "name": item.name, "scenario": item.scenario,
+        "schema_version": item.schema_version, "configuration": item.configuration_json,
+        "metrics": item.metrics_json, "solver_status": item.solver_status,
+        "solver_seed": item.solver_seed, "commit_sha": item.commit_sha,
+        "created_at": item.created_at.isoformat(),
+        "data_provenance": "synthetic_demo",
+        "note": "Stored benchmark summary only; raw per-slot traces are not persisted.",
+    }
+
+
+@router.post("/benchmarks/evening-peak/runs")
+def save_evening_peak_benchmark_run(payload: dict = Body(...), db: Session = Depends(get_db)):
+    """Persist a compact benchmark snapshot, without retaining per-slot traces."""
+    if not isinstance(payload, dict) or set(payload) - {"name", "result", "commit_sha"}:
+        raise HTTPException(422, "Provide only name, result and optional commit_sha.")
+    name, result, commit_sha = payload.get("name"), payload.get("result"), payload.get("commit_sha")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise HTTPException(422, "Name must contain 1 to 160 characters.")
+    if not isinstance(result, dict):
+        raise HTTPException(422, "result must be a benchmark result object.")
+    required = {"scenario", "ev_count", "transformer_rating_kva", "site_grid_import_ceiling_kw", "solver_status", "unmanaged", "coordinated", "peak_reduction_kw", "peak_reduction_percent", "energy_delivered_kwh", "energy_unmet_kwh", "fairness"}
+    if not required.issubset(result):
+        raise HTTPException(422, "Benchmark result is missing required summary fields.")
+    if result["scenario"] not in {"apartment", "it_park"}:
+        raise HTTPException(422, "Unsupported benchmark scenario.")
+    try:
+        config = {
+            "ev_count": int(result["ev_count"]),
+            "transformer_rating_kva": float(result["transformer_rating_kva"]),
+            "site_grid_import_ceiling_kw": float(result["site_grid_import_ceiling_kw"]),
+            "time_window": result.get("time_window", {}),
+        }
+        if isinstance(result["ev_count"], bool) or not 3 <= config["ev_count"] <= 60:
+            raise ValueError("Invalid EV count.")
+        if not math.isfinite(config["transformer_rating_kva"]) or not 25 <= config["transformer_rating_kva"] <= 2000:
+            raise ValueError("Invalid transformer rating.")
+        if not math.isfinite(config["site_grid_import_ceiling_kw"]) or not 20 <= config["site_grid_import_ceiling_kw"] <= 1000:
+            raise ValueError("Invalid site ceiling.")
+        def finite_metric(value, label):
+            number = float(value)
+            if not math.isfinite(number):
+                raise ValueError(f"{label} must be finite.")
+            return number
+        metrics = {
+            "unmanaged": {key: finite_metric(result["unmanaged"][key], f"unmanaged.{key}") for key in ("peak_total_load_kw", "peak_transformer_loading_percent", "over_nameplate_slots", "over_nameplate_duration_minutes", "max_phase_imbalance_percent", "max_estimated_voltage_drop_percent", "max_estimated_hotspot_temperature_c")},
+            "coordinated": {key: finite_metric(result["coordinated"][key], f"coordinated.{key}") for key in ("peak_total_load_kw", "peak_transformer_loading_percent", "over_nameplate_slots", "over_nameplate_duration_minutes", "max_phase_imbalance_percent", "max_estimated_voltage_drop_percent", "max_estimated_hotspot_temperature_c")},
+            "peak_reduction_kw": finite_metric(result["peak_reduction_kw"], "peak_reduction_kw"),
+            "peak_reduction_percent": finite_metric(result["peak_reduction_percent"], "peak_reduction_percent"),
+            "energy_delivered_kwh": finite_metric(result["energy_delivered_kwh"], "energy_delivered_kwh"),
+            "energy_unmet_kwh": finite_metric(result["energy_unmet_kwh"], "energy_unmet_kwh"),
+            "fairness": result["fairness"],
+        }
+        json.dumps(metrics, allow_nan=False)
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(422, f"Invalid benchmark metrics: {exc}") from exc
+    if commit_sha is not None and (not isinstance(commit_sha, str) or len(commit_sha) != 40 or any(ch not in "0123456789abcdefABCDEF" for ch in commit_sha)):
+        raise HTTPException(422, "commit_sha must be a 40-character hexadecimal Git commit SHA.")
+    item = EveningPeakBenchmarkRun(
+        name=name.strip(), scenario=result["scenario"],
+        schema_version="megavolt.evening-peak-benchmark.v1",
+        configuration_json=config, metrics_json=metrics,
+        solver_status=str(result["solver_status"])[:24],
+        solver_seed=20261202, commit_sha=commit_sha.lower() if commit_sha else None,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _benchmark_run_summary(item)
+
+
+@router.get("/benchmarks/evening-peak/runs")
+def list_evening_peak_benchmark_runs(
+    limit: int = Query(default=50, ge=1, le=100),
+    scenario: str | None = Query(default=None, pattern="^(apartment|it_park)$"),
+    db: Session = Depends(get_db),
+):
+    query = db.query(EveningPeakBenchmarkRun)
+    if scenario:
+        query = query.filter(EveningPeakBenchmarkRun.scenario == scenario)
+    items = query.order_by(EveningPeakBenchmarkRun.created_at.desc(), EveningPeakBenchmarkRun.id.desc()).limit(limit).all()
+    return {"items": [_benchmark_run_summary(item) for item in items], "count": len(items)}
+
+
+@router.get("/benchmarks/evening-peak/runs/{run_id}")
+def get_evening_peak_benchmark_run(run_id: int, db: Session = Depends(get_db)):
+    item = db.get(EveningPeakBenchmarkRun, run_id)
+    if item is None:
+        raise HTTPException(404, "Evening-peak benchmark run not found.")
+    return _benchmark_run_summary(item)
