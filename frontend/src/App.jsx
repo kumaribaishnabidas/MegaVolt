@@ -15,16 +15,16 @@ import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
 
 const navigation = [
-  { id: "dashboard", label: "Homepage", icon: "◫", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
-  { id: "evs", label: "Vehicle requests", icon: "▣", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
-  { id: "load", label: "Building demand", icon: "⌁", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
-  { id: "simulation", label: "Charging plan", icon: "⏵", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
-  { id: "history", label: "Saved runs", icon: "◷", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
-  { id: "scenario-lab", label: "Compare scenarios", icon: "⌘", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
-  { id: "benchmark", label: "Benchmarks", icon: "▤", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
-  { id: "telemetry", label: "Device readings", icon: "⌁", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
-  { id: "operations", label: "System status", icon: "◉", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
-  { id: "live-demo", label: "Live coordination", icon: "↻", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
+  { id: "dashboard", label: "Homepage", icon: "01", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
+  { id: "evs", label: "Vehicle requests", icon: "02", hint: "Who needs a charge", features: ["Vehicle request management","Charging requirements","Request status overview"] },
+  { id: "load", label: "Building demand", icon: "03", hint: "Energy use through the day", features: ["Building load profiles","Demand patterns","Load data visualization"] },
+  { id: "simulation", label: "Charging plan", icon: "04", hint: "Build a coordinated schedule", features: ["Coordinated charging schedules","Optimization constraints","Schedule results"] },
+  { id: "history", label: "Saved runs", icon: "05", hint: "Results from earlier plans", features: ["Saved optimization runs","Result review","Run-to-run comparison"] },
+  { id: "scenario-lab", label: "Compare scenarios", icon: "06", hint: "See how assumptions change things", features: ["Scenario assumptions","Side-by-side comparisons","Sensitivity exploration"] },
+  { id: "benchmark", label: "Benchmarks", icon: "07", hint: "Compare research methods", features: ["Method comparisons","Performance metrics","Benchmark summaries"] },
+  { id: "telemetry", label: "Device readings", icon: "08", hint: "Recent meter and device data", features: ["Device and meter readings","Data freshness","Telemetry status"] },
+  { id: "operations", label: "System status", icon: "09", hint: "Connections and service health", features: ["Service health","Connectivity overview","System diagnostics"] },
+  { id: "live-demo", label: "Live coordination", icon: "10", hint: "Replay an evening coordination scenario", features: ["Weather snapshot","Time-stepped scenario replay","EV arrival visualization"] },
 ];
 
 function IndiaClock() {
@@ -164,7 +164,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
             onClick={() => setMobileNavOpen((open) => !open)}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span aria-hidden="true">{mobileNavOpen ? "▾" : "☰"}</span>
+              <span aria-hidden="true" className="mobile-nav-index">{mobileNavOpen ? "CLOSE" : "MENU"}</span>
               <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Menu</span>
             </span>
             <span className="min-w-0 truncate text-sm font-semibold text-cyan-100">{activeNav.label}</span>
@@ -242,8 +242,8 @@ const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/
 function viewFromLocation() { const rawPath = window.location.pathname; const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/"; return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing"; }
 function AuthenticatedApp() {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("megavolt-theme") === "light" ? "light" : "dark"; }
-    catch { return "dark"; }
+    try { return localStorage.getItem("megavolt-theme") === "dark" ? "dark" : "light"; }
+    catch { return "light"; }
   });
   const [checking, setChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
