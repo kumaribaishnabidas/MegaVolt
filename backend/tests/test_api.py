@@ -792,3 +792,39 @@ def test_load_forecast_uses_chronological_holdout_and_returns_baseline(client):
 def test_load_forecast_rejects_invalid_horizon(client):
     response = client.get("/api/analytics/load-forecast?horizon=25")
     assert response.status_code == 422
+
+
+def test_simulation_api_passes_solar_and_tariff_assumptions_to_optimizer(client):
+    response = client.post("/api/simulation/run", json={
+        "site_limit_kw": 1,
+        "slot_minutes": 60,
+        "building_load_kw": [4, 4],
+        "solar_generation_kw": [6, 5],
+        "tariff_per_kwh": [10, 1],
+        "evs": [{
+            "id": "EV-API-SOLAR",
+            "arrival_slot": 0,
+            "departure_slot": 2,
+            "required_energy_kwh": 4,
+            "max_power_kw": 2,
+            "priority": 1
+        }]
+    })
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["solar_generation_kw"] == [6, 5]
+    assert result["tariff_per_kwh"] == [10, 1]
+    assert max(result["coordinated_grid_import_kw"]) <= 1.000001
+    assert result["metrics"]["estimated_ev_charging_cost"] is not None
+
+
+def test_simulation_api_rejects_misaligned_energy_assumption_profiles(client):
+    response = client.post("/api/simulation/run", json={
+        "site_limit_kw": 10,
+        "slot_minutes": 60,
+        "building_load_kw": [1, 2],
+        "solar_generation_kw": [1],
+        "evs": []
+    })
+    assert response.status_code == 422
