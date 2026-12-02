@@ -142,7 +142,8 @@ def optimize_schedule(site_limit_kw, slot_minutes, building_load_kw, evs, fixed_
     peak_upper_w = max(
         0,
         max(
-            round((grid_base_load_kw[slot] + sum(ev.max_power_kw for ev in evs)) * 1000)
+            round(grid_base_load_kw[slot] * 1000)
+            + sum(round(ev.max_power_kw * 1000) for ev in evs)
             for slot in range(horizon)
         ),
     )
