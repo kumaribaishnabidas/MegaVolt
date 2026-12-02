@@ -41,11 +41,33 @@ export default function AIAssistant({ memoryKey = "public" }) {
   }, [conversationKey, messages]);
 
   useEffect(() => {
-    api.get("/api/assistant/public/status").then((status) => {
-      setAvailable(Boolean(status.available));
-      setStatusMessage(status.message || "AI assistant status loaded.");
-    }).catch((err) => setStatusMessage(err.message));
-  }, []);
+    let active = true;
+
+    async function checkAvailability() {
+      try {
+        const status = await api.get("/api/assistant/public/status");
+        if (!active) return;
+        setAvailable(Boolean(status.available));
+        setStatusMessage(status.message || "AI assistant status loaded.");
+      } catch (err) {
+        if (!active) return;
+        setAvailable(false);
+        setStatusMessage(err.message || "The assistant could not connect. Please try again.");
+      }
+    }
+
+    checkAvailability();
+    // A sleeping backend may take a moment to wake. Retry while the assistant
+    // is open so users do not need to reload the page after a cold start.
+    const retryTimer = open && !available
+      ? window.setInterval(checkAvailability, 15000)
+      : null;
+
+    return () => {
+      active = false;
+      if (retryTimer !== null) window.clearInterval(retryTimer);
+    };
+  }, [open, available]);
 
   useEffect(() => {
     if (open && scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
