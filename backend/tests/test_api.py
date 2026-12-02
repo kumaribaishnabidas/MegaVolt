@@ -828,3 +828,55 @@ def test_simulation_api_rejects_misaligned_energy_assumption_profiles(client):
         "evs": []
     })
     assert response.status_code == 422
+
+
+def test_simulation_persists_reproducibility_manifest_and_exposes_it(client):
+    response = client.post("/api/simulation/run", json={
+        "site_limit_kw": 8,
+        "slot_minutes": 60,
+        "building_load_kw": [2, 2],
+        "evs": [{
+            "id": "EV-REPLAY",
+            "arrival_slot": 0,
+            "departure_slot": 2,
+            "required_energy_kwh": 1,
+            "max_power_kw": 1,
+            "priority": 1,
+        }],
+        "data_provenance": "user_supplied_unverified",
+    })
+    assert response.status_code == 200
+    run_id = response.json()["history_id"]
+    manifest = response.json()["reproducibility_manifest"]
+    assert manifest["schema"] == "megavolt.solver-replay-manifest.v1"
+    assert manifest["input_snapshot"]["evs"][0]["id"] == "EV-REPLAY"
+    assert len(manifest["input_snapshot_sha256"]) == 64
+    assert manifest["solver_configuration"]["random_seed"] == 0
+    assert manifest["runtime"]["python_version"]
+    assert manifest["replay_ready"] is False
+
+    detail = client.get(f"/api/energy/history/{run_id}/reproducibility")
+    assert detail.status_code == 200
+    assert detail.json()["status"] == "captured_inputs_environment_incomplete"
+    assert detail.json()["manifest"]["input_snapshot_sha256"] == manifest["input_snapshot_sha256"]
+
+
+def test_legacy_simulation_reproducibility_endpoint_reports_missing_manifest(client):
+    with SessionLocal() as db:
+        row = SimulationRun(
+            simulation_type="legacy",
+            data_provenance="unspecified",
+            solver_status="OPTIMAL",
+            site_limit_kw=10,
+            slot_minutes=60,
+            ev_count=0,
+            metrics_json={},
+            result_json={},
+        )
+        db.add(row)
+        db.commit()
+        run_id = row.id
+    response = client.get(f"/api/energy/history/{run_id}/reproducibility")
+    assert response.status_code == 200
+    assert response.json()["status"] == "legacy_metadata_unavailable"
+    assert response.json()["replay_ready"] is False
