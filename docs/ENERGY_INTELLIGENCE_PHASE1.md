@@ -256,3 +256,14 @@ The runner writes a versioned JSON artifact with aggregate metrics, fold metadat
 - Results remain research/decision-support evidence, not a guarantee of future site accuracy. Document site, meter, units, sampling interval, missing-data handling and data provenance before interpreting results.
 
 Tests cover fold chronology, expanding training sizes, zero-load sMAPE behavior, invalid timestamp order/alignment, minimum history, and a leakage guard proving that changing observations after the first test window does not alter that fold's result.
+
+
+## Persistent rolling-origin validation records
+
+Rolling-origin forecast evaluations can now be saved through the energy research API:
+
+- `POST /api/energy/forecast-validation-runs` accepts a name, model version, data provenance, aligned timestamp/load arrays (used only to compute a fingerprint), validation configuration, aggregate metrics, fold summaries and an optional 40-character commit SHA.
+- `GET /api/energy/forecast-validation-runs` lists recent records; use `?dataset_sha256=<hash>` to find runs for an identical canonical dataset.
+- `GET /api/energy/forecast-validation-runs/{id}` retrieves one immutable record.
+
+Records use schema `megavolt.rolling-origin-forecast.v1`. The API computes SHA-256 over canonical timestamp/load pairs and stores the digest, observation count, provenance, model/configuration metadata, aggregate metrics and fold summaries. Raw timestamp/load observations are not stored. The fingerprint supports exact-input matching, not proof of data origin or authenticity; operators remain responsible for documenting provenance. This endpoint stores supplied validation results and checks their structure; it does not independently rerun the forecasting calculation.
