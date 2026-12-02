@@ -370,3 +370,25 @@ def test_optimizer_exposes_per_stage_optimality_proof_status():
         "tariff_cost": "OPTIMAL",
         "load_sensitive_tiebreak": "OPTIMAL",
     }
+
+@pytest.mark.parametrize("seed", [0, 7, 20261202])
+def test_optimizer_repeats_same_schedule_for_same_solver_seed(seed):
+    requests = [
+        ev(identifier="EV-REPEAT-A", arrival=0, departure=3, energy=3, power=2),
+        ev(identifier="EV-REPEAT-B", arrival=1, departure=3, energy=2, power=1),
+    ]
+    first = optimize_schedule(4, 60, [1, 2, 1], requests, solver_seed=seed)
+    second = optimize_schedule(4, 60, [1, 2, 1], requests, solver_seed=seed)
+
+    assert first["solver_seed"] == seed
+    assert second["solver_seed"] == seed
+    assert first["ev_charge_kw"] == second["ev_charge_kw"]
+    assert first["objective_stage_statuses"] == second["objective_stage_statuses"]
+
+
+def test_optimizer_rejects_invalid_solver_seed():
+    request = ev(identifier="EV-BAD-SEED", arrival=0, departure=1, energy=1, power=1)
+    with pytest.raises(ValueError, match="solver_seed"):
+        optimize_schedule(5, 60, [0], [request], solver_seed=-1)
+    with pytest.raises(ValueError, match="solver_seed"):
+        optimize_schedule(5, 60, [0], [request], solver_seed=1.5)
