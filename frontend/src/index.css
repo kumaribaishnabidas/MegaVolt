@@ -435,3 +435,15 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
 /* Large single electric vehicle illustration replaces the old emoji convoy. */
 .ev-bg-car-illustration{display:block;width:clamp(210px,30vw,360px);height:auto;color:#67e8f9;}
 @media(max-width:720px){.ev-bg-car-illustration{width:clamp(190px,58vw,270px);}}
+
+/* WCAG AA contrast fixes for the public landing page. */
+.landing-page .landing-kicker{color:#00657d;}
+.landing-page .landing-dark-section .landing-kicker,
+.landing-page .landing-final-cta .landing-kicker{color:#7de6e5;}
+.landing-page .landing-steps b,
+.landing-page .landing-benefit-list p::before,
+.landing-page .landing-resource-grid span{color:#006f83;}
+.landing-page .landing-video-section .landing-section-heading h2{color:#14354a;}
+.landing-page .landing-video-section .landing-section-heading>p:not(.landing-kicker){color:#526477;}
+.landing-page .landing-video-meta{color:#526477;}
+.landing-page .landing-stack p:not(.landing-kicker){color:#526477;}
