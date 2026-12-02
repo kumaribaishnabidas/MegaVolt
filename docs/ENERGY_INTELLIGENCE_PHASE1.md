@@ -329,3 +329,8 @@ The additive `GET /api/energy/benchmarks/evening-peak?scenario=apartment` and `?
 For each fleet, the benchmark constructs an unmanaged earliest-available charging baseline, then invokes the production OR-Tools CP-SAT scheduler with a configured grid-import ceiling. It compares total-load peak, transformer nameplate loading, time above nameplate, phase imbalance, approximate feeder voltage drop and first-order winding hot-spot estimates. It also reports delivered and unmet energy and the optimizer's fairness summary.
 
 The Energy Intelligence page exposes this as the TX-ELE-03 evening-peak stress test. Select an apartment or IT park scenario and run the comparison. Results are labelled `synthetic_demo`; they must not be represented as observed feeder, transformer or DISCOM data. The unmanaged baseline intentionally charges EVs as soon as they are available and does not enforce the configured site ceiling. The coordinated schedule does enforce the configured optimizer grid-import ceiling, but the electrical screening calculations are post-hoc estimates and do not represent a protection relay or certified power-flow simulation.
+
+
+### Configurable evening-peak benchmark assumptions
+
+The `GET /api/energy/benchmarks/evening-peak` endpoint accepts optional `ev_count` (3–60), `transformer_rating_kva` (25–2000 kVA) and `site_limit_kw` (20–1000 kW) overrides. Omitted values use the selected residential or IT-park preset. Overrides are applied to a copy of the preset, so one request cannot mutate later runs. The UI validates the same bounds before requesting a benchmark. These are bounded synthetic demonstration parameters, not recommendations for actual equipment sizing or site operating limits.
