@@ -211,3 +211,11 @@ Each lexicographic CP-SAT solve is bounded by the configured solver time limit. 
 - Overall `status` remains `FEASIBLE` if any applicable stage stops with a feasible-but-unproven result.
 
 When an earlier stage returns `FEASIBLE`, later stages preserve that stage's best incumbent value; the API does not claim that the corresponding objective value is globally optimal. Consumers and research exports should retain these status fields when interpreting schedule quality.
+
+## Reproducible seeded optimizer trials
+
+The production CP-SAT optimizer accepts an optional non-negative integer `solver_seed` (default `0`) and returns the seed with its result. It uses one search worker and the explicit seed to make tie-breaking repeatable for identical inputs under the same OR-Tools version and execution environment. This is not a guarantee of bit-for-bit identity across OR-Tools versions, platforms or changed solver parameters.
+
+The synthetic objective benchmark passes each scenario's deterministic seed into the production optimizer and writes `solver_seed` to each CSV trial row. Repeated trials should distinguish two ideas: a fixed seed/input repeatability check, and different seeded synthetic scenarios used to sample scenario variability. A different scenario seed changes generated EV/load assumptions; it does not itself establish statistical significance or algorithm superiority.
+
+Validation includes repeated identical-input runs for multiple seeds and invalid-seed rejection. Record the commit SHA, OR-Tools version, scenario seed, solver seed, input configuration, solver status and objective-stage statuses alongside any research result.
