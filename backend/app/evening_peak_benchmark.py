@@ -146,6 +146,7 @@ def run_evening_peak_benchmark(
         "site_grid_import_ceiling_kw": config["site_limit_kw"],
         "solver": optimized["solver"],
         "solver_status": optimized["status"],
+        "solver_seed": 20261202,
         "lexicographic_optimality_proven": optimized["lexicographic_optimality_proven"],
         "unmanaged": unmanaged,
         "coordinated": coordinated,
