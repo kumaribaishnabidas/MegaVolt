@@ -40,3 +40,12 @@ test("flags different datasets even when configuration matches", () => {
 test("requires at least two runs", () => {
   assert.throws(() => compareForecastRuns([run(1)]), /at least two/);
 });
+
+
+test("configuration comparison ignores object key insertion order", () => {
+  const result = compareForecastRuns([
+    run(1, { configuration: { min_train_size: 24, horizon: 4, step_size: 4 } }),
+    run(2, { configuration: { step_size: 4, horizon: 4, min_train_size: 24 } }),
+  ]);
+  assert.equal(result.comparability, "like-for-like");
+});
