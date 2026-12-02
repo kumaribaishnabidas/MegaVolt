@@ -376,7 +376,7 @@ export default function EnergyIntelligence() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-slate-500">{benchmarkResult.scenario_label} · {benchmarkResult.ev_count} EVs · {benchmarkResult.transformer_rating_kva} kVA transformer · {benchmarkResult.solver} ({benchmarkResult.solver_status}). Data provenance: {benchmarkResult.data_provenance}.</p>
+        <p className="text-xs text-slate-500">{benchmarkResult.scenario_label} · {benchmarkResult.ev_count} EVs · {benchmarkResult.transformer_rating_kva} kVA transformer · {benchmarkResult.site_grid_import_ceiling_kw} kW site ceiling · {benchmarkResult.solver} ({benchmarkResult.solver_status}). Data provenance: {benchmarkResult.data_provenance}.</p>
         <Notice>{benchmarkResult.note} Transformer, phase and feeder indicators are approximate screening estimates, not measured Bhubaneswar utility data or protection settings.</Notice>
       </>}
     </section>
