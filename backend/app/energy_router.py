@@ -171,15 +171,23 @@ def _run_reproducibility_snapshot(run: SimulationRun) -> dict:
         fingerprint = _canonical_fingerprint(source)
     except (TypeError, ValueError) as exc:
         raise HTTPException(422, f"Saved run {run.id} contains data that cannot be fingerprinted: {exc}") from exc
+    manifest = (run.result_json or {}).get("reproducibility_manifest")
+    has_manifest = isinstance(manifest, dict)
     return {
         "schema": "megavolt.saved-run-fingerprint.v1",
         "algorithm": "SHA-256",
         "fingerprint": fingerprint,
         "scope": "persisted_simulation_record",
+        "manifest_status": (
+            "captured_inputs_environment_incomplete" if has_manifest
+            else "legacy_metadata_unavailable"
+        ),
+        "manifest": manifest if has_manifest else None,
         "replay_ready": False,
         "limitations": [
             "This fingerprint detects changes to the persisted record; it does not prove the original solver environment can be recreated.",
-            "Solver parameters, dependency lock state, runtime image digest and source commit are not consistently stored on legacy simulation records.",
+            "New records capture validated inputs and key CP-SAT settings, but dependency-lock and deployment-image identity remain unverified.",
+            "Legacy records do not have reconstructed solver inputs or runtime metadata.",
         ],
     }
 
