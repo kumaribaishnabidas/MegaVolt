@@ -285,6 +285,7 @@ def test_solar_generation_reduces_grid_import_and_can_supply_ev_charging():
     assert result["ev_energy_delivered_kwh"]["EV-SOLAR"] == pytest.approx(4)
     assert result["coordinated_grid_import_kw"] == pytest.approx([0, 1])
     assert max(result["coordinated_grid_import_kw"]) <= 1.000001
+    assert result["coordination_analysis"]["bottleneck_slot_count"] == 0
     assert result["solar_generation_kw"] == [6, 5]
 
 
