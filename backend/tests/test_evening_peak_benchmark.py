@@ -30,6 +30,7 @@ def test_evening_peak_benchmark_rejects_unknown_scenario():
         {"transformer_rating_kva": 24},
         {"transformer_rating_kva": 2001},
         {"site_limit_kw": 19},
+        {"site_limit_kw": 95},
         {"site_limit_kw": 1001},
     ],
 )
