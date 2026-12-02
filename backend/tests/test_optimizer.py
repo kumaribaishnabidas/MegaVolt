@@ -274,3 +274,34 @@ def test_optimizer_rejects_invalid_frozen_schedule_shape_and_ids():
         optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-A": [0]})
     with pytest.raises(ValueError, match="invalid power"):
         optimize_schedule(5, 60, [1, 1], [request], fixed_schedule_kw={"EV-A": [0, -1]})
+
+
+def test_solar_generation_reduces_grid_import_and_can_supply_ev_charging():
+    request = ev(identifier="EV-SOLAR", arrival=0, departure=2, energy=4, power=2)
+    result = optimize_schedule(
+        1, 60, [4, 4], [request], solar_generation_kw=[6, 5]
+    )
+
+    assert result["ev_energy_delivered_kwh"]["EV-SOLAR"] == pytest.approx(4)
+    assert result["coordinated_grid_import_kw"] == pytest.approx([0, 1])
+    assert max(result["coordinated_grid_import_kw"]) <= 1.000001
+    assert result["solar_generation_kw"] == [6, 5]
+
+
+def test_tariff_aware_optimizer_prefers_lower_cost_slot_when_peak_is_equal():
+    request = ev(identifier="EV-TARIFF", arrival=0, departure=2, energy=2, power=2)
+    result = optimize_schedule(
+        10, 60, [0, 0], [request], tariff_per_kwh=[10, 1]
+    )
+
+    assert result["ev_charge_kw"]["EV-TARIFF"] == pytest.approx([0, 2])
+    assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(2)
+    assert result["metrics"]["coordinated_grid_import_peak_kw"] == pytest.approx(2)
+
+
+def test_optimizer_rejects_misaligned_solar_and_tariff_profiles():
+    request = ev(identifier="EV-VALIDATE", arrival=0, departure=2, energy=1, power=1)
+    with pytest.raises(ValueError, match="Solar generation"):
+        optimize_schedule(5, 60, [0, 0], [request], solar_generation_kw=[1])
+    with pytest.raises(ValueError, match="Tariffs"):
+        optimize_schedule(5, 60, [0, 0], [request], tariff_per_kwh=[1])
