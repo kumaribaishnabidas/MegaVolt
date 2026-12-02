@@ -351,3 +351,7 @@ A configuration compatibility check compares scenario, EV fleet size, transforme
 ### Downloadable benchmark comparison report
 
 After selecting two saved benchmark runs, the Energy Intelligence page can export a CSV comparison report. The report includes run IDs and names, scenario, solver status and seed, source commit SHA when recorded, timestamps, configuration-match results, all available metric values and second-minus-first deltas. It also embeds synthetic-data provenance and the limitations of the simplified electrical estimates. CSV cells are quoted and spreadsheet formula-like text is neutralized before export. The report is a descriptive engineering comparison, not a certified electrical study or statistical experiment.
+
+### Saved benchmark experiment dashboard
+
+The Energy Intelligence workspace includes a scenario-filtered trend dashboard built from the latest saved benchmark summaries. It plots peak reduction, coordinated transformer loading, Jain fairness index and unmet EV energy in chronological order, and provides a run-inspection table with EV count, transformer rating, site ceiling, solver status and provenance. The dashboard flags mixed configurations or provenance so exploratory trends are not mistaken for controlled comparisons. It uses only persisted summary metrics; per-slot traces are not reconstructed.
