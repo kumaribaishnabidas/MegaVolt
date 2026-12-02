@@ -175,8 +175,17 @@ export default function EnergyIntelligence() {
   const [benchmarkCompareLeft, setBenchmarkCompareLeft] = useState("");
   const [benchmarkCompareRight, setBenchmarkCompareRight] = useState("");
   const [benchmarkComparison, setBenchmarkComparison] = useState(null);
+  const [researchExperiments, setResearchExperiments] = useState([]);
+  const [researchRunIds, setResearchRunIds] = useState([]);
+  const [researchExperimentName, setResearchExperimentName] = useState("EV charging coordination study");
+  const [researchExperimentBusy, setResearchExperimentBusy] = useState(false);
+  const [researchExperimentError, setResearchExperimentError] = useState("");
+
 
   useEffect(() => {
+    api.get("/api/energy/research/experiments?limit=20")
+      .then((response) => setResearchExperiments(response.items || []))
+      .catch((err) => setResearchExperimentError(err.message || "Research experiments could not be loaded."));
     api.get("/api/energy/benchmarks/evening-peak/runs?limit=10")
       .then((response) => setBenchmarkHistory(response.items || []))
       .catch((err) => setBenchmarkHistoryError(err.message || "Benchmark history could not be loaded."));
@@ -260,6 +269,30 @@ export default function EnergyIntelligence() {
       setBenchmarkHistoryError(err.message || "Benchmark run could not be saved.");
     } finally {
       setBenchmarkSaveBusy(false);
+    }
+  }
+
+
+  async function createResearchExperiment() {
+    if (researchRunIds.length < 2) {
+      setResearchExperimentError("Select at least two saved simulation runs.");
+      return;
+    }
+    setResearchExperimentBusy(true);
+    setResearchExperimentError("");
+    try {
+      const saved = await api.post("/api/energy/research/experiments", {
+        name: researchExperimentName,
+        description: "Descriptive group analysis of selected saved simulation runs.",
+        algorithm_version: "MegaVolt Phase 1",
+        run_ids: researchRunIds.map(Number),
+      });
+      setResearchExperiments((current) => [saved, ...current.filter((item) => item.id !== saved.id)].slice(0, 20));
+      setResearchRunIds([]);
+    } catch (err) {
+      setResearchExperimentError(err.message || "Research experiment could not be created.");
+    } finally {
+      setResearchExperimentBusy(false);
     }
   }
 
@@ -429,6 +462,38 @@ export default function EnergyIntelligence() {
         </div>
         {benchmarkHistoryError && <Notice type="error">{benchmarkHistoryError}</Notice>}
         <BenchmarkExperimentDashboard runs={benchmarkHistory} />
+
+        <section className="panel p-4 space-y-4">
+          <div>
+            <h4 className="font-semibold text-white">Research experiment groups</h4>
+            <p className="muted mt-1 text-sm">Group 2–100 existing saved optimizer runs into a reproducible descriptive study. Original runs are read-only.</p>
+          </div>
+          <Field label="Experiment name" value={researchExperimentName} onChange={setResearchExperimentName} hint="Use a clear label for the study group." />
+          <label className="field-label block">Saved simulation runs
+            <select multiple size={Math.min(Math.max(savedRuns.length, 3), 7)} className="field-input mt-2 w-full" value={researchRunIds} onChange={(event) => setResearchRunIds(Array.from(event.target.selectedOptions, (option) => option.value))}>
+              {savedRuns.map((run) => <option key={run.id} value={String(run.id)}>#{run.id} · {run.created_at ? new Date(run.created_at).toLocaleString() : "Saved run"} · {run.ev_count ?? "?"} EVs · {run.solver_status || "Unknown"}</option>)}
+            </select>
+            <span className="muted mt-1 block text-xs">{researchRunIds.length} selected · Hold Ctrl (Windows) or Command (Mac) to select multiple runs.</span>
+          </label>
+          <button type="button" className="primary-button" disabled={researchExperimentBusy || researchRunIds.length < 2 || !researchExperimentName.trim()} onClick={createResearchExperiment}>
+            {researchExperimentBusy ? "Creating study…" : "Create research experiment"}
+          </button>
+          {researchExperimentError && <Notice type="error">{researchExperimentError}</Notice>}
+          {researchExperiments.length ? <div className="overflow-x-auto">
+            <h5 className="mb-2 text-sm font-medium">Saved research studies</h5>
+            <table className="w-full text-left text-sm">
+              <thead><tr className="text-slate-400"><th className="py-2 pr-3">Study</th><th className="pr-3">Runs</th><th className="pr-3">Provenance</th><th className="pr-3">Mean peak reduction</th><th>Created</th></tr></thead>
+              <tbody>{researchExperiments.map((experiment) => <tr key={experiment.id} className="border-t border-slate-700/50">
+                <td className="py-2 pr-3">{experiment.name}<span className="muted block text-xs">v{experiment.algorithm_version}</span></td>
+                <td className="pr-3">{experiment.run_count}</td><td className="pr-3">{experiment.data_provenance}</td>
+                <td className="pr-3">{experiment.metrics?.distributions?.peak_reduction_kw?.mean == null ? "Unavailable" : Number(experiment.metrics.distributions.peak_reduction_kw.mean).toFixed(2) + " kW"}</td>
+                <td>{experiment.created_at ? new Date(experiment.created_at).toLocaleDateString() : "—"}</td>
+              </tr>)}</tbody>
+            </table>
+          </div> : <p className="muted text-sm">No research studies saved yet. Select existing runs and create the first study.</p>}
+          <p className="muted text-xs">Study metrics are descriptive distributions, not proof that one algorithm is causally superior. Review individual run provenance, solver status and assumptions before drawing conclusions.</p>
+        </section>
+
         <div className="panel p-4 space-y-3">
           <h4 className="font-semibold text-white">Recent benchmark history</h4>
           {benchmarkHistory.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm">
