@@ -7,7 +7,7 @@ import { Line } from "react-chartjs-2";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
-export default function LoadChart({ labels, series, title = "Load profile" }) {
+export default function LoadChart({ labels, series, title = "Load profile", yAxisTitle = "Power (kW)" }) {
   const data = useMemo(() => ({
     labels,
     datasets: series.map((item) => ({
@@ -34,7 +34,7 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
     },
     scales: {
       x: { ticks: { color: "#94a3b8", maxTicksLimit: 12 }, grid: { color: "#ffffff0b" } },
-      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#ffffff12" } },
+      y: { beginAtZero: true, title: { display: true, text: yAxisTitle, color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#ffffff12" } },
     },
   };
 
