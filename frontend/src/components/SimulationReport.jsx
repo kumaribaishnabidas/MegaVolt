@@ -1,10 +1,10 @@
 import { formatPower, formatSlotTime } from "../utils/chargingTimeline";
 
 const metricDefinitions = [
-  ["Unmanaged peak", "uncontrolled_peak_kw", "kW"],
-  ["Coordinated peak", "coordinated_peak_kw", "kW"],
-  ["Peak reduction", "peak_reduction_kw", "kW"],
-  ["Peak reduction percent", "peak_reduction_percent", "%"],
+  ["Unmanaged gross peak", "uncontrolled_peak_kw", "kW"],
+  ["Coordinated gross peak", "coordinated_peak_kw", "kW"],
+  ["Gross peak reduction", "peak_reduction_kw", "kW"],
+  ["Gross peak reduction percent", "peak_reduction_percent", "%"],
   ["Energy requested", "total_energy_requested_kwh", "kWh"],
   ["Energy delivered", "total_energy_delivered_kwh", "kWh"],
   ["Energy unmet", "total_energy_unmet_kwh", "kWh"],
