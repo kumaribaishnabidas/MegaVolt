@@ -118,12 +118,11 @@ The new pure-function tests cover fairness, cost and carbon arithmetic, battery 
 
 ## Follow-up work
 
-1. Connect fairness metrics directly to saved optimizer results, with explicit per-EV requested and delivered energy.
-2. Add timestamped multi-day forecast datasets and rolling-origin backtesting.
-3. Persist scenario assumptions and analysis outputs as versioned research runs.
-4. Add a scenario chart for solar, battery, grid import and site ceiling.
-5. Expand benchmark exports with reproducible multi-seed comparison reports and uncertainty summaries across matched configurations.
-6. Extend the site representation with verified asset metadata only when authoritative source data is available.
+1. Add timestamped multi-day forecast datasets and rolling-origin backtesting.
+2. Persist scenario assumptions and analysis outputs as versioned research runs.
+3. Add a scenario chart for solar, battery, grid import and site ceiling.
+4. Expand benchmark exports with reproducible multi-seed comparison reports and uncertainty summaries across matched configurations.
+5. Extend the site representation with verified asset metadata only when authoritative source data is available.
 
 
 ## Phase 1.5 — conservative experiment comparison primitive
@@ -181,7 +180,9 @@ The matrix is a deterministic sensitivity design, not a statistical factorial st
 The registered simulation request and optimizer now accept optional, slot-aligned `solar_generation_kw` and `tariff_per_kwh` arrays.
 
 - Solar is subtracted from building-plus-EV demand when enforcing the configured site grid-import ceiling. Surplus solar can therefore support EV charging in that slot.
-- The optimizer preserves its first-stage priority-weighted unmet-energy objective, then minimizes maximum modeled grid import, then minimizes tariff-weighted modeled grid-import cost when tariffs are supplied. For fixed building and solar profiles, this is equivalent to minimizing the incremental grid cost attributable to EV charging. A final deterministic load-sensitive tie-break is applied after those objectives.
+- The optimizer preserves its first-stage priority-weighted unmet-energy objective, then minimizes the maximum gap between positive-request EV fulfilment ratios, then minimizes maximum modeled grid import, and then minimizes tariff-weighted modeled grid-import cost when tariffs are supplied. A final deterministic load-sensitive tie-break is applied after those objectives.
+- Fairness is an active CP-SAT objective, not only a post-run report. Each EV's delivered/requested energy ratio is represented in basis points; zero-energy requests are excluded. The fairness stage is constrained to the best priority-weighted unmet-energy result, so it cannot take energy away from a higher-priority request to improve equality.
+- The optimizer returns the per-EV fulfilment ratios, Jain fairness index, mean fulfilment and max-minus-min fulfilment gap. The simulation report displays these metrics and explains the priority-first interpretation.
 - When tariff data is omitted, the optimizer retains its load-sensitive scheduling behavior after the peak-import stage.
 - Tariff optimization prices modeled grid import after solar offset, so EV charging that uses otherwise-surplus solar does not incur an assumed grid-energy cost. The reported estimated EV charging cost is the incremental grid-import cost above the building-only baseline, under the supplied tariff assumptions.
 - Results include `coordinated_grid_import_kw`, `uncontrolled_grid_import_kw`, `solar_generation_kw`, `tariff_per_kwh`, grid-import peak metrics and `estimated_ev_charging_cost`.
