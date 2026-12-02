@@ -331,10 +331,11 @@ def compare_sensitivity_experiments(payload: dict = Body(...), db: Session = Dep
         "slot_minutes": all(item["input"].get("slot_minutes") == first["input"].get("slot_minutes") for item in snapshots),
         "series_length": all(len(item["input"].get("building_load_kw", [])) == len(first["input"].get("building_load_kw", [])) for item in snapshots),
         "base_profiles": all(all(item["input"].get(key) == first["input"].get(key) for key in ("building_load_kw", "ev_charge_kw", "solar_generation_kw", "tariff_per_kwh", "carbon_intensity_kg_per_kwh")) for item in snapshots),
+        "battery_assumptions": all(all(item["input"].get(key, default) == first["input"].get(key, default) for key, default in (("battery_capacity_kwh", 0.0), ("initial_battery_soc_kwh", 0.0), ("battery_charge_limit_kw", 0.0), ("battery_discharge_limit_kw", 0.0), ("round_trip_efficiency", 0.90))) for item in snapshots),
     }
     compatible = all(compatibility_checks.values())
     return {
         "items": snapshots, "schema_compatible": compatible,
         "compatibility_checks": compatibility_checks,
-        "comparison_note": "Snapshots are returned side by side. A compatible flag means the stored schema, slot duration, series length and base profiles match; multiplier grids can still differ. This comparison does not establish causality or statistical significance.",
+        "comparison_note": "Snapshots are returned side by side. A compatible flag means the stored schema, slot duration, series length, base profiles and battery assumptions match; multiplier grids can still differ. This comparison does not establish causality or statistical significance.",
     }
