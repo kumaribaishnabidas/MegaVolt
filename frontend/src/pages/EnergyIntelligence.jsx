@@ -6,6 +6,7 @@ import EnergySensitivity from "../components/EnergySensitivity";
 import LoadChart from "../components/LoadChart";
 import { compareEveningPeakRuns } from "../utils/eveningPeakComparison";
 import { buildEveningPeakComparisonCsv } from "../utils/eveningPeakComparisonReport";
+import { buildBenchmarkTrend, BENCHMARK_TREND_METRICS } from "../utils/benchmarkTrends";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -89,6 +90,53 @@ function Field({ label, value, onChange, hint }) {
     <input className="field-input mt-2 w-full" value={value} onChange={(event) => onChange(event.target.value)} />
     {hint && <span className="mt-1 block text-xs font-normal text-slate-500">{hint}</span>}
   </label>;
+}
+
+
+function BenchmarkExperimentDashboard({ runs }) {
+  const [scenario, setScenario] = useState("all");
+  const filtered = runs.filter((run) => scenario === "all" || run.scenario === scenario);
+  const metrics = BENCHMARK_TREND_METRICS.map((metric) => buildBenchmarkTrend(runs, metric.key, scenario));
+  const provenance = [...new Set(filtered.map((run) => run.data_provenance || "unspecified"))];
+  const configSignatures = new Set(filtered.map((run) => JSON.stringify([
+    run.configuration?.ev_count, run.configuration?.transformer_rating_kva,
+    run.configuration?.site_grid_import_ceiling_kw, run.configuration?.time_window?.slot_minutes,
+    run.configuration?.time_window?.slot_count, run.solver_seed,
+  ])));
+  const chartColors = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24"];
+  return <section className="panel p-4 space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h4 className="font-semibold text-white">Benchmark experiment dashboard</h4><p className="muted mt-1 text-sm">Trend views from saved benchmark summaries, ordered by creation time.</p></div>
+      <label className="field-label">Scenario
+        <select className="field-input mt-1" value={scenario} onChange={(event) => setScenario(event.target.value)}>
+          <option value="all">All scenarios</option><option value="apartment">Residential apartment</option><option value="it_park">IT park campus</option>
+        </select>
+      </label>
+    </div>
+    {filtered.length === 0 ? <p className="muted text-sm">No saved runs match this scenario filter.</p> : <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border border-slate-700/60 p-3"><p className="muted text-xs">Saved runs</p><p className="mt-1 text-2xl font-semibold">{filtered.length}</p></div>
+        <div className="rounded-lg border border-slate-700/60 p-3"><p className="muted text-xs">Scenarios represented</p><p className="mt-1 text-2xl font-semibold">{new Set(filtered.map((run) => run.scenario)).size}</p></div>
+        <div className="rounded-lg border border-slate-700/60 p-3"><p className="muted text-xs">Configuration groups</p><p className="mt-1 text-2xl font-semibold">{configSignatures.size}</p></div>
+      </div>
+      {(configSignatures.size > 1 || provenance.length > 1) && <div className="rounded-lg border border-amber-500/30 p-3 text-sm text-amber-200">These runs use different configurations or data provenance. Treat the charts as exploratory trends, not controlled like-for-like comparisons.</div>}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {metrics.map((metric, index) => <div className="rounded-lg border border-slate-700/50 p-3" key={metric.key}>
+          <div className="mb-2 flex items-baseline justify-between gap-2"><h5 className="text-sm font-medium">{metric.label}</h5><span className="muted text-xs">{metric.availableCount}/{metric.points.length} values</span></div>
+          <LoadChart title="" labels={metric.points.map((point) => point.label)} yAxisTitle={metric.unit || "Index"} series={[{ label: metric.label, color: chartColors[index], data: metric.points.map((point) => point.value) }]} />
+        </div>)}
+      </div>
+      <details className="text-sm"><summary className="cursor-pointer text-slate-300">Inspect runs included in these trends</summary>
+        <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-xs">
+          <thead><tr className="text-slate-500"><th className="py-2 pr-3">Run</th><th className="pr-3">Created</th><th className="pr-3">EVs</th><th className="pr-3">Transformer</th><th className="pr-3">Site ceiling</th><th>Solver / provenance</th></tr></thead>
+          <tbody>{metrics[0].points.map((point) => <tr key={point.id} className="border-t border-slate-700/40">
+            <td className="py-2 pr-3">{point.label}</td><td className="pr-3">{point.created_at ? new Date(point.created_at).toLocaleString() : "—"}</td><td className="pr-3">{point.ev_count ?? "—"}</td><td className="pr-3">{point.transformer_rating_kva ?? "—"} kVA</td><td className="pr-3">{point.site_limit_kw ?? "—"} kW</td><td>{point.solver_status} · {point.data_provenance}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </details>
+    </>}
+    <p className="muted text-xs">Only saved summary records are charted; no raw slot traces are inferred. Estimated transformer, phase, feeder and hotspot metrics remain simplified screening outputs.</p>
+  </section>;
 }
 
 export default function EnergyIntelligence() {
@@ -380,6 +428,7 @@ export default function EnergyIntelligence() {
           <button type="button" className="secondary-button" disabled={benchmarkSaveBusy || !benchmarkRunName.trim()} onClick={saveEveningBenchmark}>{benchmarkSaveBusy ? "Saving…" : "Save benchmark run"}</button>
         </div>
         {benchmarkHistoryError && <Notice type="error">{benchmarkHistoryError}</Notice>}
+        <BenchmarkExperimentDashboard runs={benchmarkHistory} />
         <div className="panel p-4 space-y-3">
           <h4 className="font-semibold text-white">Recent benchmark history</h4>
           {benchmarkHistory.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm">
