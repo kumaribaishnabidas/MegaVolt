@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { compareForecastRuns } from "../utils/forecastComparison";
+import { buildForecastComparisonCsv } from "../utils/forecastReport";
 import { parseForecastCsv } from "../utils/forecastCsv";
 import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
@@ -101,6 +102,20 @@ export default function Forecasting() {
   const backtest = data?.backtest;
   const selectedRuns = useMemo(() => selectedRunIds.map((id) => runs.find((run) => run.id === id)).filter(Boolean), [selectedRunIds, runs]);
   const comparison = useMemo(() => selectedRuns.length >= 2 ? compareForecastRuns(selectedRuns) : null, [selectedRuns]);
+  function exportComparisonCsv() {
+    if (!comparison) return;
+    const csv = buildForecastComparisonCsv(selectedRuns, comparison);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `megavolt-forecast-comparison-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   const canSubmit = Boolean(dataset && runName.trim() && provenance.trim() && modelVersion.trim() && Number.isInteger(Number(minTrain)) && Number(minTrain) >= 3 && Number.isInteger(Number(validationHorizon)) && Number(validationHorizon) >= 1 && Number.isInteger(Number(stepSize)) && Number(stepSize) >= 1 && dataset.load_kw.length >= Number(minTrain) + Number(validationHorizon));
 
   return <div className="space-y-6">
@@ -179,10 +194,22 @@ export default function Forecasting() {
       </form>
       <p className="text-xs leading-5 text-slate-500">The backend reruns the validation. It stores the dataset fingerprint, configuration, computed metrics and fold summaries—not the uploaded raw observations. Keep your source CSV locally if you need to reproduce the run later.</p>
     </section>
-    {comparison && <section className="panel space-y-4 p-5 md:p-6">
+    {comparison && <section className="forecast-print-area panel space-y-4 p-5 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="eyebrow">EXPERIMENT ANALYSIS</p><h3 className="text-lg font-semibold text-white">Compare selected runs</h3><p className="muted mt-1">Metric differences are measured against the first selected run.</p></div>
-        <button type="button" className="secondary-button" onClick={() => setSelectedRunIds([])}>Clear selection</button>
+        <div className="flex flex-wrap gap-2 forecast-report-actions">
+          <button type="button" className="secondary-button" onClick={exportComparisonCsv}>Download CSV report</button>
+          <button type="button" className="secondary-button" onClick={() => window.print()}>Print / Save PDF</button>
+          <button type="button" className="secondary-button" onClick={() => setSelectedRunIds([])}>Clear selection</button>
+        </div>
+      </div>
+      <div className="hidden forecast-print-heading">
+        <h1>MegaVolt — Forecast validation comparison</h1>
+        <p>Generated {new Date().toLocaleString()} · Reference run: {selectedRuns[0]?.name}</p>
+        <p>Comparability: {comparison.comparability}</p>
+      </div>
+      <div className="hidden forecast-print-metadata">
+        {selectedRuns.map((run) => <div key={run.id}><strong>{run.name}</strong> · ID {run.id} · {run.model_version} · {run.observation_count} observations<br />Dataset SHA-256: {run.dataset_sha256}<br />Configuration: {run.configuration.min_train_size} training / {run.configuration.horizon} horizon / {run.configuration.step_size} step</div>)}
       </div>
       {comparison.comparability === "like-for-like" ? <Notice type="success">Like-for-like comparison: same dataset fingerprint, model version and validation configuration.</Notice> : comparison.sameDataset ? <Notice type="warning">Same dataset, different model version or validation configuration. Differences cannot be attributed to model quality alone.</Notice> : <Notice type="warning">Different dataset fingerprints detected. Treat this as a cross-dataset comparison, not a controlled model comparison.</Notice>}
       <div className="overflow-x-auto">
