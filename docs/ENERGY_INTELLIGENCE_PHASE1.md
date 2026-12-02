@@ -334,3 +334,6 @@ The Energy Intelligence page exposes this as the TX-ELE-03 evening-peak stress t
 ### Configurable evening-peak benchmark assumptions
 
 The `GET /api/energy/benchmarks/evening-peak` endpoint accepts optional `ev_count` (3–60), `transformer_rating_kva` (25–2000 kVA) and `site_limit_kw` (20–1000 kW) overrides. Omitted values use the selected residential or IT-park preset. Overrides are applied to a copy of the preset, so one request cannot mutate later runs. The UI validates the same bounds before requesting a benchmark. These are bounded synthetic demonstration parameters, not recommendations for actual equipment sizing or site operating limits.
+
+
+For feasibility, a custom site import ceiling must also be at least the selected scenario's peak building-only load (96 kW for the apartment preset, 220 kW for the IT-park preset). This prevents asking the optimizer to satisfy a ceiling that the non-EV building load already exceeds.
