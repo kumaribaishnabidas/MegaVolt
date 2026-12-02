@@ -27,11 +27,28 @@ SCENARIOS = {
 }
 
 
-def run_evening_peak_benchmark(scenario: str = "apartment") -> dict:
-    """Compare ASAP unmanaged charging with CP-SAT coordinated charging."""
+def run_evening_peak_benchmark(
+    scenario: str = "apartment",
+    ev_count: int | None = None,
+    transformer_rating_kva: float | None = None,
+    site_limit_kw: float | None = None,
+) -> dict:
+    """Compare ASAP unmanaged charging with CP-SAT using bounded demo assumptions."""
     if scenario not in SCENARIOS:
         raise ValueError("scenario must be 'apartment' or 'it_park'.")
-    config = SCENARIOS[scenario]
+    config = dict(SCENARIOS[scenario])
+    if ev_count is not None:
+        if isinstance(ev_count, bool) or not isinstance(ev_count, int) or not 3 <= ev_count <= 60:
+            raise ValueError("ev_count must be an integer between 3 and 60.")
+        config["ev_count"] = ev_count
+    if transformer_rating_kva is not None:
+        if isinstance(transformer_rating_kva, bool) or not isinstance(transformer_rating_kva, (int, float)) or not 25 <= transformer_rating_kva <= 2000:
+            raise ValueError("transformer_rating_kva must be between 25 and 2000.")
+        config["transformer_kva"] = float(transformer_rating_kva)
+    if site_limit_kw is not None:
+        if isinstance(site_limit_kw, bool) or not isinstance(site_limit_kw, (int, float)) or not 20 <= site_limit_kw <= 1000:
+            raise ValueError("site_limit_kw must be between 20 and 1000.")
+        config["site_limit_kw"] = float(site_limit_kw)
     building = list(config["building_kw"])
     horizon = len(building)
     slot_minutes = 15
