@@ -3,6 +3,7 @@ import { api } from "../services/api";
 import MetricCard from "../components/MetricCard";
 import Notice from "../components/Notice";
 import EnergySensitivity from "../components/EnergySensitivity";
+import LoadChart from "../components/LoadChart";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -28,6 +29,45 @@ function parseSeries(value, label) {
     throw new Error(label + " must be a comma-separated list of finite, non-negative numbers.");
   }
   return values;
+}
+
+
+function downloadEveningBenchmarkCsv(result) {
+  const headers = [
+    "slot", "time_label", "unmanaged_total_load_kw", "coordinated_total_load_kw",
+    "unmanaged_transformer_loading_percent", "coordinated_transformer_loading_percent",
+    "unmanaged_phase_a_kw", "unmanaged_phase_b_kw", "unmanaged_phase_c_kw",
+    "coordinated_phase_a_kw", "coordinated_phase_b_kw", "coordinated_phase_c_kw",
+    "unmanaged_voltage_drop_percent", "coordinated_voltage_drop_percent",
+    "unmanaged_hotspot_c", "coordinated_hotspot_c",
+  ];
+  const rows = [headers];
+  result.unmanaged.slots.forEach((before, index) => {
+    const after = result.coordinated.slots[index];
+    const phaseSum = (slot) => slot.phase_load_kw.A + slot.phase_load_kw.B + slot.phase_load_kw.C;
+    const minutes = index * result.time_window.slot_minutes;
+    const time = String(18 + Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+    rows.push([
+      index, time, phaseSum(before), phaseSum(after),
+      before.transformer_loading_percent, after.transformer_loading_percent,
+      before.phase_load_kw.A, before.phase_load_kw.B, before.phase_load_kw.C,
+      after.phase_load_kw.A, after.phase_load_kw.B, after.phase_load_kw.C,
+      before.estimated_feeder_voltage_drop_percent, after.estimated_feeder_voltage_drop_percent,
+      before.estimated_winding_hotspot_temperature_c, after.estimated_winding_hotspot_temperature_c,
+    ]);
+  });
+  const csv = rows.map((row) => row.map((value) => {
+    const text = String(value ?? "");
+    return '"' + text.replace(/"/g, '""') + '"';
+  }).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "megavolt-evening-peak-benchmark-" + result.scenario + ".csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 function Field({ label, value, onChange, hint }) {
@@ -267,6 +307,32 @@ export default function EnergyIntelligence() {
           <MetricCard label="Peak reduction" value={benchmarkResult.peak_reduction_kw.toFixed(1)} unit="kW" detail={benchmarkResult.peak_reduction_percent.toFixed(1) + "% relative to unmanaged"} />
           <MetricCard label="Unmet EV energy" value={benchmarkResult.energy_unmet_kwh.toFixed(2)} unit="kWh" detail={benchmarkResult.energy_delivered_kwh.toFixed(2) + " kWh delivered"} />
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">Slot-by-slot curves use the same synthetic benchmark output as the summary above.</p>
+          <button type="button" className="secondary-button" onClick={() => downloadEveningBenchmarkCsv(benchmarkResult)}>Export benchmark CSV</button>
+        </div>
+        {(() => {
+          const labels = benchmarkResult.unmanaged.slots.map((_, index) => {
+            const minutes = index * benchmarkResult.time_window.slot_minutes;
+            return String(18 + Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+          });
+          const total = (slot) => slot.phase_load_kw.A + slot.phase_load_kw.B + slot.phase_load_kw.C;
+          return <div className="grid gap-5 xl:grid-cols-2">
+            <div className="panel p-4"><LoadChart title="Total site load · unmanaged vs coordinated" yAxisTitle="Total load (kW)" labels={labels} series={[
+              { label: "Unmanaged", data: benchmarkResult.unmanaged.slots.map(total), color: "#f97316" },
+              { label: "Coordinated", data: benchmarkResult.coordinated.slots.map(total), color: "#22c55e" },
+            ]} /></div>
+            <div className="panel p-4"><LoadChart title="Transformer loading · unmanaged vs coordinated" yAxisTitle="Transformer loading (%)" labels={labels} series={[
+              { label: "Unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.transformer_loading_percent), color: "#f97316" },
+              { label: "Coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.transformer_loading_percent), color: "#22c55e" },
+            ]} /></div>
+            <div className="panel p-4 xl:col-span-2"><LoadChart title="Coordinated phase loading" yAxisTitle="Phase load (kW)" labels={labels} series={[
+              { label: "Phase A", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.A), color: "#38bdf8" },
+              { label: "Phase B", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.B), color: "#a78bfa" },
+              { label: "Phase C", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.C), color: "#facc15" },
+            ]} /></div>
+          </div>;
+        })()}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead><tr className="border-b border-white/10 text-slate-400"><th className="p-2">Electrical metric</th><th className="p-2">Unmanaged</th><th className="p-2">Coordinated</th></tr></thead>
