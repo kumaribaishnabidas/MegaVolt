@@ -50,6 +50,15 @@ export default function EnergyIntelligence() {
   const [savedAnalysis, setSavedAnalysis] = useState(null);
   const [savedBusy, setSavedBusy] = useState(false);
   const [savedError, setSavedError] = useState("");
+  const [electricalInputs, setElectricalInputs] = useState({
+    phaseA: "24, 30, 35, 38", phaseB: "22, 28, 33, 36", phaseC: "20, 27, 32, 34",
+    voltage: "415", powerFactor: "0.95", feederLength: "0.18", resistance: "0.38", reactance: "0.08",
+    transformerRating: "250", ambient: "35", oilRise: "55", windingRise: "25",
+    oilTau: "180", windingTau: "7",
+  });
+  const [electricalResult, setElectricalResult] = useState(null);
+  const [electricalBusy, setElectricalBusy] = useState(false);
+  const [electricalError, setElectricalError] = useState("");
 
   useEffect(() => {
     api.get("/api/simulation/history?limit=100")
@@ -93,6 +102,50 @@ export default function EnergyIntelligence() {
 
   function update(key, value) {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function updateElectrical(key, value) {
+    setElectricalInputs((current) => ({ ...current, [key]: value }));
+  }
+
+  async function runElectricalAssessment() {
+    setElectricalBusy(true);
+    setElectricalError("");
+    setElectricalResult(null);
+    try {
+      const phaseA = parseSeries(electricalInputs.phaseA, "Phase A load");
+      const phaseB = parseSeries(electricalInputs.phaseB, "Phase B load");
+      const phaseC = parseSeries(electricalInputs.phaseC, "Phase C load");
+      if (phaseA.length !== phaseB.length || phaseA.length !== phaseC.length) {
+        throw new Error("Phase A, B and C profiles must contain the same number of slots.");
+      }
+      const number = (key, label) => {
+        const value = Number(electricalInputs[key]);
+        if (!Number.isFinite(value)) throw new Error(label + " must be a finite number.");
+        return value;
+      };
+      const payload = {
+        phase_a_kw: phaseA, phase_b_kw: phaseB, phase_c_kw: phaseC,
+        slot_minutes: Number(values.slotMinutes),
+        nominal_voltage_ll_v: number("voltage", "Nominal line voltage"),
+        power_factor: number("powerFactor", "Power factor"),
+        feeder_length_km: number("feederLength", "Feeder length"),
+        resistance_ohm_per_km: number("resistance", "Feeder resistance"),
+        reactance_ohm_per_km: number("reactance", "Feeder reactance"),
+        transformer_rating_kva: number("transformerRating", "Transformer rating"),
+        ambient_temperature_c: number("ambient", "Ambient temperature"),
+        top_oil_rise_at_rated_c: number("oilRise", "Rated top-oil rise"),
+        winding_hotspot_gradient_at_rated_c: number("windingRise", "Rated winding gradient"),
+        oil_time_constant_minutes: number("oilTau", "Oil time constant"),
+        winding_time_constant_minutes: number("windingTau", "Winding time constant"),
+      };
+      const assessment = await api.post("/api/energy/electrical-assessment", payload);
+      setElectricalResult(assessment);
+    } catch (err) {
+      setElectricalError(err.message || "Electrical assessment could not be completed.");
+    } finally {
+      setElectricalBusy(false);
+    }
   }
 
   async function runAnalysis() {
@@ -217,6 +270,63 @@ export default function EnergyIntelligence() {
       </>}
     </section>
 
+
+    <section className="panel space-y-5 p-5 md:p-6">
+      <div>
+        <p className="eyebrow">ELECTRICAL GRID INTELLIGENCE</p>
+        <h3 className="font-semibold text-white">Three-phase feeder and transformer assessment</h3>
+        <p className="muted mt-1">Enter per-phase real-power profiles and verified asset assumptions to screen phase imbalance, transformer loading, feeder voltage drop and estimated thermal response.</p>
+      </div>
+      {electricalError && <Notice type="error">{electricalError}</Notice>}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Phase A load (kW)" value={electricalInputs.phaseA} onChange={(value) => updateElectrical("phaseA", value)} />
+        <Field label="Phase B load (kW)" value={electricalInputs.phaseB} onChange={(value) => updateElectrical("phaseB", value)} />
+        <Field label="Phase C load (kW)" value={electricalInputs.phaseC} onChange={(value) => updateElectrical("phaseC", value)} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Field label="Nominal line voltage (V)" value={electricalInputs.voltage} onChange={(value) => updateElectrical("voltage", value)} />
+        <Field label="Power factor (0–1)" value={electricalInputs.powerFactor} onChange={(value) => updateElectrical("powerFactor", value)} />
+        <Field label="Feeder length (km)" value={electricalInputs.feederLength} onChange={(value) => updateElectrical("feederLength", value)} />
+        <Field label="Resistance (ohm/km)" value={electricalInputs.resistance} onChange={(value) => updateElectrical("resistance", value)} />
+        <Field label="Reactance (ohm/km)" value={electricalInputs.reactance} onChange={(value) => updateElectrical("reactance", value)} />
+        <Field label="Transformer rating (kVA)" value={electricalInputs.transformerRating} onChange={(value) => updateElectrical("transformerRating", value)} />
+        <Field label="Ambient temperature (°C)" value={electricalInputs.ambient} onChange={(value) => updateElectrical("ambient", value)} />
+        <Field label="Top-oil rise at rated load (°C)" value={electricalInputs.oilRise} onChange={(value) => updateElectrical("oilRise", value)} />
+        <Field label="Winding hot-spot gradient (°C)" value={electricalInputs.windingRise} onChange={(value) => updateElectrical("windingRise", value)} />
+        <Field label="Oil time constant (minutes)" value={electricalInputs.oilTau} onChange={(value) => updateElectrical("oilTau", value)} />
+        <Field label="Winding time constant (minutes)" value={electricalInputs.windingTau} onChange={(value) => updateElectrical("windingTau", value)} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">All phase profiles must align with the selected slot duration. Defaults are illustrative, not measured data.</p>
+        <button type="button" className="primary-button" disabled={electricalBusy} onClick={runElectricalAssessment}>{electricalBusy ? "Assessing electrical scenario…" : "Run electrical assessment"}</button>
+      </div>
+      {electricalResult && <>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard label="Maximum transformer loading" value={electricalResult.max_transformer_loading_percent.toFixed(1)} unit="%" />
+          <MetricCard label="Maximum phase imbalance" value={electricalResult.max_phase_imbalance_percent.toFixed(1)} unit="%" />
+          <MetricCard label="Maximum estimated voltage drop" value={electricalResult.max_estimated_voltage_drop_percent.toFixed(2)} unit="%" />
+          <MetricCard label="Maximum estimated hot-spot" value={electricalResult.max_estimated_hotspot_temperature_c.toFixed(1)} unit="°C" />
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-white/10 text-slate-400"><th className="p-2">Slot</th><th className="p-2">A / B / C (kW)</th><th className="p-2">Transformer (%)</th><th className="p-2">Imbalance (%)</th><th className="p-2">Voltage drop (%)</th><th className="p-2">Hot-spot (°C)</th><th className="p-2">Screening flags</th></tr></thead>
+            <tbody>{electricalResult.slots.map((row) => {
+              const flags = Object.entries(row.flags).filter(([, active]) => active).map(([name]) => name.replaceAll("_", " "));
+              return <tr key={row.slot} className="border-b border-white/5 align-top">
+                <td className="p-2">{row.slot + 1}</td>
+                <td className="p-2">{row.phase_load_kw.A.toFixed(1)} / {row.phase_load_kw.B.toFixed(1)} / {row.phase_load_kw.C.toFixed(1)}</td>
+                <td className="p-2">{row.transformer_loading_percent.toFixed(1)}</td>
+                <td className="p-2">{row.phase_imbalance_percent.toFixed(1)}</td>
+                <td className="p-2">{row.estimated_feeder_voltage_drop_percent.toFixed(2)}</td>
+                <td className="p-2">{row.estimated_winding_hotspot_temperature_c.toFixed(1)}</td>
+                <td className="p-2">{flags.length ? flags.join(", ") : "No screening threshold exceeded"}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
+        <Notice>{electricalResult.model_scope} {electricalResult.assumptions.warning_thresholds}</Notice>
+      </>}
+    </section>
 
     <section className="panel space-y-5 p-5 md:p-6">
       <div><h3 className="font-semibold text-white">Scenario inputs</h3><p className="muted mt-1">Enter aligned comma-separated time slots. The starter values are illustrative, not measured site data.</p></div>
