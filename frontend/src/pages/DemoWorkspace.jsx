@@ -255,6 +255,7 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
         <FeaturePager items={pages} activeIndex={page} label="Demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
       </div>
       <footer className="demo-footer">MegaVolt is a scheduling and simulation prototype. Demo results are synthetic; they do not control chargers or establish electrical safety.</footer>
+      <AIAssistant memoryKey={`demo-${user?.username || "visitor"}-${user?.site_id || "site"}`} />
     </main>
   );
 }
