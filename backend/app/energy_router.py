@@ -529,9 +529,11 @@ def save_evening_peak_benchmark_run(payload: dict = Body(...), db: Session = Dep
 @router.get("/benchmarks/evening-peak/runs")
 def list_evening_peak_benchmark_runs(
     limit: int = Query(default=50, ge=1, le=100),
-    scenario: str | None = Query(default=None, pattern="^(apartment|it_park)$"),
+    scenario: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
+    if scenario is not None and scenario not in {"apartment", "it_park"}:
+        raise HTTPException(422, "scenario must be apartment or it_park.")
     query = db.query(EveningPeakBenchmarkRun)
     if scenario:
         query = query.filter(EveningPeakBenchmarkRun.scenario == scenario)
