@@ -173,7 +173,7 @@ The What-if Simulation Studio supports both its original single-variable site-ce
 
 This produces at most 27 independent optimizer calls and 27 saved simulation-history records per matrix. The site-ceiling, charger-power and fleet-size combinations are recorded in the result matrix and CSV export. The run budget is enforced in the pure matrix builder before any API call. Each run is still a separate persisted simulation; partial results remain available if a later run fails.
 
-The matrix is a deterministic sensitivity design, not a statistical factorial study with randomized trials. Fleet-size scaling duplicates the supplied request templates and labels them as synthetic scenario inputs. Charger-power factors transform per-request software inputs within the existing 350 kW API validation ceiling. The feature does not alter physical equipment, create live fleet records, or infer safe electrical limits. It does not yet vary tariff or solar assumptions because those belong to the separate energy-balance analysis layer rather than the CP-SAT simulation request.
+The matrix is a deterministic sensitivity design, not a statistical factorial study with randomized trials. Fleet-size scaling duplicates the supplied request templates and labels them as synthetic scenario inputs. Charger-power factors transform per-request software inputs within the existing 350 kW API validation ceiling. The feature does not alter physical equipment, create live fleet records, or infer safe electrical limits. The multi-variable matrix does not yet sweep tariff or solar assumptions; however, the main CP-SAT simulation request now accepts aligned solar-generation and tariff profiles for individual runs.
 
 
 ## TX-ELE-03 — solar- and tariff-aware scheduling increment
