@@ -485,3 +485,23 @@ html[data-theme="light"] .app-header{background:rgba(255,255,255,.96);}
 html[data-theme="light"] .app-header .brand-wordmark{color:#173b50;}
 html[data-theme="light"] .workspace-layout>.nav-shell{background:#fff;}
 html[data-theme="light"] .page-content .panel{background:#fff;}
+
+/* Final mobile polish: keep the brand and account controls compact without hiding access actions. */
+@media(max-width:767px){
+ .app-header>.mx-auto{padding:8px 12px!important;gap:7px!important;}
+ .app-header .megavolt-logo{width:auto!important;height:42px!important;max-width:66px;object-fit:contain;}
+ .app-header .brand-wordmark{font-size:1.2rem!important;}
+ .app-header>.mx-auto>div:nth-child(2){gap:6px!important;}
+ .app-header>.mx-auto>div:nth-child(2)>span:first-child{font-size:10px!important;padding:6px 8px!important;}
+ .app-header .header-chip{padding:6px 8px!important;font-size:10px!important;}
+ .app-header .theme-toggle{min-height:34px;padding:6px 9px;font-size:11px;}
+ .app-header .secondary-button{min-height:34px;padding:6px 8px!important;font-size:10px!important;}
+ .mobile-nav-trigger{margin-bottom:0;}
+ .mobile-nav-item{padding:8px!important;gap:7px!important;}
+ .mobile-nav-item .nav-icon{width:30px!important;height:30px!important;}
+}
+@media(max-width:420px){
+ .mobile-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ .mobile-nav-item{font-size:12px;}
+ .app-header>.mx-auto>div:nth-child(2)>span:first-child{max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+}
