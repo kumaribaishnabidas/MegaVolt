@@ -7,6 +7,7 @@ import LoadChart from "../components/LoadChart";
 import { compareEveningPeakRuns } from "../utils/eveningPeakComparison";
 import { buildEveningPeakComparisonCsv } from "../utils/eveningPeakComparisonReport";
 import { buildBenchmarkTrend, BENCHMARK_TREND_METRICS } from "../utils/benchmarkTrends";
+import { compareResearchExperiments } from "../utils/researchExperimentComparison";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -180,6 +181,9 @@ export default function EnergyIntelligence() {
   const [researchExperimentName, setResearchExperimentName] = useState("EV charging coordination study");
   const [researchExperimentBusy, setResearchExperimentBusy] = useState(false);
   const [researchExperimentError, setResearchExperimentError] = useState("");
+  const [researchCompareLeft, setResearchCompareLeft] = useState("");
+  const [researchCompareRight, setResearchCompareRight] = useState("");
+
 
 
   useEffect(() => {
@@ -491,6 +495,42 @@ export default function EnergyIntelligence() {
               </tr>)}</tbody>
             </table>
           </div> : <p className="muted text-sm">No research studies saved yet. Select existing runs and create the first study.</p>}
+
+          {researchExperiments.length >= 2 && <div className="space-y-3 border-t border-slate-700/60 pt-4">
+            <h5 className="text-sm font-medium">Compare research groups</h5>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="field-label">First group
+                <select className="field-input mt-2 w-full" value={researchCompareLeft} onChange={(event) => setResearchCompareLeft(event.target.value)}>
+                  <option value="">Select a study</option>
+                  {researchExperiments.map((item) => <option key={item.id} value={String(item.id)}>{item.name} · #{item.id}</option>)}
+                </select>
+              </label>
+              <label className="field-label">Second group
+                <select className="field-input mt-2 w-full" value={researchCompareRight} onChange={(event) => setResearchCompareRight(event.target.value)}>
+                  <option value="">Select another study</option>
+                  {researchExperiments.map((item) => <option key={item.id} value={String(item.id)} disabled={String(item.id) === researchCompareLeft}>{item.name} · #{item.id}</option>)}
+                </select>
+              </label>
+            </div>
+            {researchCompareLeft && researchCompareRight && researchCompareLeft !== researchCompareRight && (() => {
+              const first = researchExperiments.find((item) => String(item.id) === researchCompareLeft);
+              const second = researchExperiments.find((item) => String(item.id) === researchCompareRight);
+              const comparison = compareResearchExperiments(first, second);
+              return <div className="space-y-3">
+                {!comparison.comparable && <Notice type="warning">These groups differ in provenance or algorithm version. Treat the comparison as exploratory.</Notice>}
+                <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+                  <thead><tr className="text-slate-400"><th className="py-2 pr-3">Metric (group mean)</th><th className="pr-3">First</th><th className="pr-3">Second</th><th>Second − first</th></tr></thead>
+                  <tbody>{comparison.metrics.map((metric) => <tr key={metric.key} className="border-t border-slate-700/50">
+                    <td className="py-2 pr-3">{metric.label}</td>
+                    <td className="pr-3">{metric.left == null ? "—" : metric.left.toFixed(2) + " " + metric.unit}<span className="muted block text-xs">n={metric.leftCount}</span></td>
+                    <td className="pr-3">{metric.right == null ? "—" : metric.right.toFixed(2) + " " + metric.unit}<span className="muted block text-xs">n={metric.rightCount}</span></td>
+                    <td>{metric.difference == null ? "—" : (metric.difference > 0 ? "+" : "") + metric.difference.toFixed(2) + " " + metric.unit}</td>
+                  </tr>)}</tbody>
+                </table></div>
+                <ul className="muted list-disc space-y-1 pl-5 text-xs">{comparison.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+              </div>;
+            })()}
+          </div>}
           <p className="muted text-xs">Study metrics are descriptive distributions, not proof that one algorithm is causally superior. Review individual run provenance, solver status and assumptions before drawing conclusions.</p>
         </section>
 
