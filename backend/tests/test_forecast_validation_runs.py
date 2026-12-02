@@ -36,8 +36,6 @@ def payload(**overrides):
         "timestamps": [f"2026-01-{day:02d}T00:00:00Z" for day in range(1, 17)],
         "load_kw": [float(day) for day in range(1, 17)],
         "configuration": {"min_train_size": 12, "horizon": 4, "step_size": 4},
-        "metrics": {"linear_trend": {"mae_kw": 0.2}, "persistence_baseline": {"mae_kw": 2.1}},
-        "folds": [{"fold": 1, "test_slots": 4}],
         "commit_sha": "a" * 40,
     }
     values.update(overrides)
@@ -51,6 +49,8 @@ def test_save_validation_run_fingerprints_without_persisting_raw_series():
     assert len(result["dataset_sha256"]) == 64
     assert result["observation_count"] == 16
     assert result["schema_version"] == "megavolt.rolling-origin-forecast.v1"
+    assert result["metrics"]["fold_count"] == 1
+    assert result["folds"][0]["fold"] == 1
     assert result["raw_observations_persisted"] is False
     assert not hasattr(db.items[0], "timestamps")
     assert not hasattr(db.items[0], "load_kw")
