@@ -122,7 +122,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 
 
 /* Floating MegaVolt AI assistant */
-.ai-assistant-root { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.ai-assistant-root { position: fixed; z-index: 60; left: max(18px, env(safe-area-inset-left)); right: auto; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ai-assistant-launcher { display:flex; align-items:center; gap:9px; border:1px solid rgba(103,232,249,.35); border-radius:999px; background:linear-gradient(130deg,#0e7490,#0c4a6e); color:#ecfeff; padding:12px 18px; font-size:13px; font-weight:800; box-shadow:0 12px 38px rgba(8,145,178,.28); }
 .ai-assistant-launcher span:first-child { font-size:18px; }
 .ai-assistant-panel { display:flex; width:min(410px,calc(100vw - 28px)); height:min(620px,calc(100dvh - 110px)); flex-direction:column; overflow:hidden; border:1px solid rgba(103,232,249,.22); border-radius:20px; background:#081626; box-shadow:0 25px 90px rgba(0,0,0,.55); }
@@ -142,7 +142,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #67e8f9; outline-offs
 .ai-assistant-composer textarea:focus { border-color:#22d3ee; }
 .ai-assistant-composer button { border-radius:10px; background:#22d3ee; padding:10px 13px; color:#082032; font-size:12px; font-weight:800; }
 .ai-assistant-composer button:disabled { cursor:not-allowed; opacity:.4; }
-@media (max-width:480px) { .ai-assistant-root { right:12px; bottom:12px; } .ai-assistant-panel { height:min(70dvh,600px); } }
+@media (max-width:480px) { .ai-assistant-root { left:12px; bottom:max(12px,env(safe-area-inset-bottom)); } .ai-assistant-panel { height:min(70dvh,600px); } }
 
 
 /* Shared loading placeholders for API-backed lists and tables. */
