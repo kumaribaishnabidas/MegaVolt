@@ -1,18 +1,29 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
 import AIAssistant from "./components/AIAssistant";
 import BrandLogo from "./components/BrandLogo";
-import Dashboard from "./pages/Dashboard";
-import EVManagement from "./pages/EVManagement";
-import LoadProfile from "./pages/LoadProfile";
-import Simulation from "./pages/Simulation";
-import SimulationHistory from "./pages/SimulationHistory";
-import ScenarioLab from "./pages/ScenarioLab";
-import BenchmarkAnalysis from "./pages/BenchmarkAnalysis";
-import Telemetry from "./pages/Telemetry";
-import OperationsCenter from "./pages/OperationsCenter";
-import LiveCoordination from "./pages/LiveCoordination";
+
+
+
+
+
+
+
+
+
+
 import FeaturePager from "./components/FeaturePager";
 import ThemeToggle from "./components/ThemeToggle";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const EVManagement = lazy(() => import("./pages/EVManagement"));
+const LoadProfile = lazy(() => import("./pages/LoadProfile"));
+const Simulation = lazy(() => import("./pages/Simulation"));
+const SimulationHistory = lazy(() => import("./pages/SimulationHistory"));
+const ScenarioLab = lazy(() => import("./pages/ScenarioLab"));
+const BenchmarkAnalysis = lazy(() => import("./pages/BenchmarkAnalysis"));
+const Telemetry = lazy(() => import("./pages/Telemetry"));
+const OperationsCenter = lazy(() => import("./pages/OperationsCenter"));
+const LiveCoordination = lazy(() => import("./pages/LiveCoordination"));
 
 const navigation = [
   { id: "dashboard", label: "Homepage", icon: "01", hint: "How the site is doing", features: ["Site-wide charging overview","Energy and demand KPIs","Recent optimization activity"] },
@@ -201,6 +212,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 
           <div className="workspace-main">
           <FeaturePager items={navigation} activeIndex={Math.max(0, navigation.findIndex((item) => item.id === active))} label="Quick feature pagination" onNavigate={(id) => selectPage(id)} />
+          <Suspense fallback={<div className="panel p-6" role="status" aria-live="polite"><span className="skeleton-bar mb-3 h-3 w-36" /><span className="skeleton-bar mb-5 h-7 w-64" /><span className="muted">Loading this section…</span></div>}>
           <div className="page-content">
           {active === "dashboard" && <Dashboard simulation={latestSimulation} onNavigate={setActive} />}
           {active === "evs" && <EVManagement />}
