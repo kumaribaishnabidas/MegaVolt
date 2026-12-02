@@ -436,3 +436,14 @@ def electrical_scenario_assessment(payload: dict = Body(...)):
         return assess_electrical_scenario(**payload)
     except (TypeError, ValueError) as exc:
         raise HTTPException(422, detail=str(exc)) from exc
+
+
+@router.get("/benchmarks/evening-peak")
+def bhubaneswar_evening_peak_benchmark(scenario: str = Query(default="apartment")):
+    """Return a deterministic synthetic 18:00–22:00 apartment or IT-park benchmark."""
+    from app.evening_peak_benchmark import run_evening_peak_benchmark
+
+    try:
+        return run_evening_peak_benchmark(scenario)
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
