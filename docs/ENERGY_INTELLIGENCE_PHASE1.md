@@ -355,3 +355,9 @@ After selecting two saved benchmark runs, the Energy Intelligence page can expor
 ### Saved benchmark experiment dashboard
 
 The Energy Intelligence workspace includes a scenario-filtered trend dashboard built from the latest saved benchmark summaries. It plots peak reduction, coordinated transformer loading, Jain fairness index and unmet EV energy in chronological order, and provides a run-inspection table with EV count, transformer rating, site ceiling, solver status and provenance. The dashboard flags mixed configurations or provenance so exploratory trends are not mistaken for controlled comparisons. It uses only persisted summary metrics; per-slot traces are not reconstructed.
+
+### Persistent research experiment groups
+
+The Energy Intelligence workspace now connects saved optimizer simulation records to the existing `/api/energy/research/experiments` endpoints. Users can select 2–100 existing runs, assign a study name and create a persisted descriptive group summary without changing source simulation records. The page lists saved groups with run count, provenance and mean peak reduction, and supports side-by-side comparison of two groups across mean peak reduction, EV fulfilment, peak grid import and unmet EV energy.
+
+Group comparison reports second-minus-first mean deltas, sample counts and available sample standard deviations. Different provenance or algorithm versions trigger a comparability warning. Even when those fields match, the result remains descriptive: run membership, site limits, fleet sizes and other configuration differences may still matter. The group summary does not establish causal superiority or statistical significance.
