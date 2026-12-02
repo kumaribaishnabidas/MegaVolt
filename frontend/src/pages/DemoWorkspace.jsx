@@ -111,12 +111,14 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
   const estimatedGridKwh = Math.max(0, deliveredKwh - estimatedSolarKwh);
   const estimatedCost = estimatedGridKwh * tariff;
   const estimatedCarbon = estimatedGridKwh * carbonIntensity;
-  const fairnessRows = fleet.vehicles.map((vehicle) => {
-    const requested = Number(vehicle.required_energy_kwh) || 0;
-    const delivered = Number(analytics?.latest?.ev_energy_delivered_kwh?.[vehicle.id] ?? analytics?.latest?.ev_energy_delivered_kwh?.[vehicle.name] ?? 0) || 0;
-    const unmet = Number(analytics?.latest?.ev_energy_unmet_kwh?.[vehicle.id] ?? analytics?.latest?.ev_energy_unmet_kwh?.[vehicle.name] ?? Math.max(0, requested - delivered)) || 0;
-    return { ...vehicle, requested, delivered, unmet, fulfilment: requested > 0 ? Math.min(1, delivered / requested) : 0 };
-  });
+  const deliveredByEv = analytics?.latest?.ev_energy_delivered_kwh || {};
+  const fairnessRows = fleet.vehicles
+    .filter((vehicle) => Object.prototype.hasOwnProperty.call(deliveredByEv, vehicle.id))
+    .map((vehicle) => {
+      const requested = Number(vehicle.required_energy_kwh) || 0;
+      const delivered = Number(deliveredByEv[vehicle.id]) || 0;
+      return { ...vehicle, requested, delivered, fulfilment: requested > 0 ? Math.min(1, delivered / requested) : 0 };
+    });
   const fairnessTotal = fairnessRows.reduce((sum, row) => sum + row.fulfilment, 0);
   const fairnessSquares = fairnessRows.reduce((sum, row) => sum + row.fulfilment ** 2, 0);
   const fairnessMean = fairnessRows.length ? fairnessTotal / fairnessRows.length : 0;
