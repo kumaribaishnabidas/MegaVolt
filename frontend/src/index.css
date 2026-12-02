@@ -759,3 +759,19 @@ html[data-theme="dark"] .landing-dark-section .landing-feature-link {
 .landing-page .landing-feature-icon { color:#07549a !important; }
 .landing-page .landing-dark-section .landing-section-heading>p:not(.landing-kicker) { color:#c2d1df !important; }
 .landing-page .landing-dark-section .landing-feature-link { color:#ffffff !important; }
+
+
+/* Forecast report print layout. */
+@media print {
+  @page { size: landscape; margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .forecast-print-area, .forecast-print-area * { visibility: visible !important; }
+  .forecast-print-area { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; color: #111827 !important; background: #fff !important; border: 0 !important; box-shadow: none !important; }
+  .forecast-print-area table { min-width: 0 !important; width: 100% !important; border-collapse: collapse !important; }
+  .forecast-print-area th, .forecast-print-area td { color: #111827 !important; border-bottom: 1px solid #d1d5db !important; padding: 7px !important; }
+  .forecast-print-area p, .forecast-print-area span, .forecast-print-area strong, .forecast-print-area h3, .forecast-print-area h1 { color: #111827 !important; }
+  .forecast-report-actions { display: none !important; }
+  .forecast-print-heading, .forecast-print-metadata { display: block !important; color: #111827 !important; margin-bottom: 12px !important; }
+  .forecast-print-metadata > div { margin: 8px 0; padding: 8px; border: 1px solid #d1d5db; overflow-wrap: anywhere; }
+  .forecast-print-area .overflow-x-auto { overflow: visible !important; }
+}
