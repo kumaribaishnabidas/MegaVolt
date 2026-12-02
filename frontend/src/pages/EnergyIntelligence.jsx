@@ -8,6 +8,7 @@ import { compareEveningPeakRuns } from "../utils/eveningPeakComparison";
 import { buildEveningPeakComparisonCsv } from "../utils/eveningPeakComparisonReport";
 import { buildBenchmarkTrend, BENCHMARK_TREND_METRICS } from "../utils/benchmarkTrends";
 import { compareResearchExperiments } from "../utils/researchExperimentComparison";
+import { buildResearchComparisonCsv, buildResearchComparisonPrintHtml } from "../utils/researchComparisonReport";
 
 const initial = {
   building: "28, 34, 31, 26",
@@ -84,6 +85,32 @@ function downloadEveningPeakComparisonReport(left, right, comparison) {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+
+function downloadResearchComparisonCsv(left, right, comparison) {
+  const csv = buildResearchComparisonCsv(left, right, comparison);
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "megavolt-research-groups-" + left.id + "-vs-" + right.id + ".csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function printResearchComparisonPdf(left, right, comparison) {
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    window.alert("Allow pop-ups for this site to print or save the research report as PDF.");
+    return;
+  }
+  printWindow.document.open();
+  printWindow.document.write(buildResearchComparisonPrintHtml(left, right, comparison));
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
 }
 
 function Field({ label, value, onChange, hint }) {
@@ -527,6 +554,10 @@ export default function EnergyIntelligence() {
                     <td>{metric.difference == null ? "—" : (metric.difference > 0 ? "+" : "") + metric.difference.toFixed(2) + " " + metric.unit}</td>
                   </tr>)}</tbody>
                 </table></div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="secondary-button" onClick={() => downloadResearchComparisonCsv(first, second, comparison)}>Export research comparison (CSV)</button>
+                  <button type="button" className="secondary-button" onClick={() => printResearchComparisonPdf(first, second, comparison)}>Print / Save comparison as PDF</button>
+                </div>
                 <ul className="muted list-disc space-y-1 pl-5 text-xs">{comparison.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
               </div>;
             })()}
