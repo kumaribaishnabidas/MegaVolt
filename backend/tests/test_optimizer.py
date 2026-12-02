@@ -306,3 +306,15 @@ def test_optimizer_rejects_misaligned_solar_and_tariff_profiles():
         optimize_schedule(5, 60, [0, 0], [request], solar_generation_kw=[1])
     with pytest.raises(ValueError, match="Tariffs"):
         optimize_schedule(5, 60, [0, 0], [request], tariff_per_kwh=[1])
+
+
+def test_tariff_cost_uses_solar_surplus_before_grid_energy():
+    request = ev(identifier="EV-SOLAR-COST", arrival=0, departure=2, energy=2, power=2)
+    result = optimize_schedule(
+        10, 60, [0, 0], [request],
+        solar_generation_kw=[2, 0],
+        tariff_per_kwh=[10, 1],
+    )
+
+    assert result["ev_charge_kw"]["EV-SOLAR-COST"] == pytest.approx([2, 0])
+    assert result["metrics"]["estimated_ev_charging_cost"] == pytest.approx(0)
