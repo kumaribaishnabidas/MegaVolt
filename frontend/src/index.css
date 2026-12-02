@@ -447,3 +447,14 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
 .landing-page .landing-video-section .landing-section-heading>p:not(.landing-kicker){color:#526477;}
 .landing-page .landing-video-meta{color:#526477;}
 .landing-page .landing-stack p:not(.landing-kicker){color:#526477;}
+
+/* Dark-theme WCAG contrast: preserve the dark section backgrounds with light text. */
+html[data-theme="dark"] .landing-page .landing-kicker{color:#7de6e5;}
+html[data-theme="dark"] .landing-page .landing-steps b,
+html[data-theme="dark"] .landing-page .landing-benefit-list p::before,
+html[data-theme="dark"] .landing-page .landing-resource-grid span{color:#7de6e5;}
+html[data-theme="dark"] .landing-page .landing-video-section{background:#0b1a28;}
+html[data-theme="dark"] .landing-page .landing-video-section .landing-section-heading h2{color:#eef8fb;}
+html[data-theme="dark"] .landing-page .landing-video-section .landing-section-heading>p:not(.landing-kicker){color:#bed0d9;}
+html[data-theme="dark"] .landing-page .landing-video-meta{color:#b3c4ce;}
+html[data-theme="dark"] .landing-page .landing-stack p:not(.landing-kicker){color:#b3c4ce;}
