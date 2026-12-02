@@ -341,3 +341,9 @@ For feasibility, a custom site import ceiling must also be at least the selected
 ### Reproducible evening-peak benchmark history
 
 Benchmark summaries can be saved with `POST /api/energy/benchmarks/evening-peak/runs`, listed with `GET /api/energy/benchmarks/evening-peak/runs?limit=10` (optionally filtered by `scenario`), and retrieved by ID. The Energy Intelligence page provides a save action and a recent-history table. Each record stores the scenario, EV count, transformer rating, site import ceiling, solver status/seed, headline unmanaged-versus-coordinated metrics, and optional source commit SHA. The database intentionally stores compact summaries rather than per-slot traces; download the CSV from the live result when detailed slot-level data is required. Records retain the `synthetic_demo` provenance label and are not measured-site evidence.
+
+### Comparing saved evening-peak benchmark runs
+
+The Energy Intelligence benchmark history can compare any two saved summaries. The comparison reports peak reduction, unmanaged/coordinated peak load, transformer loading, phase imbalance, estimated voltage drop, estimated winding hot-spot, and delivered/unmet EV energy. It shows the second run minus the first and preserves unavailable values as unavailable.
+
+A configuration compatibility check compares scenario, EV fleet size, transformer rating, site import ceiling, slot duration/count, benchmark schema version and solver seed. Differences or missing metadata are displayed rather than hidden. Metric deltas remain descriptive when assumptions differ, but such runs are explicitly marked as not like-for-like. This comparison is not a controlled experiment, causal analysis, or statistical significance test; electrical quantities remain screening estimates from synthetic scenarios.
