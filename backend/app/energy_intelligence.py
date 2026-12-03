@@ -146,7 +146,7 @@ def simulate_site_energy_balance(
             soc * one_way_efficiency / hours if hours else 0.0,
         )
         soc -= (discharge_kw * hours / one_way_efficiency) if hours else 0.0
-        grid_import_kw = max(0.0, deficit_kw - discharge_kw) + charge_kw * 0.0
+        grid_import_kw = max(0.0, deficit_kw - discharge_kw)
         rows.append({
             "slot": index,
             "building_load_kw": building_kw,
@@ -164,7 +164,7 @@ def simulate_site_energy_balance(
         "grid_import_kw": grid,
         "total_grid_energy_kwh": sum(grid) * slot_minutes / 60,
         "peak_grid_import_kw": max(grid, default=0.0),
-        "final_battery_soc_kwh": soc,
+        "final_battery_soc_kwh": max(0.0, min(battery_capacity_kwh, soc)),
         "round_trip_efficiency_assumption": round_trip_efficiency,
         "data_note": "Solar and battery values are software scenario inputs; no physical equipment is monitored or controlled.",
     }
