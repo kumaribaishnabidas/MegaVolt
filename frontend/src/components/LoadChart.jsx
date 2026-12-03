@@ -29,12 +29,12 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
     maintainAspectRatio: false,
     interaction: { mode: "index", intersect: false },
     plugins: {
-      title: { display: Boolean(title), text: title, color: "#e2e8f0", align: "start", padding: { bottom: 18 }, font: { size: 14, weight: "600" } },
-      legend: { labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 8 } },
+      title: { display: Boolean(title), text: title, color: "var(--text-primary)", align: "start", padding: { bottom: 18 }, font: { size: 14, weight: "600" } },
+      legend: { labels: { color: "var(--text-primary)", usePointStyle: true, boxWidth: 8 } },
     },
     scales: {
-      x: { ticks: { color: "#94a3b8", maxTicksLimit: 12 }, grid: { color: "#ffffff0b" } },
-      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#ffffff12" } },
+      x: { ticks: { color: "var(--text-muted)", maxTicksLimit: 12 }, grid: { color: "rgba(199,229,242,.045)" } },
+      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: "var(--text-muted)" }, ticks: { color: "var(--text-muted)" }, grid: { color: "rgba(199,229,242,.07)" } },
     },
   };
 
