@@ -25,12 +25,15 @@ def _smape(actual: np.ndarray, predicted: np.ndarray) -> float:
     return float(100.0 * np.mean(terms))
 
 def forecast_load_profile(values, horizon: int = 4) -> dict:
-    series = np.asarray(values, dtype=float)
+    raw_values = list(values)
+    if any(isinstance(value, (bool, np.bool_)) for value in raw_values):
+        raise ValueError("Load values must be numeric and cannot be booleans.")
+    series = np.asarray(raw_values, dtype=float)
     if series.ndim != 1 or series.size < 12:
         raise ValueError("At least 12 ordered load slots are required for chronological evaluation.")
     if not np.isfinite(series).all() or np.any(series < 0):
         raise ValueError("Load values must be finite and non-negative.")
-    if not 1 <= horizon <= 24:
+    if isinstance(horizon, bool) or not isinstance(horizon, int) or not 1 <= horizon <= 24:
         raise ValueError("Forecast horizon must be between 1 and 24 slots.")
 
     holdout_size = max(2, int(np.ceil(series.size * 0.2)))
@@ -107,7 +110,10 @@ def rolling_origin_backtest(
     from datetime import datetime
 
     raw_times = list(timestamps)
-    series = np.asarray(values, dtype=float)
+    raw_values = list(values)
+    if any(isinstance(value, (bool, np.bool_)) for value in raw_values):
+        raise ValueError("Load values must be numeric and cannot be booleans.")
+    series = np.asarray(raw_values, dtype=float)
     if series.ndim != 1 or len(raw_times) != series.size:
         raise ValueError("timestamps and values must be one-dimensional aligned series.")
     if series.size < 15:
