@@ -262,8 +262,8 @@ const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/
 function viewFromLocation() { const rawPath = window.location.pathname; const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/"; return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing"; }
 function AuthenticatedApp() {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("megavolt-theme") === "dark" ? "dark" : "light"; }
-    catch { return "light"; }
+    try { return localStorage.getItem("megavolt-theme") === "light" ? "light" : "dark"; }
+    catch { return "dark"; }
   });
   const [checking, setChecking] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
