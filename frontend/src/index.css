@@ -790,7 +790,7 @@ html[data-theme="dark"] .landing-dark-section .landing-feature-link {
   --bg-base: var(--abyss);
   --bg-surface: var(--deep);
   --bg-card: var(--dark);
-  --bg-elevated: var(--mid-dark);
+  --bg-elevated: var(--mid-dark);\n  --bg-hover: var(--mid-dark);
   --border-default: var(--mid-dark);
   --border-subtle: rgba(101,167,194,.22);
   --accent-primary: var(--ocean);
@@ -813,7 +813,7 @@ html[data-theme="light"] {
   --bg-base: #F1F7FA;
   --bg-surface: #E3F0F5;
   --bg-card: #FFFFFF;
-  --bg-elevated: #D2E7EF;
+  --bg-elevated: #D2E7EF;\n  --bg-hover: #D2E7EF;
   --border-default: #A9CBD9;
   --border-subtle: rgba(33,106,133,.22);
   --accent-primary: #216A85;
@@ -989,3 +989,13 @@ html[data-theme="light"] .landing-page .landing-feature h3 { color: var(--text-p
 html[data-theme="light"] .landing-page .landing-lead,
 html[data-theme="light"] .landing-page .landing-section-heading>p:not(.landing-kicker),
 html[data-theme="light"] .landing-page .landing-feature p { color: var(--text-muted); }
+
+
+/* Semantic interaction and status utilities for all workspace pages. */
+html[data-theme] .text-cyan-300, html[data-theme] .text-sky-400, html[data-theme] .text-blue-400 { color: var(--accent-secondary) !important; }
+html[data-theme] .text-emerald-300, html[data-theme] .text-emerald-400, html[data-theme] .text-green-400, html[data-theme] .text-green-500, html[data-theme] .text-green-600 { color: var(--status-success) !important; }
+html[data-theme] .text-amber-300, html[data-theme] .text-amber-400, html[data-theme] .text-yellow-400, html[data-theme] .text-yellow-500 { color: var(--status-warning) !important; }
+html[data-theme] .text-rose-300, html[data-theme] .text-rose-400, html[data-theme] .text-red-400, html[data-theme] .text-red-500, html[data-theme] .text-red-600 { color: var(--status-error) !important; }
+html[data-theme] .border-cyan-300, html[data-theme] .border-sky-400 { border-color: var(--accent-secondary) !important; }
+html[data-theme] .bg-cyan-400, html[data-theme] .bg-sky-500 { background-color: var(--accent-primary) !important; }
+html[data-theme] .hover\\:bg-slate-800:hover, html[data-theme] .hover\\:bg-slate-700:hover { background-color: var(--bg-hover) !important; }
