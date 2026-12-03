@@ -13,7 +13,7 @@ def _finite_non_negative(values: Sequence[float], label: str) -> list[float]:
     result = list(values)
     if not result:
         raise ValueError(f"{label} must contain at least one slot.")
-    if any(not isinstance(value, (int, float)) or not isfinite(value) or value < 0 for value in result):
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0 for value in result):
         raise ValueError(f"{label} must contain finite, non-negative values.")
     return [float(value) for value in result]
 
@@ -35,7 +35,7 @@ def evaluate_charging_fairness(
     for ev_id, requested in requested_energy_kwh.items():
         delivered = delivered_energy_kwh[ev_id]
         if not ev_id or any(
-            not isinstance(value, (int, float)) or not isfinite(value) or value < 0
+            isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0
             for value in (requested, delivered)
         ):
             raise ValueError("EV IDs and energy values must be valid and non-negative.")
@@ -113,7 +113,7 @@ def simulate_site_energy_balance(
     _same_length(building=building, ev=ev, solar=solar)
     numeric = (battery_capacity_kwh, initial_battery_soc_kwh, battery_charge_limit_kw,
                battery_discharge_limit_kw, round_trip_efficiency)
-    if any(not isinstance(v, (int, float)) or not isfinite(v) for v in numeric):
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in numeric):
         raise ValueError("Battery parameters must be finite numbers.")
     if min(battery_capacity_kwh, initial_battery_soc_kwh,
            battery_charge_limit_kw, battery_discharge_limit_kw) < 0:
@@ -175,7 +175,7 @@ def build_site_digital_twin_snapshot(
     solar_generation_kw: Sequence[float],
 ) -> dict:
     """Build a compact, read-only per-slot site representation for a digital twin."""
-    if not isinstance(site_limit_kw, (int, float)) or not isfinite(site_limit_kw) or site_limit_kw <= 0:
+    if isinstance(site_limit_kw, bool) or not isinstance(site_limit_kw, (int, float)) or not isfinite(site_limit_kw) or site_limit_kw <= 0:
         raise ValueError("site_limit_kw must be a finite positive number.")
     building = _finite_non_negative(building_load_kw, "Building load")
     ev = _finite_non_negative(ev_charge_kw, "EV charging power")
@@ -214,7 +214,7 @@ def compare_research_schedules(
     baseline = _finite_non_negative(baseline_load_kw, "Baseline load")
     candidate = _finite_non_negative(candidate_load_kw, "Candidate load")
     _same_length(baseline=baseline, candidate=candidate)
-    if not isinstance(runtime_seconds, (int, float)) or not isfinite(runtime_seconds) or runtime_seconds < 0:
+    if isinstance(runtime_seconds, bool) or not isinstance(runtime_seconds, (int, float)) or not isfinite(runtime_seconds) or runtime_seconds < 0:
         raise ValueError("runtime_seconds must be finite and non-negative.")
     baseline_peak = max(baseline)
     candidate_peak = max(candidate)
@@ -256,7 +256,14 @@ def analyze_saved_simulation(
             raise ValueError("Saved EV charging schedule is missing or invalid.")
         ev_series = [_finite_non_negative(values, f"Saved EV schedule {ev_id}")
                      for ev_id, values in per_ev.items()]
-        ev_power = [sum(values[index] for values in ev_series) for index in range(len(building))]
+        if ev_series:
+            _same_length(**{f"ev_{index}": values for index, values in enumerate(ev_series)})
+            if len(ev_series[0]) != len(building):
+                raise ValueError("Saved per-EV and building profiles must have the same number of slots.")
+        ev_power = [
+            sum(values[index] for values in ev_series)
+            for index in range(len(building))
+        ]
     ev_power = _finite_non_negative(ev_power, "Saved total EV charging power")
     if len(building) != len(ev_power):
         raise ValueError("Saved building and EV charging profiles must have the same number of slots.")
@@ -268,7 +275,7 @@ def analyze_saved_simulation(
     requested = {}
     for ev_id in delivered:
         values = (delivered[ev_id], unmet[ev_id])
-        if any(not isinstance(value, (int, float)) or not isfinite(value) or value < 0 for value in values):
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0 for value in values):
             raise ValueError(f"Saved energy values for {ev_id} must be finite and non-negative.")
         requested[ev_id] = sum(values)
 
