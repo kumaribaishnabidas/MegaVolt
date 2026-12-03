@@ -24,6 +24,7 @@ function themeColor(value) {
 }
 
 export default function LoadChart({ labels, series, title = "Load profile" }) {
+  const activeTheme = document.documentElement.dataset.theme || "dark";
   const data = useMemo(() => ({
     labels,
     datasets: series.map((item) => ({
@@ -38,7 +39,7 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
       tension: 0.3,
       fill: Boolean(item.fill),
     })),
-  }), [labels, series]);
+  }), [labels, series, activeTheme]);
 
   const styles = getComputedStyle(document.documentElement);
   const textPrimary = styles.getPropertyValue("--text-primary").trim();
@@ -55,7 +56,7 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
     },
     scales: {
       x: { ticks: { color: textMuted, maxTicksLimit: 12 }, grid: { color: gridSoft } },
-      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: gridStrong } },
+      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: textMuted }, ticks: { color: "#94a3b8" }, grid: { color: gridStrong } },
     },
   };
 
