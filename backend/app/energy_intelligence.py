@@ -29,12 +29,14 @@ def evaluate_charging_fairness(
     delivered_energy_kwh: dict[str, float],
 ) -> dict:
     """Measure equal treatment using each eligible EV's energy-fulfilment ratio."""
+    if not isinstance(requested_energy_kwh, dict) or not isinstance(delivered_energy_kwh, dict):
+        raise ValueError("Requested and delivered energy must be objects keyed by EV ID.")
     if set(requested_energy_kwh) != set(delivered_energy_kwh):
         raise ValueError("Requested and delivered energy must contain the same EV IDs.")
     fulfillment = {}
     for ev_id, requested in requested_energy_kwh.items():
         delivered = delivered_energy_kwh[ev_id]
-        if not ev_id or any(
+        if not isinstance(ev_id, str) or not ev_id.strip() or any(
             isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0
             for value in (requested, delivered)
         ):
