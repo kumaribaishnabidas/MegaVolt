@@ -66,7 +66,7 @@ export default function ChargingTimeline({ result }) {
                         title={` ${evId} · ${formatSlotTime(slot, slotMinutes)}–${formatSlotTime(slot + 1, slotMinutes)} · ${formatPower(power)} kW`}
                         aria-label={`${evId}, slot ${slot + 1}, ${formatPower(power)} kilowatts`}
                         className={`flex shrink-0 items-center justify-center border-l border-white/[0.06] text-[10px] tabular-nums ${active ? "font-semibold text-cyan-50" : "text-slate-700"}`}
-                        style={{ width: slotWidth, minHeight: 62, backgroundColor: active ? `rgba(34, 211, 238, ${intensity})` : "rgba(255,255,255,0.012)" }}
+                        style={{ width: slotWidth, minHeight: 62, backgroundColor: active ? `color-mix(in srgb, var(--accent-secondary) ${intensity * 100}%, transparent)` : "color-mix(in srgb, var(--text-muted) 1.2%, transparent)" }}
                       >
                         {active ? `${formatPower(power)}` : "—"}
                       </div>
