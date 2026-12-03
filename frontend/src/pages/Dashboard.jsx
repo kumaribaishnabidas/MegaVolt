@@ -79,11 +79,11 @@ export default function Dashboard({ simulation, onNavigate }) {
     : profile.map((point) => formatSlotLabel(point.slot, slotMinutes));
   const chartSeries = simulation
     ? [
-        { label: "Unmanaged load", data: simulation.uncontrolled_total_load_kw, color: "#fb7185" },
-        { label: "Coordinated load", data: simulation.coordinated_total_load_kw, color: "#34d399" },
-        { label: "Site limit", data: simulation.building_load_kw.map(() => simulation.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+        { label: "Unmanaged load", data: simulation.uncontrolled_total_load_kw, color: "var(--status-error)" },
+        { label: "Coordinated load", data: simulation.coordinated_total_load_kw, color: "var(--status-success)" },
+        { label: "Site limit", data: simulation.building_load_kw.map(() => simulation.site_limit_kw), color: "var(--status-warning)", dash: [6, 6] },
       ]
-    : [{ label: "Building load", data: profile.map((point) => point.building_load_kw), color: "#38bdf8", fill: "rgba(56,189,248,.08)" }];
+    : [{ label: "Building load", data: profile.map((point) => point.building_load_kw), color: "var(--accent-secondary)", fill: "color-mix(in srgb,var(--accent-secondary) 8%,transparent)" }];
 
   const daypartUsage = useMemo(() => {
     if (!profile.length) return [];
