@@ -18,6 +18,7 @@ const pages = [
   { id: "assistant", label: "AI assistant", hint: "Ask about demo results" },
   { id: "communications", label: "Notifications", hint: "Demo messages" },
   { id: "stations", label: "Find EV Stations", hint: "Availability status" },
+  { id: "energy-insights", label: "Energy insights", hint: "Illustrative solar, cost, carbon and fairness scenarios" },
 ];
 const questions = [
   "Explain the latest demo simulation.",
@@ -64,6 +65,9 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
   const [compareIds, setCompareIds] = useState([]);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [solarShare, setSolarShare] = useState(20);
+  const [tariff, setTariff] = useState(8.5);
+  const [carbonIntensity, setCarbonIntensity] = useState(0.7);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -102,6 +106,27 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
   const latestMetrics = analytics?.latest?.metrics || history[0]?.metrics || {};
   const comparisonRuns = useMemo(() => compareIds.map((id) => history.find((run) => run.id === id)).filter(Boolean), [compareIds, history]);
   const labels = analytics?.profile?.map((_, index) => hourLabels[index] || `Slot ${index + 1}`) || hourLabels;
+  const deliveredKwh = Number(latestMetrics.total_energy_delivered_kwh) || 0;
+  const estimatedSolarKwh = deliveredKwh * solarShare / 100;
+  const estimatedGridKwh = Math.max(0, deliveredKwh - estimatedSolarKwh);
+  const estimatedCost = estimatedGridKwh * tariff;
+  const estimatedCarbon = estimatedGridKwh * carbonIntensity;
+  const deliveredByEv = analytics?.latest?.ev_energy_delivered_kwh || {};
+  const fairnessRows = fleet.vehicles
+    .filter((vehicle) => Object.prototype.hasOwnProperty.call(deliveredByEv, vehicle.id))
+    .map((vehicle) => {
+      const requested = Number(vehicle.required_energy_kwh) || 0;
+      const delivered = Number(deliveredByEv[vehicle.id]) || 0;
+      return { ...vehicle, requested, delivered, fulfilment: requested > 0 ? Math.min(1, delivered / requested) : 0 };
+    })
+    // Match the backend fairness definition: zero-request EVs are not eligible.
+    .filter((vehicle) => vehicle.requested > 0);
+  const fairnessTotal = fairnessRows.reduce((sum, row) => sum + row.fulfilment, 0);
+  const fairnessSquares = fairnessRows.reduce((sum, row) => sum + row.fulfilment ** 2, 0);
+  const fairnessMean = fairnessRows.length ? fairnessTotal / fairnessRows.length : 0;
+  // Jain's index is conventionally reported as 1 for an empty/all-zero eligible set here,
+  // matching evaluate_charging_fairness; the UI separately shows no eligible rows.
+  const fairnessIndex = fairnessSquares > 0 ? (fairnessTotal ** 2) / (fairnessRows.length * fairnessSquares) : 1;
 
   function saveDemoSession(result) {
     setAuthToken(result.access_token, { remember: false, user: result.user, expiresIn: result.expires_in });
@@ -251,6 +276,32 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
         {page === 9 && <div className="grid gap-5 lg:grid-cols-2"><Panel title="Demo notifications" note="Synthetic in-app examples only; no emails or external messages are sent."><div className="demo-message-list">{communications.notifications.map((item) => <article key={item.id}><span>DEMO NOTICE</span><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString()}</small></article>)}</div></Panel><Panel title="Site announcements" note="These announcements are scoped to the selected demo site."><div className="demo-message-list">{communications.announcements.map((item) => <article key={item.id}><span>SITE ANNOUNCEMENT</span><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.created_at).toLocaleString()}</small></article>)}</div></Panel></div>}
 
         {page === 10 && <Panel title="Station discovery status" note="A real-time or verified station directory is not available in this prototype."><div className="demo-unavailable"><span aria-hidden="true">⌖</span><h3>EV station discovery is not connected yet.</h3><p>MegaVolt’s current demo focuses on site demand, charging requests and coordination. No external station listings or live availability are shown, so there’s no risk of mistaking an illustrative record for a confirmed public charger.</p></div></Panel>}
+
+        {page === 11 && <div className="space-y-5">
+          <Panel title="Scenario assumptions" note="These controls change estimates on this page only. They do not change the optimizer, saved runs or site configuration.">
+            <div className="grid gap-4 md:grid-cols-3">
+              <label className="field-label">Illustrative solar share: {solarShare}%<input className="field-input mt-2" type="range" min="0" max="80" step="5" value={solarShare} onChange={(event) => setSolarShare(Number(event.target.value))} /><span className="muted mt-1 block">Assumed share of delivered EV energy supplied by solar.</span></label>
+              <label className="field-label">Illustrative grid tariff (₹/kWh)<input className="field-input mt-2" type="number" min="0" max="100" step="0.1" value={tariff} onChange={(event) => setTariff(Number(event.target.value))} /><span className="muted mt-1 block">Example rate only; not your electricity tariff.</span></label>
+              <label className="field-label">Grid carbon intensity (kg CO₂/kWh)<input className="field-input mt-2" type="number" min="0" max="3" step="0.05" value={carbonIntensity} onChange={(event) => setCarbonIntensity(Number(event.target.value))} /><span className="muted mt-1 block">Assumption for this illustrative calculation.</span></label>
+            </div>
+          </Panel>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article className="panel metric-accent p-5"><p className="text-xs uppercase tracking-wider text-slate-400">Energy delivered</p><p className="mt-3 text-2xl font-semibold text-cyan-200">{fmt(deliveredKwh)} kWh</p></article>
+            <article className="panel metric-accent p-5"><p className="text-xs uppercase tracking-wider text-slate-400">Assumed solar contribution</p><p className="mt-3 text-2xl font-semibold text-emerald-200">{fmt(estimatedSolarKwh)} kWh</p></article>
+            <article className="panel metric-accent p-5"><p className="text-xs uppercase tracking-wider text-slate-400">Estimated grid cost</p><p className="mt-3 text-2xl font-semibold text-amber-200">₹{fmt(estimatedCost, 2)}</p></article>
+            <article className="panel metric-accent p-5"><p className="text-xs uppercase tracking-wider text-slate-400">Estimated grid emissions</p><p className="mt-3 text-2xl font-semibold text-cyan-200">{fmt(estimatedCarbon, 2)} kg CO₂</p></article>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Panel title="Energy balance estimate" note="A proportional scenario calculation based on the latest synthetic delivered-energy total.">
+              <div className="space-y-3"><div className="flex justify-between gap-3"><span className="muted">Assumed solar energy</span><strong>{fmt(estimatedSolarKwh)} kWh</strong></div><div className="h-3 overflow-hidden rounded-full bg-slate-700"><div className="h-full rounded-full bg-emerald-400" style={{ width: (deliveredKwh > 0 ? solarShare : 0) + "%" }} /></div><div className="flex justify-between gap-3"><span className="muted">Estimated grid energy</span><strong>{fmt(estimatedGridKwh)} kWh</strong></div><p className="demo-info-note">This is not a solar-generation forecast or an optimized battery dispatch. No solar or battery equipment is connected in this demo.</p></div>
+            </Panel>
+            <Panel title="EV charging fairness" note="Jain's fairness index is calculated from each vehicle's delivered-to-requested energy ratio when a saved run is available.">
+              {analytics?.latest && fairnessRows.length ? <><div className="grid grid-cols-2 gap-3"><div><p className="muted">Jain fairness index</p><p className="mt-1 text-2xl font-semibold text-cyan-200">{fairnessIndex.toFixed(3)}</p></div><div><p className="muted">Average request fulfilment</p><p className="mt-1 text-2xl font-semibold text-emerald-200">{(fairnessMean * 100).toFixed(1)}%</p></div></div><SimpleTable columns={[{ key: "name", label: "EV" }, { key: "requested", label: "Requested", render: (row) => fmt(row.requested) + " kWh" }, { key: "delivered", label: "Delivered", render: (row) => fmt(row.delivered) + " kWh" }, { key: "fulfilment", label: "Fulfilled", render: (row) => (row.fulfilment * 100).toFixed(1) + "%" }]} rows={fairnessRows} /></> : <p className="muted">Run a demo scenario first to calculate fairness from saved synthetic results.</p>}
+              <p className="demo-info-note mt-3">The index describes allocation equality, not whether every EV received enough energy. It is not a fairness guarantee.</p>
+            </Panel>
+          </div>
+          <p className="demo-info-note">All values on this page are synthetic or assumption-based. Cost and emissions are estimates, not bills or measured emissions. These calculations do not alter schedules or control physical equipment.</p>
+        </div>}
 
         <FeaturePager items={pages} activeIndex={page} label="Demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
       </div>

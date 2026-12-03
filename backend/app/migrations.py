@@ -138,6 +138,40 @@ MIGRATIONS = (
             "ON demo_login_rate_limits (window_id)",
         ),
     ),
+    (
+        11,
+        "persistent_research_experiment_history",
+        (
+            "CREATE TABLE IF NOT EXISTS research_experiments ("
+            "id SERIAL PRIMARY KEY, "
+            "name VARCHAR(160) NOT NULL, "
+            "description VARCHAR(1000) NOT NULL DEFAULT '', "
+            "algorithm_version VARCHAR(80) NOT NULL DEFAULT 'unspecified', "
+            "data_provenance VARCHAR(40) NOT NULL DEFAULT 'unspecified', "
+            "source_run_ids_json JSON NOT NULL, "
+            "metrics_json JSON NOT NULL, "
+            "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_research_experiments_created_at "
+            "ON research_experiments (created_at DESC)",
+        ),
+    ),
+    (
+        12,
+        "persistent_energy_sensitivity_experiments",
+        (
+            "CREATE TABLE IF NOT EXISTS energy_sensitivity_experiments (id SERIAL PRIMARY KEY, name VARCHAR(160) NOT NULL, description VARCHAR(1000) NOT NULL DEFAULT '', provenance VARCHAR(120) NOT NULL DEFAULT 'caller-supplied assumptions', schema_version VARCHAR(80) NOT NULL DEFAULT 'megavolt.energy-sensitivity.v1', input_json JSON NOT NULL, result_json JSON NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_energy_sensitivity_experiments_created_at ON energy_sensitivity_experiments (created_at DESC)",
+        ),
+    ),
+    (
+        13,
+        "persistent_rolling_origin_forecast_validation_runs",
+        (
+            "CREATE TABLE IF NOT EXISTS forecast_validation_runs (id SERIAL PRIMARY KEY, name VARCHAR(160) NOT NULL, description VARCHAR(1000) NOT NULL DEFAULT '', schema_version VARCHAR(80) NOT NULL DEFAULT 'megavolt.rolling-origin-forecast.v1', model_version VARCHAR(80) NOT NULL, data_provenance VARCHAR(160) NOT NULL, dataset_sha256 VARCHAR(64) NOT NULL, observation_count INTEGER NOT NULL, configuration_json JSON NOT NULL, metrics_json JSON NOT NULL, folds_json JSON NOT NULL, commit_sha VARCHAR(64) NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+            "CREATE INDEX IF NOT EXISTS ix_forecast_validation_runs_created_at ON forecast_validation_runs (created_at DESC, id DESC)",
+            "CREATE INDEX IF NOT EXISTS ix_forecast_validation_runs_dataset_sha256 ON forecast_validation_runs (dataset_sha256)",
+        ),
+    ),
 )
 
 

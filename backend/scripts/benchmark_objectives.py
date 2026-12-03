@@ -104,7 +104,7 @@ def run_benchmarks(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     columns = [
         "data_class", "scenario_profile", "availability_mode", "priority_mode", "trial", "seed", "fleet_size", "site_limit_kw",
-        "slot_minutes", "horizon_slots", "production_status",
+        "slot_minutes", "horizon_slots", "solver_seed", "production_status",
         "production_runtime_seconds", "production_peak_kw",
         "production_peak_reduction_kw", "production_energy_delivered_kwh",
         "production_energy_unmet_kwh", "minimax_status",
@@ -141,7 +141,8 @@ def run_benchmarks(
 
                                 production_started = time.perf_counter()
                                 production = optimize_schedule(
-                                    site_limit_kw, SLOT_MINUTES, building, evs
+                                    site_limit_kw, SLOT_MINUTES, building, evs,
+                                    solver_seed=seed,
                                 )
                                 production_runtime = time.perf_counter() - production_started
         
@@ -166,6 +167,7 @@ def run_benchmarks(
                                         "site_limit_kw": site_limit_kw,
                                         "slot_minutes": SLOT_MINUTES,
                                         "horizon_slots": len(building),
+                                        "solver_seed": production["solver_seed"],
                                         "production_status": production["status"],
                                         "production_runtime_seconds": round(production_runtime, 6),
                                         "production_peak_kw": round(production_peak, 4),
