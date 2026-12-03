@@ -1309,3 +1309,14 @@ html[data-theme] .landing-page .landing-feature-icon {
   color: var(--accent-secondary) !important;
   background: var(--bg-surface);
 }
+
+/* Accessible accent labels on light cards and dark surfaces. */
+html[data-theme] .landing-visual-top span:first-child,
+html[data-theme] .landing-feature-top>span,
+html[data-theme] .landing-status {
+  color: var(--accent-secondary) !important;
+}
+html[data-theme] .landing-status {
+  background: color-mix(in srgb,var(--accent-secondary) 10%,var(--bg-card));
+  border-color: var(--accent-secondary);
+}
