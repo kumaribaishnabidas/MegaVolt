@@ -118,11 +118,15 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
       const requested = Number(vehicle.required_energy_kwh) || 0;
       const delivered = Number(deliveredByEv[vehicle.id]) || 0;
       return { ...vehicle, requested, delivered, fulfilment: requested > 0 ? Math.min(1, delivered / requested) : 0 };
-    });
+    })
+    // Match the backend fairness definition: zero-request EVs are not eligible.
+    .filter((vehicle) => vehicle.requested > 0);
   const fairnessTotal = fairnessRows.reduce((sum, row) => sum + row.fulfilment, 0);
   const fairnessSquares = fairnessRows.reduce((sum, row) => sum + row.fulfilment ** 2, 0);
   const fairnessMean = fairnessRows.length ? fairnessTotal / fairnessRows.length : 0;
-  const fairnessIndex = fairnessSquares > 0 ? (fairnessTotal ** 2) / (fairnessRows.length * fairnessSquares) : 0;
+  // Jain's index is conventionally reported as 1 for an empty/all-zero eligible set here,
+  // matching evaluate_charging_fairness; the UI separately shows no eligible rows.
+  const fairnessIndex = fairnessSquares > 0 ? (fairnessTotal ** 2) / (fairnessRows.length * fairnessSquares) : 1;
 
   function saveDemoSession(result) {
     setAuthToken(result.access_token, { remember: false, user: result.user, expiresIn: result.expires_in });
