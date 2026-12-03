@@ -937,3 +937,55 @@ html[data-theme="light"] .theme-toggle-mark { background: var(--bg-elevated); co
 .text-emerald-300, .text-green-600, .text-green-700 { color: var(--status-success) !important; }
 .text-amber-300, .text-amber-600, .text-yellow-600 { color: var(--status-warning) !important; }
 .text-rose-300, .text-red-600, .text-red-700 { color: var(--status-error) !important; }
+
+
+/* Theme-aware chart canvas tokens and dashboard overrides. */
+:root { --chart-grid-soft: rgba(101,167,194,.14); --chart-grid-strong: rgba(101,167,194,.22); }
+html[data-theme="light"] { --chart-grid-soft: rgba(33,106,133,.12); --chart-grid-strong: rgba(33,106,133,.2); }
+html[data-theme="dark"] .dashboard-experience .panel,
+html[data-theme="light"] .dashboard-experience .panel {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  box-shadow: var(--surface-shadow);
+}
+html[data-theme] .dashboard-experience .text-white { color: var(--text-primary) !important; }
+html[data-theme] .dashboard-experience .muted,
+html[data-theme] .dashboard-experience .quick-action small,
+html[data-theme] .dashboard-experience .daypart-card span { color: var(--text-muted); }
+html[data-theme] .dashboard-experience .section-title,
+html[data-theme] .dashboard-experience .quick-action strong,
+html[data-theme] .dashboard-experience .daypart-card strong { color: var(--text-primary); }
+html[data-theme] .dashboard-experience .quick-action,
+html[data-theme] .dashboard-experience .daypart-card { background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .dashboard-experience .quick-action-icon { background: color-mix(in srgb,var(--accent-secondary) 16%,var(--bg-surface)); color: var(--accent-secondary); }
+html[data-theme] .dashboard-experience .daypart-track { background: var(--bg-elevated); }
+html[data-theme] .dashboard-experience .daypart-fill { background: linear-gradient(180deg,var(--accent-secondary),var(--accent-primary)); }
+html[data-theme] .dashboard-experience .secondary-button { background: transparent; color: var(--accent-secondary); border-color: var(--accent-secondary); }
+html[data-theme] .dashboard-experience .secondary-button:hover { background: var(--bg-elevated); color: var(--text-primary); }
+html[data-theme] .text-slate-100, html[data-theme] .text-slate-200, html[data-theme] .text-slate-300 { color: var(--text-primary) !important; }
+html[data-theme] .text-slate-400, html[data-theme] .text-slate-500, html[data-theme] .text-slate-600 { color: var(--text-muted) !important; }
+html[data-theme] .bg-white { background-color: var(--bg-card) !important; }
+html[data-theme] .border-slate-100, html[data-theme] .border-slate-200, html[data-theme] .border-slate-300 { border-color: var(--border-default) !important; }
+html[data-theme] .bg-slate-50, html[data-theme] .bg-slate-100 { background-color: var(--bg-surface) !important; }
+html[data-theme="dark"] .landing-page .landing-hero,
+html[data-theme="dark"] .landing-page .landing-section:not(.landing-dark-section):not(.landing-final-cta) { background: var(--bg-card); color: var(--text-primary); }
+html[data-theme="dark"] .landing-page .landing-hero h1,
+html[data-theme="dark"] .landing-page .landing-section-heading h2,
+html[data-theme="dark"] .landing-page .landing-feature h3 { color: var(--text-primary); }
+html[data-theme="dark"] .landing-page .landing-lead,
+html[data-theme="dark"] .landing-page .landing-section-heading>p:not(.landing-kicker),
+html[data-theme="dark"] .landing-page .landing-feature p { color: var(--text-muted); }
+html[data-theme="dark"] .landing-page .landing-facts strong,
+html[data-theme="dark"] .landing-page .landing-facts small { color: var(--text-primary); }
+html[data-theme="dark"] .landing-page .landing-dark-section { background: var(--bg-surface); }
+html[data-theme="light"] .landing-page .landing-section:not(.landing-dark-section):not(.landing-final-cta) { background: var(--bg-card); color: var(--text-primary); }
+html[data-theme="light"] .landing-page .landing-feature,
+html[data-theme="light"] .landing-page .landing-steps article,
+html[data-theme="light"] .landing-page .landing-preview-frame { background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme="light"] .landing-page .landing-hero h1,
+html[data-theme="light"] .landing-page .landing-section-heading h2,
+html[data-theme="light"] .landing-page .landing-feature h3 { color: var(--text-primary); }
+html[data-theme="light"] .landing-page .landing-lead,
+html[data-theme="light"] .landing-page .landing-section-heading>p:not(.landing-kicker),
+html[data-theme="light"] .landing-page .landing-feature p { color: var(--text-muted); }
