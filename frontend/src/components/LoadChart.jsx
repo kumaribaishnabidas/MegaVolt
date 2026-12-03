@@ -56,7 +56,7 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
     },
     scales: {
       x: { ticks: { color: textMuted, maxTicksLimit: 12 }, grid: { color: gridSoft } },
-      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: textMuted }, ticks: { color: "#94a3b8" }, grid: { color: gridStrong } },
+      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: textMuted }, ticks: { color: textMuted }, grid: { color: gridStrong } },
     },
   };
 
