@@ -1293,3 +1293,19 @@ html[data-theme] .feature-pager-button { color: var(--text-primary); background:
 html[data-theme] .feature-pager-button small,
 html[data-theme] .feature-pager>p { color: var(--text-muted); }
 html[data-theme] .feature-pager-button:hover { background: var(--bg-hover); border-color: var(--accent-secondary); }
+
+/* Accessibility: supersede older !important brand overrides with theme tokens. */
+html[data-theme] .landing-nav .theme-toggle-mark {
+  color: var(--text-primary) !important;
+  background: var(--bg-elevated);
+}
+html[data-theme] .landing-facts small {
+  color: var(--text-muted) !important;
+}
+html[data-theme] .landing-page .demo-synthetic-tag {
+  color: var(--status-success) !important;
+}
+html[data-theme] .landing-page .landing-feature-icon {
+  color: var(--accent-secondary) !important;
+  background: var(--bg-surface);
+}
