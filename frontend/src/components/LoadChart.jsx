@@ -10,9 +10,9 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip,
 function themeColor(value) {
   if (typeof value !== "string") return value;
   const styles = getComputedStyle(document.documentElement);
-  const variable = value.match(/^var\\((--[\\w-]+)\\)$/);
+  const variable = value.match(/^var\((--[\w-]+)\)$/);
   if (variable) return styles.getPropertyValue(variable[1]).trim();
-  const mix = value.match(/^color-mix\\(in srgb,\\s*var\\((--[\\w-]+)\\)\\s+([\\d.]+)%,\\s*transparent\\)$/);
+  const mix = value.match(/^color-mix\(in srgb,\s*var\((--[\w-]+)\)\s+([\d.]+)%,\s*transparent\)$/);
   if (mix) {
     const hex = styles.getPropertyValue(mix[1]).trim();
     const rgb = hex.match(/^#([0-9a-f]{6})$/i);
