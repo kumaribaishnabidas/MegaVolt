@@ -178,10 +178,10 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
           <div className="landing-grid-art">
             <p>Illustrative example — not measured site data</p>
             <svg viewBox="0 0 600 260" role="img" aria-label="Illustration comparing baseline and coordinated site demand">
-              <path d="M20 210 C80 195 95 80 150 70 S235 205 290 190 S380 40 430 60 S520 190 580 150" fill="none" stroke="#fb923c" strokeWidth="4" strokeDasharray="8 8" />
-              <path d="M20 210 C80 195 95 145 150 135 S235 165 290 150 S380 120 430 125 S520 155 580 145" fill="none" stroke="#22d3ee" strokeWidth="5" />
-              <path d="M20 112 H580" stroke="#94a3b8" strokeDasharray="5 7" />
-              <text x="24" y="101" fill="#cbd5e1" fontSize="12">Chosen site limit</text>
+              <path d="M20 210 C80 195 95 80 150 70 S235 205 290 190 S380 40 430 60 S520 190 580 150" fill="none" stroke="var(--status-warning)" strokeWidth="4" strokeDasharray="8 8" />
+              <path d="M20 210 C80 195 95 145 150 135 S235 165 290 150 S380 120 430 125 S520 155 580 145" fill="none" stroke="var(--accent-secondary)" strokeWidth="5" />
+              <path d="M20 112 H580" stroke="var(--text-muted)" strokeDasharray="5 7" />
+              <text x="24" y="101" fill="var(--text-primary)" fontSize="12">Chosen site limit</text>
             </svg>
             <div className="landing-legend"><span>— Coordinated schedule</span><span>┄ Unmanaged example</span></div>
           </div>
@@ -211,8 +211,8 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
             <small className="demo-synthetic-tag">{demoPreview.data_label}</small>
           </div>
           <LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
-            { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "#fb7185" },
-            { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "#34d399" },
+            { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "var(--status-error)" },
+            { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "var(--status-success)" },
           ]} />
         </div> : <div className="landing-preview-frame"><p className="muted">The demo preview is getting ready. The public illustration above is labelled as an example; use Explore Demo to open the full prototype.</p></div>}
       </section>
