@@ -129,7 +129,7 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
   if (legalPage) return <LegalPage page={legalPage} onBack={() => setLegalPage(null)} />;
 
   return (
-    <main className="landing-page">\n      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one"><svg className="ev-bg-car-illustration" viewBox="0 0 360 150" role="presentation" focusable="false"><path d="M44 91 62 58c5-10 14-16 26-18l42-7 34-27c8-6 18-9 29-9h47c15 0 28 7 37 19l27 36 20 8c12 4 20 15 20 28v18H34V99c0-4 4-8 10-8Z" fill="currentColor" opacity=".92"/><path d="m139 43 29-23c7-5 15-8 24-8h45c11 0 20 5 27 14l23 31H127Z" fill="#0f172a" opacity=".76"/><path d="M35 93h288v24H35z" fill="currentColor"/><circle cx="99" cy="119" r="22" fill="#0f172a"/><circle cx="99" cy="119" r="10" fill="#67e8f9"/><circle cx="276" cy="119" r="22" fill="#0f172a"/><circle cx="276" cy="119" r="10" fill="#67e8f9"/><path d="M48 91h25m245 0h14" stroke="#67e8f9" strokeWidth="7" strokeLinecap="round"/></svg></span><span className="ev-bg-road" /></div>
+    <main className="landing-page">\n      <div className="ev-background-motion" aria-hidden="true"><span className="ev-bg-car ev-bg-car-one"><svg className="ev-bg-car-illustration" viewBox="0 0 360 150" role="presentation" focusable="false"><path d="M44 91 62 58c5-10 14-16 26-18l42-7 34-27c8-6 18-9 29-9h47c15 0 28 7 37 19l27 36 20 8c12 4 20 15 20 28v18H34V99c0-4 4-8 10-8Z" fill="currentColor" opacity=".92"/><path d="m139 43 29-23c7-5 15-8 24-8h45c11 0 20 5 27 14l23 31H127Z" fill="var(--bg-surface)" opacity=".76"/><path d="M35 93h288v24H35z" fill="currentColor"/><circle cx="99" cy="119" r="22" fill="var(--bg-surface)"/><circle cx="99" cy="119" r="10" fill="var(--accent-secondary)"/><circle cx="276" cy="119" r="22" fill="var(--bg-surface)"/><circle cx="276" cy="119" r="10" fill="var(--accent-secondary)"/><path d="M48 91h25m245 0h14" stroke="var(--accent-secondary)" strokeWidth="7" strokeLinecap="round"/></svg></span><span className="ev-bg-road" /></div>
       <header className="landing-nav">
         <nav className="landing-links" aria-label="Main navigation">
           <a href="#home">Home</a>
@@ -178,10 +178,10 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
           <div className="landing-grid-art">
             <p>Illustrative example — not measured site data</p>
             <svg viewBox="0 0 600 260" role="img" aria-label="Illustration comparing baseline and coordinated site demand">
-              <path d="M20 210 C80 195 95 80 150 70 S235 205 290 190 S380 40 430 60 S520 190 580 150" fill="none" stroke="#fb923c" strokeWidth="4" strokeDasharray="8 8" />
-              <path d="M20 210 C80 195 95 145 150 135 S235 165 290 150 S380 120 430 125 S520 155 580 145" fill="none" stroke="#22d3ee" strokeWidth="5" />
-              <path d="M20 112 H580" stroke="#94a3b8" strokeDasharray="5 7" />
-              <text x="24" y="101" fill="#cbd5e1" fontSize="12">Chosen site limit</text>
+              <path d="M20 210 C80 195 95 80 150 70 S235 205 290 190 S380 40 430 60 S520 190 580 150" fill="none" stroke="var(--status-warning)" strokeWidth="4" strokeDasharray="8 8" />
+              <path d="M20 210 C80 195 95 145 150 135 S235 165 290 150 S380 120 430 125 S520 155 580 145" fill="none" stroke="var(--accent-secondary)" strokeWidth="5" />
+              <path d="M20 112 H580" stroke="var(--text-muted)" strokeDasharray="5 7" />
+              <text x="24" y="101" fill="var(--text-primary)" fontSize="12">Chosen site limit</text>
             </svg>
             <div className="landing-legend"><span>— Coordinated schedule</span><span>┄ Unmanaged example</span></div>
           </div>
@@ -211,8 +211,8 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
             <small className="demo-synthetic-tag">{demoPreview.data_label}</small>
           </div>
           <LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
-            { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "#fb7185" },
-            { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "#34d399" },
+            { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "var(--status-error)" },
+            { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "var(--status-success)" },
           ]} />
         </div> : <div className="landing-preview-frame"><p className="muted">The demo preview is getting ready. The public illustration above is labelled as an example; use Explore Demo to open the full prototype.</p></div>}
       </section>
