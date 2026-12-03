@@ -95,7 +95,8 @@ def test_battery_soc_never_exceeds_capacity_or_becomes_negative():
         round_trip_efficiency=0.81,
     )
     assert all(0 <= row["battery_soc_kwh"] <= 3 for row in result["slots"])
-    assert result["final_battery_soc_kwh"] >= 0
+    assert 0 <= result["final_battery_soc_kwh"] <= 3
+    assert result["final_battery_soc_kwh"] == pytest.approx(result["slots"][-1]["battery_soc_kwh"])
 
 
 def test_battery_model_rejects_initial_soc_above_capacity():
