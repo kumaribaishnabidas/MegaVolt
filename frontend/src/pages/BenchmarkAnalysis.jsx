@@ -373,15 +373,15 @@ export default function BenchmarkAnalysis() {
         <section className="panel space-y-4 p-5 md:p-6">
           <div><h3 className="font-semibold text-white">Mean coordinated peak by experiment group</h3><p className="muted mt-1">Production objective and isolated minimax benchmark, evaluated on paired synthetic inputs.</p></div>
           <LoadChart labels={chartData.labels} series={[
-            { label: "Production mean peak", data: chartData.productionPeak, color: "#34d399" },
-            { label: "Minimax mean peak", data: chartData.minimaxPeak, color: "#60a5fa" },
+            { label: "Production mean peak", data: chartData.productionPeak, color: "var(--status-success)" },
+            { label: "Minimax mean peak", data: chartData.minimaxPeak, color: "var(--accent-secondary)" },
           ]} title="Mean coordinated peak demand (kW)" />
         </section>
         <section className="panel space-y-4 p-5 md:p-6">
           <div><h3 className="font-semibold text-white">Mean unmet energy by experiment group</h3><p className="muted mt-1">Energy completion is evaluated alongside demand outcomes to avoid interpreting peak changes in isolation.</p></div>
           <LoadChart labels={chartData.labels} series={[
-            { label: "Production mean unmet", data: chartData.productionUnmet, color: "#fb7185" },
-            { label: "Minimax mean unmet", data: chartData.minimaxUnmet, color: "#fbbf24" },
+            { label: "Production mean unmet", data: chartData.productionUnmet, color: "var(--status-error)" },
+            { label: "Minimax mean unmet", data: chartData.minimaxUnmet, color: "var(--status-warning)" },
           ]} title="Mean unmet energy (kWh)" />
         </section>
         <section className="panel overflow-hidden">
