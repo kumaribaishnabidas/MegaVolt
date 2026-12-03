@@ -21,12 +21,12 @@ const foldChartOptions = {
   maintainAspectRatio: false,
   interaction: { mode: "index", intersect: false },
   plugins: {
-    legend: { position: "bottom", labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 8 } },
+    legend: { position: "bottom", labels: { color: "var(--text-primary)", usePointStyle: true, boxWidth: 8 } },
     tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${Number(context.parsed.y).toFixed(3)}` } },
   },
   scales: {
-    x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.08)" }, title: { display: true, text: "Chronological validation fold", color: "#94a3b8" } },
-    y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,.1)" }, title: { display: true, text: "Forecast error", color: "#94a3b8" } },
+    x: { ticks: { color: "var(--text-muted)" }, grid: { color: "color-mix(in srgb,var(--text-muted) 8%,transparent)" }, title: { display: true, text: "Chronological validation fold", color: "var(--text-muted)" } },
+    y: { beginAtZero: true, ticks: { color: "var(--text-muted)" }, grid: { color: "color-mix(in srgb,var(--text-muted) 10%,transparent)" }, title: { display: true, text: "Forecast error", color: "var(--text-muted)" } },
   },
 };
 
@@ -288,8 +288,8 @@ export default function Forecasting() {
                 const chartData = {
                   labels: run.folds.map((fold) => `Fold ${fold.fold}`),
                   datasets: [
-                    { label: "Linear trend", data: run.folds.map((fold) => fold.linear_trend?.[metric.value] ?? null), borderColor: "#22d3ee", backgroundColor: "rgba(34,211,238,.14)", pointBackgroundColor: "#22d3ee", pointRadius: 3, borderWidth: 2, tension: 0.2, spanGaps: false },
-                    { label: "Persistence baseline", data: run.folds.map((fold) => fold.persistence_baseline?.[metric.value] ?? null), borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,.12)", pointBackgroundColor: "#fbbf24", pointRadius: 3, borderWidth: 2, tension: 0.2, spanGaps: false },
+                    { label: "Linear trend", data: run.folds.map((fold) => fold.linear_trend?.[metric.value] ?? null), borderColor: "var(--accent-secondary)", backgroundColor: "color-mix(in srgb,var(--accent-secondary) 14%,transparent)", pointBackgroundColor: "var(--accent-secondary)", pointRadius: 3, borderWidth: 2, tension: 0.2, spanGaps: false },
+                    { label: "Persistence baseline", data: run.folds.map((fold) => fold.persistence_baseline?.[metric.value] ?? null), borderColor: "var(--status-warning)", backgroundColor: "color-mix(in srgb,var(--status-warning) 12%,transparent)", pointBackgroundColor: "var(--status-warning)", pointRadius: 3, borderWidth: 2, tension: 0.2, spanGaps: false },
                   ],
                 };
                 return <div className="mt-4">
