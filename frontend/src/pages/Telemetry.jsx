@@ -56,7 +56,7 @@ export default function Telemetry() {
 
       {status?.last_error && <Notice type="error">{status.last_error}</Notice>}
       <section className="panel space-y-3 p-5 md:p-6">
-        <h3 className="font-semibold text-white">Connection configuration</h3>
+        <h3 className="font-semibold text-[var(--text-primary)]">Connection configuration</h3>
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-slate-500">Topic subscription</dt><dd className="mt-1 break-all text-slate-200">{status?.topic || "—"}</dd></div>
           <div><dt className="text-xs text-slate-500">Last message received</dt><dd className="mt-1 text-slate-200">{status?.last_message_at ? new Date(status.last_message_at).toLocaleString() : "No message received"}</dd></div>
@@ -65,12 +65,12 @@ export default function Telemetry() {
       </section>
 
       <section className="panel overflow-hidden">
-        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Device reporting health</h3><p className="muted mt-1">Freshness uses server receipt time, not the device-supplied measurement timestamp. Stale means no new message arrived within the configured threshold.</p></div>
+        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-[var(--text-primary)]">Device reporting health</h3><p className="muted mt-1">Freshness uses server receipt time, not the device-supplied measurement timestamp. Stale means no new message arrived within the configured threshold.</p></div>
         {devices.length === 0 ? <div className="empty-state">No devices have reported telemetry yet.</div> : <div className="overflow-x-auto"><table className="data-table w-full text-sm"><thead><tr><th>Device</th><th>Type</th><th>Freshness</th><th>Last received</th><th>Age</th><th>Boot session</th><th>Sequence</th></tr></thead><tbody>{devices.map((device) => <tr key={device.device_id}><td>{device.device_id}</td><td>{device.device_type}</td><td><span className={device.freshness === "fresh" ? "text-emerald-300" : "text-amber-300"}>{device.freshness === "fresh" ? "Fresh" : "Stale"}</span></td><td>{new Date(device.last_received_at).toLocaleString()}</td><td>{device.age_seconds}s / {device.stale_after_seconds}s</td><td className="font-mono text-xs">{device.boot_id || "—"}</td><td>{device.sequence ?? "—"}</td></tr>)}</tbody></table></div>}
       </section>
 
       <section className="panel overflow-hidden">
-        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Recent device updates</h3><p className="muted mt-1">A history of the latest readings received from your devices.</p></div>
+        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-[var(--text-primary)]">Recent device updates</h3><p className="muted mt-1">A history of the latest readings received from your devices.</p></div>
         {readings.length === 0 ? <div className="empty-state">No telemetry readings have been stored. This is expected while MQTT is disabled or no valid device messages have arrived.</div> : (
           <div className="overflow-x-auto">
             <table className="data-table w-full text-sm">
