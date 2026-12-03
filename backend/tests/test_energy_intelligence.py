@@ -202,3 +202,29 @@ def test_saved_simulation_analysis_rejects_inconsistent_profiles():
             site_limit_kw=20,
             slot_minutes=60,
         )
+
+
+def test_energy_series_rejects_boolean_values():
+    with pytest.raises(ValueError, match="finite, non-negative"):
+        estimate_energy_cost_and_emissions([True], 60, [5], [0.5])
+
+
+def test_fairness_rejects_boolean_energy_values():
+    with pytest.raises(ValueError, match="valid and non-negative"):
+        evaluate_charging_fairness({"EV-A": True}, {"EV-A": 1})
+
+
+def test_saved_analysis_rejects_misaligned_per_ev_fallback_profiles():
+    from app.energy_intelligence import analyze_saved_simulation
+
+    with pytest.raises(ValueError, match="same number of slots"):
+        analyze_saved_simulation(
+            {
+                "building_load_kw": [10, 12],
+                "ev_charge_kw": {"EV-A": [1, 2], "EV-B": [1]},
+                "ev_energy_delivered_kwh": {},
+                "ev_energy_unmet_kwh": {},
+            },
+            site_limit_kw=20,
+            slot_minutes=60,
+        )
