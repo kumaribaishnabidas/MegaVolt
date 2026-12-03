@@ -138,6 +138,22 @@ MIGRATIONS = (
             "ON demo_login_rate_limits (window_id)",
         ),
     ),
+    (
+        11,
+        "commit_ordered_telemetry_stream_sequence",
+        (
+            "ALTER TABLE telemetry_readings ADD COLUMN IF NOT EXISTS stream_sequence BIGINT",
+            "UPDATE telemetry_readings SET stream_sequence = id WHERE stream_sequence IS NULL",
+            "ALTER TABLE telemetry_readings ALTER COLUMN stream_sequence SET NOT NULL",
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_telemetry_readings_stream_sequence "
+            "ON telemetry_readings (stream_sequence)",
+            "CREATE TABLE IF NOT EXISTS telemetry_stream_state ("
+            "id INTEGER PRIMARY KEY, last_sequence BIGINT NOT NULL DEFAULT 0)",
+            "INSERT INTO telemetry_stream_state (id, last_sequence) "
+            "SELECT 1, COALESCE(MAX(stream_sequence), 0) FROM telemetry_readings WHERE TRUE "
+            "ON CONFLICT (id) DO NOTHING",
+        ),
+    ),
 )
 
 

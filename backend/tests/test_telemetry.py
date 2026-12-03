@@ -1,7 +1,10 @@
+import json
+import asyncio
 import pytest
 from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from unittest.mock import AsyncMock
 
 from app.database import Base, engine, SessionLocal
 from app.models import TelemetryReading
@@ -9,7 +12,7 @@ import main as main_module
 from app.schemas import TelemetryMessage
 from app.telemetry import persist_telemetry_message
 from app.migrations import run_schema_migrations
-from main import app
+from main import app, _format_telemetry_sse, _read_telemetry_payloads, telemetry_stream
 
 
 @pytest.fixture()
@@ -103,6 +106,7 @@ def test_telemetry_payload_is_persisted_with_receive_timestamp(client):
             "sequence": 4,
         })
         assert row.id is not None
+        assert row.stream_sequence is not None
         assert row.power_kw == pytest.approx(12.75)
         assert row.measured_at.tzinfo is not None
 
@@ -137,6 +141,7 @@ def test_telemetry_api_exposes_persisted_reading(client):
     assert response.status_code == 200
     assert response.json()[0]["device_id"] == "site-meter-api-test"
     assert response.json()[0]["power_kw"] == pytest.approx(9.25)
+    assert response.json()[0]["stream_sequence"] is not None
     assert response.json()[0]["boot_id"] == "api-test-session"
     assert response.json()[0]["sequence"] == 3
     assert response.json()[0]["received_at"]
@@ -145,6 +150,7 @@ def test_telemetry_api_exposes_persisted_reading(client):
     assert len(devices.json()) == 1
     assert devices.json()[0]["freshness"] == "fresh"
     assert devices.json()[0]["device_id"] == "site-meter-api-test"
+    assert devices.json()[0]["latest_stream_sequence"] is not None
 
 
 def test_device_freshness_uses_server_receive_time_not_device_measurement_time(client, monkeypatch):
@@ -167,3 +173,57 @@ def test_device_freshness_uses_server_receive_time_not_device_measurement_time(c
     assert devices["fresh-meter"]["age_seconds"] < 120
     assert devices["stale-meter"]["freshness"] == "stale"
     assert devices["stale-meter"]["age_seconds"] >= 120
+
+
+def test_telemetry_stream_reads_new_rows_after_cursor_in_id_order(client):
+    with SessionLocal() as db:
+        first = persist_telemetry_message(db, {
+            "device_id": "stream-meter-a", "device_type": "site_meter", "power_kw": 4.0,
+        })
+        second = persist_telemetry_message(db, {
+            "device_id": "stream-meter-b", "device_type": "site_meter", "power_kw": 5.0,
+        })
+        first_sequence = first.stream_sequence
+        second_sequence = second.stream_sequence
+
+    events = _read_telemetry_payloads(first_sequence)
+    assert [event["stream_sequence"] for event in events] == [second_sequence]
+    assert second_sequence > first_sequence
+    assert events[0]["device_id"] == "stream-meter-b"
+    assert events[0]["power_kw"] == pytest.approx(5.0)
+
+
+def test_telemetry_sse_event_has_id_event_and_json_data():
+    payload = {"id": 42, "stream_sequence": 99, "device_id": "meter-42", "power_kw": 7.5}
+    event = _format_telemetry_sse(payload)
+
+    assert event.startswith("id: 99\nevent: telemetry\ndata: ")
+    data = event.split("data: ", 1)[1].strip()
+    assert json.loads(data) == payload
+
+
+def test_telemetry_stream_endpoint_emits_reading_and_cursor(client):
+    with SessionLocal() as db:
+        reading = persist_telemetry_message(db, {
+            "device_id": "stream-endpoint-meter", "device_type": "site_meter", "power_kw": 6.5,
+        })
+        sequence = reading.stream_sequence
+
+    request = type("RequestStub", (), {"is_disconnected": AsyncMock(side_effect=[False, True])})()
+    response = asyncio.run(telemetry_stream(request, after_sequence=sequence - 1))
+
+    async def collect():
+        return "".join([chunk async for chunk in response.body_iterator])
+
+    body = asyncio.run(collect())
+    assert f"id: {sequence}\nevent: telemetry\n" in body
+    assert '"device_id":"stream-endpoint-meter"' in body
+
+
+def test_telemetry_stream_requires_authentication_when_auth_is_enabled(client, monkeypatch):
+    monkeypatch.setattr(main_module, "auth_enabled", lambda: True)
+    monkeypatch.setattr(main_module, "verify_token", lambda token: None)
+
+    response = client.get("/api/telemetry/stream")
+
+    assert response.status_code == 401

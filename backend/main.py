@@ -10,6 +10,7 @@ from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Requ
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy import case, func, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -695,6 +696,7 @@ def telemetry_devices(db: Session = Depends(get_db)):
             "freshness": "fresh" if age_seconds <= TELEMETRY_STALE_AFTER_SECONDS else "stale",
             "stale_after_seconds": TELEMETRY_STALE_AFTER_SECONDS,
             "latest_reading_id": row.id,
+            "latest_stream_sequence": row.stream_sequence,
             "boot_id": row.boot_id,
             "sequence": row.sequence,
         })
@@ -704,10 +706,11 @@ def telemetry_devices(db: Session = Depends(get_db)):
 @app.get("/api/telemetry/readings")
 def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: Session = Depends(get_db)):
     records = db.query(TelemetryReading).order_by(
-        TelemetryReading.received_at.desc(), TelemetryReading.id.desc()
+        TelemetryReading.stream_sequence.desc(), TelemetryReading.id.desc()
     ).limit(limit).all()
     return [{
         "id": row.id,
+        "stream_sequence": row.stream_sequence,
         "device_id": row.device_id,
         "device_type": row.device_type,
         "measured_at": row.measured_at.isoformat(),
@@ -720,6 +723,78 @@ def list_telemetry_readings(limit: int = Query(default=100, ge=1, le=1000), db: 
         "boot_id": row.boot_id,
         "sequence": row.sequence,
     } for row in records]
+
+
+def _read_telemetry_payloads(after_sequence: int, limit: int = 100) -> list[dict]:
+    """Read new persisted telemetry in commit-ordered sequence for SSE clients."""
+    with SessionLocal() as db:
+        records = db.query(TelemetryReading).filter(
+            TelemetryReading.stream_sequence > after_sequence
+        ).order_by(TelemetryReading.stream_sequence.asc()).limit(limit).all()
+        return [{
+            "id": row.id,
+            "stream_sequence": row.stream_sequence,
+            "device_id": row.device_id,
+            "device_type": row.device_type,
+            "measured_at": row.measured_at.isoformat(),
+            "received_at": row.received_at.isoformat(),
+            "power_kw": row.power_kw,
+            "energy_kwh": row.energy_kwh,
+            "voltage_v": row.voltage_v,
+            "current_a": row.current_a,
+            "charger_state": row.charger_state,
+            "boot_id": row.boot_id,
+            "sequence": row.sequence,
+        } for row in records]
+
+
+def _format_telemetry_sse(payload: dict) -> str:
+    """Format one telemetry reading as a resumable SSE event."""
+    data = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    return f"id: {payload['stream_sequence']}\nevent: telemetry\ndata: {data}\n\n"
+
+
+@app.get("/api/telemetry/stream")
+async def telemetry_stream(request: Request, after_sequence: int = Query(default=0, ge=0)):
+    """Stream new persisted readings; normal API bearer authentication applies."""
+    async def events():
+        cursor = after_sequence
+        last_heartbeat = time.monotonic()
+        had_error = False
+        yield ": connected\n\n"
+        while not await request.is_disconnected():
+            try:
+                readings = await asyncio.to_thread(_read_telemetry_payloads, cursor)
+            except Exception:
+                logger.exception("Telemetry SSE database read failed.")
+                yield 'event: stream-error\ndata: {"message":"Telemetry stream is temporarily unavailable."}\n\n'
+                had_error = True
+                await asyncio.sleep(2)
+                continue
+
+            if had_error:
+                yield 'event: stream-restored\ndata: {}\n\n'
+                had_error = False
+            if readings:
+                for reading in readings:
+                    cursor = reading["stream_sequence"]
+                    yield _format_telemetry_sse(reading)
+                    last_heartbeat = time.monotonic()
+            else:
+                now = time.monotonic()
+                if now - last_heartbeat >= 15:
+                    yield ": heartbeat\n\n"
+                    last_heartbeat = now
+                await asyncio.sleep(1)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.post("/api/assistant/simulation/{run_id}/analysis")

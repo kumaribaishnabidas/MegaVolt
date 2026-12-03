@@ -77,6 +77,143 @@ async function request(path, options = {}) {
   return payload;
 }
 
+function abortableDelay(milliseconds, signal) {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve(false);
+    const finish = (elapsed) => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      resolve(elapsed);
+    };
+    const onAbort = () => finish(false);
+    const timer = setTimeout(() => finish(true), milliseconds);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * Open the authenticated telemetry SSE stream. Fetch is used instead of
+ * EventSource because the API authenticates with a bearer header. Returns a
+ * cleanup function suitable for React effect teardown.
+ */
+export function openTelemetryStream(afterSequence = 0, { initialSeenIds = [], onReading, onState, onError } = {}) {
+  let stopped = false;
+  let activeController = null;
+  let cursor = Number.isSafeInteger(Number(afterSequence)) ? Math.max(0, Number(afterSequence)) : 0;
+  let retryDelay = 1000;
+  const seenReadingIds = new Set();
+  const rememberedReadingIds = [];
+  const rememberReadingId = (readingId) => {
+    if (!Number.isSafeInteger(readingId) || seenReadingIds.has(readingId)) return false;
+    seenReadingIds.add(readingId);
+    rememberedReadingIds.push(readingId);
+    if (rememberedReadingIds.length > 1000) {
+      seenReadingIds.delete(rememberedReadingIds.shift());
+    }
+    return true;
+  };
+  for (const readingId of initialSeenIds.map(Number)) rememberReadingId(readingId);
+
+  const parseBlock = (block) => {
+    let eventName = "message";
+    let eventId = "";
+    const data = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (!line || line.startsWith(":")) continue;
+      const separator = line.indexOf(":");
+      const field = separator < 0 ? line : line.slice(0, separator);
+      const value = separator < 0 ? "" : line.slice(separator + 1).replace(/^ /, "");
+      if (field === "event") eventName = value;
+      else if (field === "id") eventId = value;
+      else if (field === "data") data.push(value);
+    }
+
+    if (eventName === "stream-error") {
+      let message = "Telemetry stream is temporarily unavailable.";
+      try { message = JSON.parse(data.join("\n")).message || message; } catch { /* use safe default */ }
+      onState?.("reconnecting");
+      onError?.(new Error(message));
+      return;
+    }
+    if (eventName === "stream-restored") {
+      onState?.("connected");
+      return;
+    }
+    if (eventName !== "telemetry" || data.length === 0) return;
+
+    const reading = JSON.parse(data.join("\n"));
+    const parsedSequence = Number(eventId || reading.stream_sequence);
+    if (Number.isSafeInteger(parsedSequence) && parsedSequence > cursor) cursor = parsedSequence;
+    const readingId = Number(reading.id);
+    if (Number.isSafeInteger(readingId) && !rememberReadingId(readingId)) return;
+    onState?.("connected");
+    onReading?.(reading);
+  };
+
+  const connect = async () => {
+    while (!stopped) {
+      const controller = new AbortController();
+      activeController = controller;
+      try {
+        const headers = { Accept: "text/event-stream" };
+        if (authToken) headers.Authorization = `Bearer ${authToken}`;
+        const response = await fetch(
+          `${API_BASE}/api/telemetry/stream?after_sequence=${encodeURIComponent(cursor)}`,
+          { headers, signal: controller.signal, cache: "no-store" },
+        );
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          const error = new Error(payload?.detail || `Telemetry stream failed (${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        if (!response.body) throw new Error("The browser does not support streaming responses.");
+
+        onState?.("connected");
+        retryDelay = 1000;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (!stopped) {
+          const { value, done } = await reader.read();
+          if (done) {
+            buffer += decoder.decode();
+            if (buffer.trim()) parseBlock(buffer.trim());
+            throw new Error("Telemetry stream closed; reconnecting.");
+          }
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split(/\r?\n\r?\n/);
+          buffer = blocks.pop() || "";
+          for (const block of blocks) if (block.trim()) parseBlock(block);
+        }
+      } catch (error) {
+        if (stopped || error.name === "AbortError") return;
+        onError?.(error);
+        if (error.status === 401 || error.status === 403) {
+          const rejectedToken = authToken;
+          onState?.("unavailable");
+          while (!stopped && authToken === rejectedToken) {
+            const elapsed = await abortableDelay(500, controller.signal);
+            if (!elapsed) return;
+          }
+          retryDelay = 1000;
+          continue;
+        }
+        onState?.("reconnecting");
+        const elapsed = await abortableDelay(retryDelay, controller.signal);
+        if (!elapsed) return;
+        retryDelay = Math.min(retryDelay * 2, 10000);
+      }
+    }
+  };
+
+  void connect();
+  return () => {
+    stopped = true;
+    activeController?.abort();
+  };
+}
+
 export async function getSiteScenario() {
   const payload = await request("/api/simulation/registered-scenario?soft=true");
   if (!payload?.ready) throw new Error(payload?.message || "Saved site data is not ready yet.");

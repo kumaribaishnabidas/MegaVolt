@@ -559,7 +559,7 @@ def test_schema_migration_versions_are_recorded(client):
         versions = set(connection.execute(
             text("SELECT version FROM schema_migrations")
         ).scalars().all())
-    assert {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.issubset(versions)
+    assert {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}.issubset(versions)
 
 
 def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
@@ -577,6 +577,9 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         connection.execute(text("ALTER TABLE telemetry_readings DROP COLUMN IF EXISTS boot_id"))
         connection.execute(text("DROP INDEX IF EXISTS ix_telemetry_readings_received_at"))
         connection.execute(text("ALTER TABLE telemetry_readings DROP COLUMN IF EXISTS received_at"))
+        connection.execute(text("DROP INDEX IF EXISTS uq_telemetry_readings_stream_sequence"))
+        connection.execute(text("ALTER TABLE telemetry_readings DROP COLUMN IF EXISTS stream_sequence"))
+        connection.execute(text("DROP TABLE IF EXISTS telemetry_stream_state"))
         connection.execute(text("ALTER TABLE operational_events DROP COLUMN IF EXISTS actor"))
         connection.execute(text("DELETE FROM schema_migrations"))
 
@@ -607,15 +610,17 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("simulation_runs", "data_provenance"),
         ("telemetry_readings", "boot_id"),
         ("telemetry_readings", "received_at"),
+        ("telemetry_readings", "stream_sequence"),
         ("operational_events", "actor"),
         ("demo_login_rate_limits", "client_key"),
         ("demo_login_rate_limits", "window_id"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes
     assert "ix_telemetry_readings_received_at" in indexes
+    assert "uq_telemetry_readings_stream_sequence" in indexes
     assert "ix_demo_login_rate_limits_window" in indexes
 
 
