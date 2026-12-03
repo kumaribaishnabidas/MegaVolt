@@ -36,7 +36,7 @@ export default function ChargingTimeline({ result }) {
       <div className="overflow-x-auto rounded-xl border border-white/10">
         <div style={{ minWidth: `${totalWidth + 176}px` }}>
           <div className="grid border-b border-white/10 bg-white/[0.025]" style={{ gridTemplateColumns: `176px ${totalWidth}px` }}>
-            <div className="sticky left-0 z-10 bg-[#101d2d] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Vehicle</div>
+            <div className="sticky left-0 z-10 bg-[var(--bg-card)] px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Vehicle</div>
             <div className="flex">
               {Array.from({ length: horizon }, (_, slot) => (
                 <div key={slot} className="shrink-0 border-l border-white/[0.06] px-1 py-3 text-center text-[10px] tabular-nums text-slate-400" style={{ width: slotWidth }}>
@@ -50,7 +50,7 @@ export default function ChargingTimeline({ result }) {
 
             return (
               <div key={evId} className="grid border-b border-white/[0.06] last:border-b-0" style={{ gridTemplateColumns: `176px ${totalWidth}px` }}>
-                <div className="sticky left-0 z-10 flex flex-col justify-center bg-[#101d2d] px-4 py-3">
+                <div className="sticky left-0 z-10 flex flex-col justify-center bg-[var(--bg-card)] px-4 py-3">
                   <span className="truncate text-sm font-semibold text-white" title={evId}>{evId}</span>
                   <span className="mt-1 text-[10px] text-slate-500">{first < 0 ? "Not scheduled" : `${formatSlotTime(first, slotMinutes)}–${formatSlotTime(last + 1, slotMinutes)}`}</span>
                   <span className="text-[10px] text-emerald-300">{delivered.toFixed(2)} kWh delivered</span>
