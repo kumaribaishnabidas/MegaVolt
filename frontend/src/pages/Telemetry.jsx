@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../services/api";
+import { api, openTelemetryStream } from "../services/api";
 import Notice from "../components/Notice";
 import MetricCard from "../components/MetricCard";
 
@@ -11,6 +11,7 @@ export default function Telemetry() {
   const [devices, setDevices] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [streamState, setStreamState] = useState("connecting");
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -24,16 +25,62 @@ export default function Telemetry() {
       setStatus(connection);
       setReadings(records);
       setDevices(deviceHealth);
+      return records.reduce((cursor, reading) => Math.max(cursor, Number(reading.id) || 0), 0);
     } catch (err) {
       setError(err.message);
+      return 0;
     } finally {
       setBusy(false);
     }
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    let mounted = true;
+    let stopStream = () => {};
+    const start = async () => {
+      const cursor = await refresh();
+      if (!mounted) return;
+      stopStream = openTelemetryStream(cursor, {
+        onState: setStreamState,
+        onError: (streamError) => {
+          if (streamError.status === 401 || streamError.status === 403) {
+            setError("Sign in again to receive live device updates.");
+          }
+        },
+        onReading: (reading) => {
+          setReadings((current) => [reading, ...current.filter((item) => item.id !== reading.id)].slice(0, 100));
+          setDevices((current) => {
+            const previous = current.find((device) => device.device_id === reading.device_id);
+            const existing = current.filter((device) => device.device_id !== reading.device_id);
+            return [{
+              device_id: reading.device_id,
+              device_type: reading.device_type,
+              last_received_at: reading.received_at,
+              age_seconds: 0,
+              freshness: "fresh",
+              latest_reading_id: reading.id,
+              boot_id: reading.boot_id,
+              sequence: reading.sequence,
+              stale_after_seconds: previous?.stale_after_seconds || 120,
+            }, ...existing].sort((a, b) => a.device_id.localeCompare(b.device_id));
+          });
+        },
+      });
+    };
+    void start();
+    return () => {
+      mounted = false;
+      stopStream();
+    };
+  }, [refresh]);
 
   const latestPower = readings.find((reading) => reading.device_type === "site_meter" && reading.power_kw !== null);
+  const streamLabel = {
+    connected: "Live updates connected",
+    reconnecting: "Reconnecting to live updates…",
+    unavailable: "Live updates unavailable; sign in again",
+    connecting: "Connecting to live updates…",
+  }[streamState] || "Connecting to live updates…";
 
   return (
     <div className="dashboard-experience space-y-6">
@@ -42,6 +89,7 @@ export default function Telemetry() {
           <p className="eyebrow">DEVICE ACTIVITY</p>
           <h2 className="section-title">Device readings</h2>
           <p className="muted mt-1">Check the latest information received from your connected meters and charging devices.</p>
+          <p className="muted mt-1" role="status" aria-live="polite">{streamLabel}</p>
         </div>
         <button type="button" className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Updating…" : "Refresh readings"}</button>
       </div>
@@ -61,7 +109,7 @@ export default function Telemetry() {
           <div><dt className="text-xs text-slate-500">Topic subscription</dt><dd className="mt-1 break-all text-slate-200">{status?.topic || "—"}</dd></div>
           <div><dt className="text-xs text-slate-500">Last message received</dt><dd className="mt-1 text-slate-200">{status?.last_message_at ? new Date(status.last_message_at).toLocaleString() : "No message received"}</dd></div>
         </dl>
-        {!status?.enabled && <Notice>MQTT is disabled by default. Configure the broker environment variables and set MQTT_ENABLED=true to start the subscriber. No live telemetry is available in the default software-only setup.</Notice>}
+        {!status?.enabled && <Notice>MQTT is disabled by default. Configure the broker environment variables and set MQTT_ENABLED=true to start the subscriber. No live device data is available in the default software-only setup.</Notice>}
       </section>
 
       <section className="panel overflow-hidden">
@@ -70,7 +118,7 @@ export default function Telemetry() {
       </section>
 
       <section className="panel overflow-hidden">
-        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Recent device updates</h3><p className="muted mt-1">A history of the latest readings received from your devices.</p></div>
+        <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Recent device updates</h3><p className="muted mt-1">New readings are added automatically as they arrive through the telemetry ingestion pipeline.</p></div>
         {readings.length === 0 ? <div className="empty-state">No telemetry readings have been stored. This is expected while MQTT is disabled or no valid device messages have arrived.</div> : (
           <div className="overflow-x-auto">
             <table className="data-table w-full text-sm">

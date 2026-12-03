@@ -37,6 +37,21 @@ flowchart TD
 5. The API stores or retrieves relevant records and returns a response.
 6. The UI presents results and user-facing status.
 
+## Live telemetry
+
+The authenticated `GET /api/telemetry/stream?after_id=<reading-id>` endpoint
+streams newly persisted telemetry as Server-Sent Events (`event: telemetry`).
+Each event includes the reading ID as its SSE cursor so a client can reconnect
+without replaying already-seen readings. The API checks for new database rows
+once per second and sends periodic keepalive comments. The telemetry dashboard
+uses an authenticated fetch stream (rather than native `EventSource`) so it can
+send the API's bearer token and reconnect from the last reading ID.
+
+This endpoint is a delivery path, not a sensor or data generator. Live values
+only appear when an upstream source such as the optional MQTT subscriber is
+configured and sending valid readings; MQTT remains disabled by default. The
+stream is read-only and does not command chargers or protection equipment.
+
 ## Local environment
 
 The recommended demo setup uses Docker Compose. See the README quick start and `documentation.md` for configuration, environment variables, troubleshooting and further detail.

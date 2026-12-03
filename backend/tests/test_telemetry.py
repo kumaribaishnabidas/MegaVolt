@@ -1,3 +1,4 @@
+import json
 import pytest
 from datetime import datetime, timedelta, timezone
 from fastapi.testclient import TestClient
@@ -9,7 +10,7 @@ import main as main_module
 from app.schemas import TelemetryMessage
 from app.telemetry import persist_telemetry_message
 from app.migrations import run_schema_migrations
-from main import app
+from main import app, _format_telemetry_sse, _read_telemetry_payloads
 
 
 @pytest.fixture()
@@ -167,3 +168,29 @@ def test_device_freshness_uses_server_receive_time_not_device_measurement_time(c
     assert devices["fresh-meter"]["age_seconds"] < 120
     assert devices["stale-meter"]["freshness"] == "stale"
     assert devices["stale-meter"]["age_seconds"] >= 120
+
+
+def test_telemetry_stream_reads_new_rows_after_cursor_in_id_order(client):
+    with SessionLocal() as db:
+        first = persist_telemetry_message(db, {
+            "device_id": "stream-meter-a", "device_type": "site_meter", "power_kw": 4.0,
+        })
+        second = persist_telemetry_message(db, {
+            "device_id": "stream-meter-b", "device_type": "site_meter", "power_kw": 5.0,
+        })
+        first_id = first.id
+        second_id = second.id
+
+    events = _read_telemetry_payloads(first_id)
+    assert [event["id"] for event in events] == [second_id]
+    assert events[0]["device_id"] == "stream-meter-b"
+    assert events[0]["power_kw"] == pytest.approx(5.0)
+
+
+def test_telemetry_sse_event_has_id_event_and_json_data():
+    payload = {"id": 42, "device_id": "meter-42", "power_kw": 7.5}
+    event = _format_telemetry_sse(payload)
+
+    assert event.startswith("id: 42\nevent: telemetry\ndata: ")
+    data = event.split("data: ", 1)[1].strip()
+    assert json.loads(data) == payload
