@@ -53,9 +53,9 @@ export default function LiveCoordination() {
       <h2 className="section-title">Live evening simulation</h2>
       <p className="muted mt-2">A time-stepped scenario replays an illustrative evening EV-arrival pattern. Weather is fetched live when available; EV session data in this prototype is synthetic and not an ACN-data import.</p>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">Weather · Bhubaneswar</p><strong className="mt-2 block text-xl">{weather?.temperature!=null?`${weather.temperature}°C`:"—"}</strong><small className="text-slate-500">{weatherStatus}</small></div>
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">Relative humidity</p><strong className="mt-2 block text-xl">{weather?.humidity!=null?`${weather.humidity}%`:"—"}</strong><small className="text-slate-500">Live weather snapshot</small></div>
-        <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-400">Scenario time</p><strong className="mt-2 block text-xl">{fmtHour(hour)} IST</strong><small className="text-slate-500">Replay interval: one simulated hour</small></div>
+        <div className="rounded-xl border border-white/10 bg-[var(--bg-card)]/5 p-4"><p className="text-xs text-slate-400">Weather · Bhubaneswar</p><strong className="mt-2 block text-xl">{weather?.temperature!=null?`${weather.temperature}°C`:"—"}</strong><small className="text-slate-500">{weatherStatus}</small></div>
+        <div className="rounded-xl border border-white/10 bg-[var(--bg-card)]/5 p-4"><p className="text-xs text-slate-400">Relative humidity</p><strong className="mt-2 block text-xl">{weather?.humidity!=null?`${weather.humidity}%`:"—"}</strong><small className="text-slate-500">Live weather snapshot</small></div>
+        <div className="rounded-xl border border-white/10 bg-[var(--bg-card)]/5 p-4"><p className="text-xs text-slate-400">Scenario time</p><strong className="mt-2 block text-xl">{fmtHour(hour)} IST</strong><small className="text-slate-500">Replay interval: one simulated hour</small></div>
       </div>
     </div>
     <div className="panel p-5 sm:p-7">
