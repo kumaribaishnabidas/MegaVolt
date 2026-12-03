@@ -1212,3 +1212,17 @@ html[data-theme] .text-rose-100,
 html[data-theme] .text-rose-200,
 html[data-theme] .text-red-100,
 html[data-theme] .text-red-200 { color: var(--status-error) !important; }
+
+/* Keep card surfaces distinct from section/navigation surfaces. */
+html[data-theme] .panel,
+html[data-theme] .account-card,
+html[data-theme] .landing-feature,
+html[data-theme] .landing-steps article,
+html[data-theme] .landing-benefit-list p,
+html[data-theme] .landing-resource-grid a,
+html[data-theme] .landing-faq details,
+html[data-theme] .landing-preview-frame,
+html[data-theme] .dashboard-experience .daypart-card {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+}
