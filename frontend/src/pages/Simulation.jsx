@@ -223,9 +223,9 @@ export default function Simulation({ onResult }) {
           <div className="flex flex-wrap gap-2"><button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={() => downloadScheduleCsv(result)}>↓ Export schedule CSV</button><SimulationReport result={result} scenarioLabel={source === "site" ? "User-managed saved scenario" : "Synthetic demonstration scenario"} /></div>
         </div>
         <LoadChart labels={labels} series={[
-          { label: "Unmanaged grid import", data: result.uncontrolled_grid_import_kw || result.uncontrolled_total_load_kw, color: "#fb7185" },
-          { label: "Coordinated grid import", data: result.coordinated_grid_import_kw || result.coordinated_total_load_kw, color: "#34d399" },
-          { label: "Grid-import ceiling", data: labels.map(() => result.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+          { label: "Unmanaged grid import", data: result.uncontrolled_grid_import_kw || result.uncontrolled_total_load_kw, color: "var(--status-error)" },
+          { label: "Coordinated grid import", data: result.coordinated_grid_import_kw || result.coordinated_total_load_kw, color: "var(--status-success)" },
+          { label: "Grid-import ceiling", data: labels.map(() => result.site_limit_kw), color: "var(--status-warning)", dash: [6, 6] },
         ]} title="" />
       </section>
       <ChargingTimeline result={result} />
