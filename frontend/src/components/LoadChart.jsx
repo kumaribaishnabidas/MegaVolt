@@ -8,8 +8,21 @@ import { Line } from "react-chartjs-2";
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
 function themeColor(value) {
-  const match = typeof value === "string" ? value.match(/^var\\((--[\\w-]+)\\)$/) : null;
-  return match ? getComputedStyle(document.documentElement).getPropertyValue(match[1]).trim() : value;
+  if (typeof value !== "string") return value;
+  const styles = getComputedStyle(document.documentElement);
+  const variable = value.match(/^var\\((--[\\w-]+)\\)$/);
+  if (variable) return styles.getPropertyValue(variable[1]).trim();
+  const mix = value.match(/^color-mix\\(in srgb,\\s*var\\((--[\\w-]+)\\)\\s+([\\d.]+)%,\\s*transparent\\)$/);
+  if (mix) {
+    const hex = styles.getPropertyValue(mix[1]).trim();
+    const rgb = hex.match(/^#([0-9a-f]{6})$/i);
+    if (rgb) {
+      const number = Number.parseInt(rgb[1], 16);
+      const alpha = Number(mix[2]) / 100;
+      return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${alpha})`;
+    }
+  }
+  return value;
 }
 
 export default function LoadChart({ labels, series, title = "Load profile" }) {
