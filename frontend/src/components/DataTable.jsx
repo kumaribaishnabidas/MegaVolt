@@ -141,7 +141,7 @@ export default function DataTable({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">{primaryColumn?.header}</p>
-                <div className="mt-1 break-words text-sm font-semibold text-white">
+                <div className="mt-1 break-words text-sm font-semibold text-[var(--text-primary)]">
                   {primaryColumn?.render ? primaryColumn.render(row) : row[primaryColumn?.key] ?? "—"}
                 </div>
               </div>
