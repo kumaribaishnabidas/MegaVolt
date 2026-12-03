@@ -74,7 +74,7 @@ export default function OperationsCenter() {
       <section className="panel space-y-4 p-5 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="font-semibold text-white">System component health</h3>
+            <h3 className="font-semibold text-[var(--text-primary)]">System component health</h3>
             <p className="muted mt-1">Application health checked at {timestamp(systemHealth?.checked_at)}.</p>
           </div>
           <span className={systemHealth?.overall === "operational" ? "rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-200" : "rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200"}>{systemHealth?.overall || "Checking"}</span>
@@ -91,7 +91,7 @@ export default function OperationsCenter() {
       </section>
       <section className="panel space-y-4 p-5 md:p-6">
         <div>
-          <h3 className="font-semibold text-white">Notification service</h3>
+          <h3 className="font-semibold text-[var(--text-primary)]">Notification service</h3>
           <p className="muted mt-1">Email delivery is optional. A missing provider configuration does not affect the charging optimizer or telemetry ingestion.</p>
         </div>
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
@@ -104,7 +104,7 @@ export default function OperationsCenter() {
 
       <section className="panel overflow-hidden">
         <div className="border-b border-white/10 p-5">
-          <h3 className="font-semibold text-white">Device health snapshot</h3>
+          <h3 className="font-semibold text-[var(--text-primary)]">Device health snapshot</h3>
           <p className="muted mt-1">Freshness is based on server receipt time. It is a reporting indicator, not a sensor diagnostic or electrical safety assessment.</p>
         </div>
         {devices.length === 0 ? <div className="empty-state">No devices have reported telemetry yet.</div> : (
@@ -121,7 +121,7 @@ export default function OperationsCenter() {
 
       <section className="panel overflow-hidden">
         <div className="border-b border-white/10 p-5">
-          <h3 className="font-semibold text-white">Operational notification history</h3>
+          <h3 className="font-semibold text-[var(--text-primary)]">Operational notification history</h3>
           <p className="muted mt-1">Persistent records of stale-telemetry notification attempts, including failed delivery attempts.</p>
         </div>
         {events.length === 0 ? <div className="empty-state">No notification attempts have been recorded. This is expected until an enabled alert monitor detects a stale device.</div> : (
@@ -137,7 +137,7 @@ export default function OperationsCenter() {
 
       <section className="panel overflow-hidden">
         <div className="border-b border-white/10 p-5">
-          <h3 className="font-semibold text-white">Administrative audit trail</h3>
+          <h3 className="font-semibold text-[var(--text-primary)]">Administrative audit trail</h3>
           <p className="muted mt-1">Successful EV, site configuration, load-profile and simulation API mutations. Request payloads are not retained.</p>
         </div>
         {auditError ? <div className="p-5"><Notice>{auditError.includes("Administrator role required") ? "Audit events are restricted to administrators when authentication is enabled." : auditError}</Notice></div> : auditEvents.length === 0 ? <div className="empty-state">No audited administrative actions have been recorded yet.</div> : (
