@@ -1226,3 +1226,68 @@ html[data-theme] .dashboard-experience .daypart-card {
   background: var(--bg-card);
   border-color: var(--border-default);
 }
+
+/* Demo and account subviews use the same tokens rather than legacy blue/gray values. */
+html[data-theme] .demo-panel,
+html[data-theme] .demo-scenario-card,
+html[data-theme] .demo-compare-card,
+html[data-theme] .demo-message-list article,
+html[data-theme] .demo-role-option,
+html[data-theme] .demo-guided-path button,
+html[data-theme] .demo-site-card,
+html[data-theme] .demo-nav button,
+html[data-theme] .demo-role-chip,
+html[data-theme] .account-details,
+html[data-theme] .account-details>div,
+html[data-theme] .feature-pager,
+html[data-theme] .feature-pager-button {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border-color: var(--border-default);
+}
+html[data-theme] .demo-panel-heading,
+html[data-theme] .demo-site-config,
+html[data-theme] .demo-footer,
+html[data-theme] .account-details,
+html[data-theme] .account-details>div { border-color: var(--border-default); }
+html[data-theme] .demo-panel-heading h3,
+html[data-theme] .demo-scenario-card h3,
+html[data-theme] .demo-site-card strong,
+html[data-theme] .demo-message-list article strong,
+html[data-theme] .demo-page-heading h2,
+html[data-theme] .demo-unavailable h3,
+html[data-theme] .account-details dd,
+html[data-theme] .account-card h1 { color: var(--text-primary); }
+html[data-theme] .demo-panel-heading p,
+html[data-theme] .demo-scenario-card p:not(.eyebrow),
+html[data-theme] .demo-site-card small,
+html[data-theme] .demo-message-list article p,
+html[data-theme] .demo-message-list article small,
+html[data-theme] .demo-page-heading p:last-child,
+html[data-theme] .demo-unavailable p,
+html[data-theme] .demo-footer,
+html[data-theme] .account-details dt { color: var(--text-muted); }
+html[data-theme] .demo-nav button { color: var(--text-muted); background: var(--bg-surface); }
+html[data-theme] .demo-nav button[aria-current="page"] { color: var(--text-primary); background: color-mix(in srgb,var(--accent-primary) 24%,var(--bg-surface)); border-color: var(--accent-secondary); }
+html[data-theme] .demo-role-option-active,
+html[data-theme] .demo-site-card.demo-site-active { background: color-mix(in srgb,var(--accent-primary) 18%,var(--bg-card)); border-color: var(--accent-secondary); }
+html[data-theme] .demo-role-chip strong,
+html[data-theme] .demo-site-card>span:last-child,
+html[data-theme] .demo-guided-path button span,
+html[data-theme] .demo-compare-card strong { color: var(--accent-secondary); }
+html[data-theme] .demo-synthetic-tag { color: var(--status-success); background: color-mix(in srgb,var(--status-success) 12%,var(--bg-surface)); border-color: var(--status-success); }
+html[data-theme] .demo-info-note { color: var(--text-muted); border-color: var(--accent-secondary); }
+html[data-theme] .demo-error { color: var(--status-error); background: color-mix(in srgb,var(--status-error) 12%,var(--bg-surface)); border-color: var(--status-error); }
+html[data-theme] .demo-error button { color: var(--status-error); }
+html[data-theme] .demo-loading { color: var(--text-primary); background: var(--bg-base); }
+html[data-theme] .account-page { color: var(--text-primary); background: linear-gradient(180deg,var(--bg-surface),var(--bg-base)); }
+html[data-theme] .account-page-header>button { color: var(--text-primary); }
+html[data-theme] .account-card { color: var(--text-primary); background: var(--bg-card); border-color: var(--border-default); box-shadow: var(--surface-shadow); }
+html[data-theme] .account-subtitle,
+html[data-theme] .account-note { color: var(--text-muted); }
+html[data-theme] .account-note { border-color: var(--border-default); }
+html[data-theme] .account-details .account-role { color: var(--accent-secondary); }
+html[data-theme] .feature-pager-button { color: var(--text-primary); background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .feature-pager-button small,
+html[data-theme] .feature-pager>p { color: var(--text-muted); }
+html[data-theme] .feature-pager-button:hover { background: var(--bg-hover); border-color: var(--accent-secondary); }
