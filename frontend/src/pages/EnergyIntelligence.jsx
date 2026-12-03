@@ -346,20 +346,20 @@ export default function EnergyIntelligence() {
           const total = (slot) => slot.phase_load_kw.A + slot.phase_load_kw.B + slot.phase_load_kw.C;
           return <div className="grid gap-5 xl:grid-cols-2">
             <div className="panel p-4"><LoadChart title="Total site load · unmanaged vs coordinated" yAxisTitle="Total load (kW)" labels={labels} series={[
-              { label: "Unmanaged", data: benchmarkResult.unmanaged.slots.map(total), color: "#f97316" },
-              { label: "Coordinated", data: benchmarkResult.coordinated.slots.map(total), color: "#22c55e" },
+              { label: "Unmanaged", data: benchmarkResult.unmanaged.slots.map(total), color: "var(--status-warning)" },
+              { label: "Coordinated", data: benchmarkResult.coordinated.slots.map(total), color: "var(--status-success)" },
             ]} /></div>
             <div className="panel p-4"><LoadChart title="Transformer loading · unmanaged vs coordinated" yAxisTitle="Transformer loading (%)" labels={labels} series={[
-              { label: "Unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.transformer_loading_percent), color: "#f97316" },
-              { label: "Coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.transformer_loading_percent), color: "#22c55e" },
+              { label: "Unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.transformer_loading_percent), color: "var(--status-warning)" },
+              { label: "Coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.transformer_loading_percent), color: "var(--status-success)" },
             ]} /></div>
             <div className="panel p-4 xl:col-span-2"><LoadChart title="Phase A/B/C loading · unmanaged vs coordinated" yAxisTitle="Phase load (kW)" labels={labels} series={[
-              { label: "A · unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.phase_load_kw.A), color: "#38bdf8", dash: [5, 4] },
-              { label: "A · coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.A), color: "#38bdf8" },
-              { label: "B · unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.phase_load_kw.B), color: "#a78bfa", dash: [5, 4] },
-              { label: "B · coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.B), color: "#a78bfa" },
-              { label: "C · unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.phase_load_kw.C), color: "#facc15", dash: [5, 4] },
-              { label: "C · coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.C), color: "#facc15" },
+              { label: "A · unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.phase_load_kw.A), color: "var(--accent-secondary)", dash: [5, 4] },
+              { label: "A · coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.A), color: "var(--accent-secondary)" },
+              { label: "B · unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.phase_load_kw.B), color: "var(--accent-secondary)", dash: [5, 4] },
+              { label: "B · coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.B), color: "var(--accent-secondary)" },
+              { label: "C · unmanaged", data: benchmarkResult.unmanaged.slots.map((slot) => slot.phase_load_kw.C), color: "var(--status-warning)", dash: [5, 4] },
+              { label: "C · coordinated", data: benchmarkResult.coordinated.slots.map((slot) => slot.phase_load_kw.C), color: "var(--status-warning)" },
             ]} /></div>
           </div>;
         })()}
