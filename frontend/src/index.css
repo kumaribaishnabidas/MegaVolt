@@ -777,10 +777,10 @@ html[data-theme="dark"] .landing-dark-section .landing-feature-link {
   --bg-card: var(--dark);
   --bg-elevated: var(--mid-dark);
   --bg-hover: var(--mid-dark);
-  --border-default: var(--mid-dark);
+  --border-default: var(--shallow);
   --border-subtle: rgba(101,167,194,.22);
   --accent-primary: var(--ocean);
-  --accent-primary-hover: #2B7F9F;
+  --accent-primary-hover: var(--shallow);
   --accent-secondary: var(--shallow);
   --text-primary: var(--foam);
   --text-muted: var(--shallow);
@@ -801,10 +801,10 @@ html[data-theme="light"] {
   --bg-card: #FFFFFF;
   --bg-elevated: #D2E7EF;
   --bg-hover: #D2E7EF;
-  --border-default: #A9CBD9;
+  --border-default: #216A85;
   --border-subtle: rgba(33,106,133,.22);
   --accent-primary: #216A85;
-  --accent-primary-hover: #18566D;
+  --accent-primary-hover: #65A7C2;
   --accent-secondary: #216A85;
   --text-primary: #123B4A;
   --text-muted: #426F80;
