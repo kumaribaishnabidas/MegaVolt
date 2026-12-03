@@ -154,7 +154,7 @@ export default function EVManagement() {
     {
       key: "name",
       header: "EV",
-      render: (ev) => <span className="font-medium text-white">{ev.name}</span>,
+      render: (ev) => <span className="font-medium text-[var(--text-primary)]">{ev.name}</span>,
     },
     { key: "battery_capacity_kwh", header: "Battery", render: (ev) => `${ev.battery_capacity_kwh} kWh` },
     { key: "max_power_kw", header: "Max power", render: (ev) => `${ev.max_power_kw} kW` },
