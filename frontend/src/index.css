@@ -759,3 +759,438 @@ html[data-theme="dark"] .landing-dark-section .landing-feature-link {
 .landing-page .landing-feature-icon { color:#07549a !important; }
 .landing-page .landing-dark-section .landing-section-heading>p:not(.landing-kicker) { color:#c2d1df !important; }
 .landing-page .landing-dark-section .landing-feature-link { color:#ffffff !important; }
+
+
+
+/* Abyss design tokens: the single source of truth for the application palette. */
+:root {
+  color-scheme: dark;
+  --abyss: #021D24;
+  --deep: #042933;
+  --dark: #063442;
+  --mid-dark: #093F52;
+  --ocean: #216A85;
+  --shallow: #65A7C2;
+  --foam: #C7E5F2;
+  --bg-base: var(--abyss);
+  --bg-surface: var(--deep);
+  --bg-card: var(--dark);
+  --bg-elevated: var(--mid-dark);
+  --bg-hover: var(--mid-dark);
+  --border-default: var(--mid-dark);
+  --border-subtle: rgba(101,167,194,.22);
+  --accent-primary: var(--ocean);
+  --accent-primary-hover: #2B7F9F;
+  --accent-secondary: var(--shallow);
+  --text-primary: var(--foam);
+  --text-muted: var(--shallow);
+  --text-inverse: var(--abyss);
+  --status-success: #65C6A5;
+  --status-warning: #F2C879;
+  --status-error: #F08B86;
+  --surface-shadow: 0 16px 42px rgba(0,12,17,.32);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-base);
+}
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg-base: #F1F7FA;
+  --bg-surface: #E3F0F5;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #D2E7EF;
+  --bg-hover: #D2E7EF;
+  --border-default: #A9CBD9;
+  --border-subtle: rgba(33,106,133,.22);
+  --accent-primary: #216A85;
+  --accent-primary-hover: #18566D;
+  --accent-secondary: #216A85;
+  --text-primary: #123B4A;
+  --text-muted: #426F80;
+  --text-inverse: #FFFFFF;
+  --status-success: #176B4B;
+  --status-warning: #805300;
+  --status-error: #A93636;
+  --surface-shadow: 0 12px 32px rgba(4,41,51,.10);
+}
+html, body { min-height: 100%; background: var(--bg-base); color: var(--text-primary); }
+body {
+  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-base) 100%);
+  background-attachment: fixed;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 3px;
+}
+.app-shell { color: var(--text-primary); }
+.app-header { background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border-color: var(--border-subtle); }
+.nav-shell, .mobile-nav-grid, .mobile-nav-trigger { background: var(--bg-surface); border-color: var(--border-default); }
+.nav-item, .mobile-nav-item { color: var(--text-muted); }
+.nav-item:hover, .mobile-nav-item:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.nav-item-active, .mobile-nav-item-active { background: color-mix(in srgb, var(--accent-primary) 28%, var(--bg-card)); border-color: var(--accent-secondary); color: var(--text-primary); box-shadow: inset 3px 0 var(--accent-secondary); }
+.nav-icon, .quick-action-icon { background: color-mix(in srgb, var(--accent-secondary) 16%, var(--bg-surface)); color: var(--accent-secondary); }
+.panel, .metric-card, .demo-role-option, .demo-site-card, .demo-scenario-card {
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  box-shadow: var(--surface-shadow);
+  color: var(--text-primary);
+}
+.panel:hover, .metric-card:hover, .demo-role-option:hover, .demo-site-card:hover, .demo-scenario-card:hover { border-color: var(--accent-secondary); }
+.section-title, .quick-action strong, .data-table { color: var(--text-primary); }
+.muted, .quick-action small, .empty-state, .data-table th { color: var(--text-muted); }
+.field-label { color: var(--text-primary); }
+.field-input, input, select, textarea {
+  background-color: var(--bg-card);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+.field-input::placeholder, input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: .82; }
+.field-input:focus, input:focus, select:focus, textarea:focus { border-color: var(--accent-secondary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-secondary) 22%, transparent); }
+.primary-button, .landing-button, .landing-primary-actions .landing-button {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--foam);
+  box-shadow: 0 8px 22px rgba(2,29,36,.22);
+}
+.primary-button:hover, .landing-button:hover, .landing-primary-actions .landing-button:hover { background: var(--accent-primary-hover); border-color: var(--accent-primary-hover); filter:none; }
+.secondary-button, .landing-outline-button {
+  background: transparent;
+  border: 1px solid var(--accent-secondary);
+  color: var(--accent-secondary);
+}
+.secondary-button:hover, .landing-outline-button:hover { background: color-mix(in srgb, var(--accent-secondary) 15%, var(--bg-card)); color: var(--text-primary); }
+button:disabled, input:disabled, select:disabled, textarea:disabled { opacity: .48; cursor: not-allowed; }
+.environment-pill { color: var(--accent-secondary); border-color: var(--border-default); background: color-mix(in srgb, var(--accent-primary) 15%, transparent); }
+.status-dot { background: var(--status-success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--status-success) 18%, transparent); }
+.table-row-hover:hover, .data-table tbody tr:hover { background: color-mix(in srgb, var(--bg-elevated) 65%, transparent); }
+.data-table th, .data-table tbody tr { border-color: var(--border-subtle); }
+.quick-action { background: var(--bg-surface); border-color: var(--border-default); color: var(--text-primary); }
+.quick-action:hover { background: var(--bg-elevated); border-color: var(--accent-secondary); }
+.password-toggle { color: var(--text-muted); }
+.password-toggle:hover { color: var(--text-primary); background: var(--bg-elevated); }
+::selection { color: var(--abyss); background: var(--shallow); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-base); }
+::-webkit-scrollbar-thumb { background: var(--bg-elevated); border: 2px solid var(--bg-base); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-secondary); }
+
+/* Public landing page surfaces and typography follow the active theme. */
+.landing-page { color: var(--text-primary); background: linear-gradient(180deg, var(--bg-surface), var(--bg-base)); }
+.landing-nav { background: var(--bg-surface); border-color: var(--border-default); }
+.landing-hero { background: linear-gradient(180deg, var(--bg-surface), var(--bg-base)); color: var(--text-primary); border-color: var(--border-default); }
+.landing-hero h1, .landing-section-heading h2, .landing-feature h3, .landing-steps h3 { color: var(--text-primary); }
+.landing-hero h1 span, .landing-kicker, .landing-links a:hover { color: var(--accent-secondary); }
+.landing-lead, .landing-section-heading>p:not(.landing-kicker), .landing-feature p, .landing-steps p, .landing-video-meta { color: var(--text-muted); }
+.landing-facts, .landing-live-preview, .landing-section:not(.landing-dark-section):not(.landing-final-cta), .landing-feature, .landing-steps article, .landing-preview-frame {
+  background: var(--bg-card); color: var(--text-primary); border-color: var(--border-default); box-shadow: var(--surface-shadow);
+}
+.landing-facts small, .landing-feature p, .landing-steps p { color: var(--text-muted); }
+.landing-facts strong { color: var(--text-primary); }
+.landing-feature-icon { background: color-mix(in srgb, var(--accent-secondary) 18%, var(--bg-surface)); color: var(--accent-secondary); }
+.landing-dark-section, .landing-video-section { background: var(--bg-surface); color: var(--text-primary); }
+.landing-dark-section .landing-section-heading h2, .landing-dark-section .landing-feature h3 { color: var(--text-primary); }
+.landing-dark-section .landing-feature { background: var(--bg-card); border-color: var(--border-default); }
+.landing-dark-section .landing-feature p { color: var(--text-muted); }
+.landing-outline-button { border-color: var(--accent-secondary); color: var(--accent-secondary); }
+.landing-footer { background: var(--bg-base); color: var(--text-muted); border-color: var(--border-default); }
+.landing-footer a, .landing-feature-link { color: var(--accent-secondary); }
+.theme-toggle { border-color: var(--border-default); background: var(--bg-card); color: var(--text-primary); }
+.theme-toggle-mark { background: var(--bg-elevated); color: var(--text-primary); }
+
+/* The light theme is a coordinated Abyss tint, not the old unrelated blue/white theme. */
+html[data-theme="light"] body { color: var(--text-primary); background: linear-gradient(180deg, var(--bg-surface), var(--bg-base)); }
+html[data-theme="light"] .app-header { background: rgba(227,240,245,.94); }
+html[data-theme="light"] .landing-nav { background: var(--deep); }
+html[data-theme="light"] .landing-nav a, html[data-theme="light"] .landing-nav-brand { color: var(--foam); }
+html[data-theme="light"] .landing-hero { background: linear-gradient(180deg, #E3F0F5, #F1F7FA); }
+html[data-theme="light"] .landing-dark-section { background: var(--deep); color: var(--foam); }
+html[data-theme="light"] .landing-dark-section .landing-section-heading h2, html[data-theme="light"] .landing-dark-section .landing-feature h3 { color: var(--foam); }
+html[data-theme="light"] .landing-dark-section .landing-feature { background: var(--dark); border-color: var(--mid-dark); }
+html[data-theme="light"] .landing-dark-section .landing-feature p { color: var(--shallow); }
+html[data-theme="light"] .dashboard-experience { color: var(--text-primary); }
+html[data-theme="light"] .dashboard-experience .panel { background: var(--bg-card); border-color: var(--border-default); color: var(--text-primary); }
+html[data-theme="light"] .dashboard-experience .text-white { color: var(--text-primary) !important; }
+html[data-theme="light"] .dashboard-experience .muted, html[data-theme="light"] .dashboard-experience .quick-action small { color: var(--text-muted); }
+html[data-theme="light"] .dashboard-experience .section-title, html[data-theme="light"] .dashboard-experience .quick-action strong { color: var(--text-primary); }
+html[data-theme="light"] .dashboard-experience .quick-action { background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme="light"] .dashboard-experience .secondary-button { background: var(--bg-card); color: var(--accent-primary); border-color: var(--accent-secondary); }
+html[data-theme="light"] .dashboard-experience .daypart-card { background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme="light"] .dashboard-experience .daypart-track { background: var(--bg-elevated); }
+html[data-theme="light"] .dashboard-experience .daypart-card strong { color: var(--text-primary); }
+html[data-theme="light"] .dashboard-experience .daypart-card span { color: var(--text-muted); }
+html[data-theme="light"] .theme-toggle { background: var(--bg-card); color: var(--text-primary); border-color: var(--border-default); }
+html[data-theme="light"] .theme-toggle-mark { background: var(--bg-elevated); color: var(--accent-primary); }
+
+/* Shared visualization and status colors. */
+.chart-tooltip, .chart-legend { color: var(--text-primary); }
+.text-emerald-300, .text-green-600, .text-green-700 { color: var(--status-success) !important; }
+.text-amber-300, .text-amber-600, .text-yellow-600 { color: var(--status-warning) !important; }
+.text-rose-300, .text-red-600, .text-red-700 { color: var(--status-error) !important; }
+
+
+/* Theme-aware chart canvas tokens and dashboard overrides. */
+:root { --chart-grid-soft: rgba(101,167,194,.14); --chart-grid-strong: rgba(101,167,194,.22); }
+html[data-theme="light"] { --chart-grid-soft: rgba(33,106,133,.12); --chart-grid-strong: rgba(33,106,133,.2); }
+html[data-theme="dark"] .dashboard-experience .panel,
+html[data-theme="light"] .dashboard-experience .panel {
+  background: var(--bg-card);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  box-shadow: var(--surface-shadow);
+}
+html[data-theme] .dashboard-experience .text-white { color: var(--text-primary) !important; }
+html[data-theme] .dashboard-experience .muted,
+html[data-theme] .dashboard-experience .quick-action small,
+html[data-theme] .dashboard-experience .daypart-card span { color: var(--text-muted); }
+html[data-theme] .dashboard-experience .section-title,
+html[data-theme] .dashboard-experience .quick-action strong,
+html[data-theme] .dashboard-experience .daypart-card strong { color: var(--text-primary); }
+html[data-theme] .dashboard-experience .quick-action,
+html[data-theme] .dashboard-experience .daypart-card { background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .dashboard-experience .quick-action-icon { background: color-mix(in srgb,var(--accent-secondary) 16%,var(--bg-surface)); color: var(--accent-secondary); }
+html[data-theme] .dashboard-experience .daypart-track { background: var(--bg-elevated); }
+html[data-theme] .dashboard-experience .daypart-fill { background: linear-gradient(180deg,var(--accent-secondary),var(--accent-primary)); }
+html[data-theme] .dashboard-experience .secondary-button { background: transparent; color: var(--accent-secondary); border-color: var(--accent-secondary); }
+html[data-theme] .dashboard-experience .secondary-button:hover { background: var(--bg-elevated); color: var(--text-primary); }
+html[data-theme] .text-slate-100, html[data-theme] .text-slate-200, html[data-theme] .text-slate-300 { color: var(--text-primary) !important; }
+html[data-theme] .text-slate-400, html[data-theme] .text-slate-500, html[data-theme] .text-slate-600 { color: var(--text-muted) !important; }
+html[data-theme] .bg-white { background-color: var(--bg-card) !important; }
+html[data-theme] .border-slate-100, html[data-theme] .border-slate-200, html[data-theme] .border-slate-300 { border-color: var(--border-default) !important; }
+html[data-theme] .bg-slate-50, html[data-theme] .bg-slate-100 { background-color: var(--bg-surface) !important; }
+html[data-theme="dark"] .landing-page .landing-hero,
+html[data-theme="dark"] .landing-page .landing-section:not(.landing-dark-section):not(.landing-final-cta) { background: var(--bg-card); color: var(--text-primary); }
+html[data-theme="dark"] .landing-page .landing-hero h1,
+html[data-theme="dark"] .landing-page .landing-section-heading h2,
+html[data-theme="dark"] .landing-page .landing-feature h3 { color: var(--text-primary); }
+html[data-theme="dark"] .landing-page .landing-lead,
+html[data-theme="dark"] .landing-page .landing-section-heading>p:not(.landing-kicker),
+html[data-theme="dark"] .landing-page .landing-feature p { color: var(--text-muted); }
+html[data-theme="dark"] .landing-page .landing-facts strong,
+html[data-theme="dark"] .landing-page .landing-facts small { color: var(--text-primary); }
+html[data-theme="dark"] .landing-page .landing-dark-section { background: var(--bg-surface); }
+html[data-theme="light"] .landing-page .landing-section:not(.landing-dark-section):not(.landing-final-cta) { background: var(--bg-card); color: var(--text-primary); }
+html[data-theme="light"] .landing-page .landing-feature,
+html[data-theme="light"] .landing-page .landing-steps article,
+html[data-theme="light"] .landing-page .landing-preview-frame { background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme="light"] .landing-page .landing-hero h1,
+html[data-theme="light"] .landing-page .landing-section-heading h2,
+html[data-theme="light"] .landing-page .landing-feature h3 { color: var(--text-primary); }
+html[data-theme="light"] .landing-page .landing-lead,
+html[data-theme="light"] .landing-page .landing-section-heading>p:not(.landing-kicker),
+html[data-theme="light"] .landing-page .landing-feature p { color: var(--text-muted); }
+
+
+/* Semantic interaction and status utilities for all workspace pages. */
+html[data-theme] .text-cyan-300, html[data-theme] .text-sky-400, html[data-theme] .text-blue-400 { color: var(--accent-secondary) !important; }
+html[data-theme] .text-emerald-300, html[data-theme] .text-emerald-400, html[data-theme] .text-green-400, html[data-theme] .text-green-500, html[data-theme] .text-green-600 { color: var(--status-success) !important; }
+html[data-theme] .text-amber-300, html[data-theme] .text-amber-400, html[data-theme] .text-yellow-400, html[data-theme] .text-yellow-500 { color: var(--status-warning) !important; }
+html[data-theme] .text-rose-300, html[data-theme] .text-rose-400, html[data-theme] .text-red-400, html[data-theme] .text-red-500, html[data-theme] .text-red-600 { color: var(--status-error) !important; }
+html[data-theme] .border-cyan-300, html[data-theme] .border-sky-400 { border-color: var(--accent-secondary) !important; }
+html[data-theme] .bg-cyan-400, html[data-theme] .bg-sky-500 { background-color: var(--accent-primary) !important; }
+html[data-theme] .hover\\:bg-slate-800:hover, html[data-theme] .hover\\:bg-slate-700:hover { background-color: var(--bg-hover) !important; }
+
+
+/* Abyss palette completion: theme-aware legacy component surfaces. */
+html[data-theme] .app-header,
+html[data-theme] .nav-shell,
+html[data-theme] .mobile-nav-grid,
+html[data-theme] .mobile-nav-trigger,
+html[data-theme] .feature-pager,
+html[data-theme] .account-card,
+html[data-theme] .panel {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border-color: var(--border-default);
+  box-shadow: var(--surface-shadow);
+}
+html[data-theme] .app-header { background: color-mix(in srgb,var(--bg-surface) 94%,transparent); }
+html[data-theme] .nav-item,
+html[data-theme] .mobile-nav-item { color: var(--text-muted); }
+html[data-theme] .nav-item:hover,
+html[data-theme] .mobile-nav-item:hover { color: var(--text-primary); background: var(--bg-hover); }
+html[data-theme] .nav-item-active,
+html[data-theme] .mobile-nav-item-active {
+  color: var(--text-primary);
+  background: color-mix(in srgb,var(--accent-primary) 22%,var(--bg-surface));
+  border-color: var(--accent-secondary);
+  box-shadow: inset 3px 0 var(--accent-secondary);
+}
+html[data-theme] .nav-icon { color: var(--accent-secondary); background: var(--bg-card); }
+html[data-theme] .section-title,
+html[data-theme] .quick-action strong,
+html[data-theme] .account-card h1 { color: var(--text-primary); }
+html[data-theme] .muted,
+html[data-theme] .quick-action small,
+html[data-theme] .account-subtitle,
+html[data-theme] .account-note { color: var(--text-muted); }
+html[data-theme] .field-label { color: var(--text-primary); }
+html[data-theme] .field-input,
+html[data-theme] .ai-assistant-composer textarea {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border-color: var(--border-default);
+}
+html[data-theme] .field-input::placeholder,
+html[data-theme] .ai-assistant-composer textarea::placeholder { color: var(--text-muted); opacity: .85; }
+html[data-theme] .field-input:focus,
+html[data-theme] .ai-assistant-composer textarea:focus { border-color: var(--accent-secondary); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent-secondary) 22%,transparent); }
+html[data-theme] .primary-button,
+html[data-theme] .landing-button,
+html[data-theme] .ai-assistant-composer button {
+  color: var(--foam);
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+html[data-theme] .primary-button:hover,
+html[data-theme] .landing-button:hover,
+html[data-theme] .ai-assistant-composer button:hover { background: var(--accent-primary-hover); border-color: var(--accent-primary-hover); }
+html[data-theme] .secondary-button,
+html[data-theme] .landing-outline-button {
+  color: var(--accent-secondary);
+  background: transparent;
+  border-color: var(--accent-secondary);
+}
+html[data-theme] .secondary-button:hover,
+html[data-theme] .landing-outline-button:hover { color: var(--text-primary); background: var(--bg-hover); }
+html[data-theme] .primary-button:disabled,
+html[data-theme] .secondary-button:disabled,
+html[data-theme] button:disabled { opacity: .48; cursor: not-allowed; }
+html[data-theme] .data-table { color: var(--text-primary); }
+html[data-theme] .data-table th { color: var(--text-muted); background: var(--bg-surface); }
+html[data-theme] .data-table tbody tr { border-color: var(--border-subtle); }
+html[data-theme] .table-row-hover:hover,
+html[data-theme] .quick-action:hover { background: var(--bg-hover); border-color: var(--accent-secondary); }
+html[data-theme] .empty-state { color: var(--text-muted); }
+html[data-theme] .ai-assistant-launcher {
+  color: var(--foam);
+  background: linear-gradient(135deg,var(--accent-primary),var(--deep));
+  border-color: var(--accent-secondary);
+}
+html[data-theme] .ai-assistant-panel { color: var(--text-primary); background: var(--bg-card); border-color: var(--border-default); box-shadow: var(--surface-shadow); }
+html[data-theme] .ai-assistant-header { background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .ai-assistant-close { color: var(--text-primary); }
+html[data-theme] .ai-assistant-close:hover { color: var(--foam); background: var(--bg-hover); }
+html[data-theme] .ai-message-assistant { color: var(--text-primary); background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .ai-message-user { color: var(--foam); background: color-mix(in srgb,var(--accent-primary) 35%,var(--bg-surface)); border-color: var(--accent-secondary); }
+html[data-theme] .ai-prompt { color: var(--accent-secondary); background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .ai-prompt:hover { color: var(--text-primary); background: var(--bg-hover); border-color: var(--accent-secondary); }
+html[data-theme] .ai-assistant-clear { color: var(--text-primary); border-color: var(--border-default); background: var(--bg-surface); }
+html[data-theme] .skeleton-bar { background: linear-gradient(90deg,var(--bg-surface),var(--bg-elevated),var(--bg-surface)); }
+
+/* Public landing page: every section and text role follows the active palette. */
+html[data-theme] .landing-page { color: var(--text-primary); background: linear-gradient(180deg,var(--bg-surface),var(--bg-base)); }
+html[data-theme] .landing-nav { color: var(--text-primary); background: color-mix(in srgb,var(--bg-surface) 94%,transparent); border-color: var(--border-default); }
+html[data-theme] .landing-nav a,
+html[data-theme] .landing-nav-brand,
+html[data-theme] .landing-link-button,
+html[data-theme] .landing-links a,
+html[data-theme] .landing-footer a,
+html[data-theme] .landing-footer button { color: var(--text-muted); }
+html[data-theme] .landing-nav a:hover,
+html[data-theme] .landing-links a:hover,
+html[data-theme] .landing-footer a:hover { color: var(--text-primary); }
+html[data-theme] .landing-hero,
+html[data-theme] .landing-section:not(.landing-dark-section):not(.landing-final-cta),
+html[data-theme] .landing-video-section,
+html[data-theme] .landing-documentation,
+html[data-theme] .landing-benefits,
+html[data-theme] .landing-stack,
+html[data-theme] .landing-facts,
+html[data-theme] .landing-faq { color: var(--text-primary); background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme] .landing-hero { background: linear-gradient(180deg,var(--bg-surface),var(--bg-base)); }
+html[data-theme] .landing-hero h1,
+html[data-theme] .landing-hero h2,
+html[data-theme] .landing-section-heading h2,
+html[data-theme] .landing-stack h2,
+html[data-theme] .landing-facts strong,
+html[data-theme] .landing-feature h3,
+html[data-theme] .landing-steps h3,
+html[data-theme] .landing-faq summary { color: var(--text-primary); }
+html[data-theme] .landing-hero h1 span,
+html[data-theme] .landing-kicker,
+html[data-theme] .landing-steps b,
+html[data-theme] .landing-benefit-list p::before,
+html[data-theme] .landing-resource-grid span { color: var(--accent-secondary); }
+html[data-theme] .landing-lead,
+html[data-theme] .landing-note,
+html[data-theme] .landing-section-heading>p:not(.landing-kicker),
+html[data-theme] .landing-feature p,
+html[data-theme] .landing-steps p,
+html[data-theme] .landing-facts small,
+html[data-theme] .landing-disclaimer,
+html[data-theme] .landing-video-meta,
+html[data-theme] .landing-stack p:not(.landing-kicker),
+html[data-theme] .landing-faq details p { color: var(--text-muted); }
+html[data-theme] .landing-feature,
+html[data-theme] .landing-steps article,
+html[data-theme] .landing-benefit-list p,
+html[data-theme] .landing-resource-grid a,
+html[data-theme] .landing-faq details,
+html[data-theme] .landing-preview-frame {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border-color: var(--border-default);
+}
+html[data-theme] .landing-dark-section,
+html[data-theme] .landing-final-cta,
+html[data-theme] .landing-footer { color: var(--text-primary); background: linear-gradient(180deg,var(--bg-surface),var(--bg-base)); }
+html[data-theme] .landing-dark-section .landing-section-heading h2,
+html[data-theme] .landing-dark-section .landing-feature h3,
+html[data-theme] .landing-final-cta h2,
+html[data-theme] .landing-footer b { color: var(--text-primary); }
+html[data-theme] .landing-dark-section .landing-feature { background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme] .landing-dark-section .landing-feature p,
+html[data-theme] .landing-dark-section .landing-section-heading>p:not(.landing-kicker),
+html[data-theme] .landing-final-cta>p:not(.landing-kicker) { color: var(--text-muted); }
+html[data-theme] .landing-final-cta .landing-outline-button { color: var(--foam); border-color: var(--shallow); }
+html[data-theme] .landing-hero-visual,
+html[data-theme] .landing-video-frame { background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme] .landing-visual-top,
+html[data-theme] .landing-visual-foot,
+html[data-theme] .landing-legend { color: var(--text-muted); }
+html[data-theme] .landing-visual-foot { border-color: var(--border-default); }
+html[data-theme] .landing-mobile-menu nav { background: var(--bg-card); border-color: var(--border-default); box-shadow: var(--surface-shadow); }
+html[data-theme] .landing-mobile-menu nav a,
+html[data-theme] .landing-mobile-menu nav button { color: var(--text-primary); }
+
+/* Authentication and account routes also retain both theme modes. */
+html[data-theme] .auth-page { color: var(--text-primary); background: linear-gradient(180deg,var(--bg-surface),var(--bg-base)); }
+html[data-theme] .auth-layout { color: var(--text-primary); background: var(--bg-card); border-color: var(--border-default); box-shadow: var(--surface-shadow); }
+html[data-theme] .auth-visual { color: var(--text-primary); background: linear-gradient(150deg,var(--bg-elevated),var(--bg-base)); }
+html[data-theme] .auth-visual h1,
+html[data-theme] .auth-form-panel h2 { color: var(--text-primary); }
+html[data-theme] .auth-visual>p:not(.landing-kicker),
+html[data-theme] .auth-back,
+html[data-theme] .auth-subtitle,
+html[data-theme] .auth-role-note,
+html[data-theme] .auth-switch-copy,
+html[data-theme] .auth-password-hint { color: var(--text-muted); }
+html[data-theme] .auth-form-panel { color: var(--text-primary); background: var(--bg-card); }
+html[data-theme] .auth-form .field-label { color: var(--text-primary); }
+html[data-theme] .auth-form .field-input { color: var(--text-primary); background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .auth-mode-switch { background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .auth-mode-switch button { color: var(--text-muted); }
+html[data-theme] .auth-mode-switch button.active { color: var(--foam); background: var(--accent-primary); }
+html[data-theme] .auth-managed-note { background: var(--bg-surface); border-color: var(--border-default); }
+html[data-theme] .auth-managed-note strong { color: var(--text-primary); }
+html[data-theme] .auth-managed-note p { color: var(--text-muted); }
+html[data-theme] .auth-notice { background: color-mix(in srgb,var(--status-success) 12%,var(--bg-surface)); border-color: var(--status-success); color: var(--status-success); }
+html[data-theme] .auth-error { background: color-mix(in srgb,var(--status-error) 12%,var(--bg-surface)); border-color: var(--status-error); color: var(--status-error); }
+
+/* Demo workspace, theme control and global states. */
+html[data-theme] .demo-shell { color: var(--text-primary); background: linear-gradient(180deg,var(--bg-surface),var(--bg-base)); }
+html[data-theme] .demo-banner { color: var(--foam); background: var(--accent-primary); }
+html[data-theme] .demo-header { border-color: var(--border-default); }
+html[data-theme] .demo-brand,
+html[data-theme] .demo-intro h1 { color: var(--text-primary); }
+html[data-theme] .demo-intro>p:last-child,
+html[data-theme] .demo-header-controls>label { color: var(--text-muted); }
+html[data-theme] .demo-role-option,
+html[data-theme] .demo-site-card,
+html[data-theme] .demo-guided-path button { color: var(--text-primary); background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme] .demo-role-option-active { background: color-mix(in srgb,var(--accent-primary) 20%,var(--bg-card)); border-color: var(--accent-secondary); }
+html[data-theme] .theme-toggle { color: var(--text-primary); background: var(--bg-card); border-color: var(--border-default); }
+html[data-theme] .theme-toggle:hover { background: var(--bg-hover); border-color: var(--accent-secondary); }
+html[data-theme] .theme-toggle-mark { color: var(--text-primary); background: var(--bg-elevated); }
+html[data-theme] ::selection { color: var(--abyss); background: var(--shallow); }
