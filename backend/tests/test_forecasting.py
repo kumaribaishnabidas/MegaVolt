@@ -89,3 +89,20 @@ def test_rolling_origin_requires_enough_training_and_test_history():
         rolling_origin_backtest(_hourly_timestamps(14), [1.0] * 14)
     with pytest.raises(ValueError, match="min_train_size"):
         rolling_origin_backtest(_hourly_timestamps(20), [1.0] * 20, min_train_size=2)
+
+
+def test_forecast_rejects_boolean_load_values():
+    with pytest.raises(ValueError, match="cannot be booleans"):
+        forecast_load_profile([True] + [10.0] * 11)
+
+
+def test_forecast_rejects_boolean_horizon():
+    with pytest.raises(ValueError, match="horizon"):
+        forecast_load_profile([10.0] * 12, horizon=True)
+
+
+def test_rolling_origin_rejects_boolean_load_values():
+    from app.forecasting import rolling_origin_backtest
+
+    with pytest.raises(ValueError, match="cannot be booleans"):
+        rolling_origin_backtest(_hourly_timestamps(20), [True] + [10.0] * 19)
