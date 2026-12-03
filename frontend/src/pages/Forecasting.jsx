@@ -57,11 +57,11 @@ export default function Forecasting() {
       <section className="panel space-y-4 p-5 md:p-6">
         <div><h3 className="font-semibold">Chronological holdout evaluation</h3><p className="muted mt-1">The final 20% of the saved profile is held out; the trend is fitted only on earlier slots.</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4"><p className="text-xs text-slate-400">Linear trend</p><p className="mt-2 text-xl font-bold text-cyan-200">{backtest.linear_trend.mae_kw.toFixed(2)} kW MAE</p><p className="text-xs text-slate-500">{backtest.linear_trend.rmse_kw.toFixed(2)} kW RMSE</p></div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4"><p className="text-xs text-slate-400">Last-value persistence</p><p className="mt-2 text-xl font-bold text-amber-200">{backtest.persistence_baseline.mae_kw.toFixed(2)} kW MAE</p><p className="text-xs text-slate-500">{backtest.persistence_baseline.rmse_kw.toFixed(2)} kW RMSE</p></div>
+          <div className="rounded-xl border border-white/10 bg-[var(--bg-card)]/[0.02] p-4"><p className="text-xs text-slate-400">Linear trend</p><p className="mt-2 text-xl font-bold text-cyan-200">{backtest.linear_trend.mae_kw.toFixed(2)} kW MAE</p><p className="text-xs text-slate-500">{backtest.linear_trend.rmse_kw.toFixed(2)} kW RMSE</p></div>
+          <div className="rounded-xl border border-white/10 bg-[var(--bg-card)]/[0.02] p-4"><p className="text-xs text-slate-400">Last-value persistence</p><p className="mt-2 text-xl font-bold text-amber-200">{backtest.persistence_baseline.mae_kw.toFixed(2)} kW MAE</p><p className="text-xs text-slate-500">{backtest.persistence_baseline.rmse_kw.toFixed(2)} kW RMSE</p></div>
         </div>
         <p className="text-xs text-slate-500">Lower MAE/RMSE indicates lower error on this holdout only. This single profile backtest is not an estimate of generalization to future days.</p>
-        <h4 className="font-semibold text-white">Forecast values</h4>
+        <h4 className="font-semibold text-[var(--text-primary)]">Forecast values</h4>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {data.forecast_kw.map((value, index) => <div key={index} className="rounded-xl border border-white/10 p-3"><p className="text-xs text-slate-500">Future slot {index + 1}</p><p className="mt-1 text-lg font-bold text-cyan-100">{value.toFixed(2)} kW</p></div>)}
         </div>
