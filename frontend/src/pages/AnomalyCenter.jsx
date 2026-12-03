@@ -46,7 +46,7 @@ export default function AnomalyCenter() {
       </div>
       <section className="panel overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 p-5">
-          <div><h3 className="font-semibold text-white">Review findings</h3><p className="muted mt-1">Last checked: {checkedAt ? new Date(checkedAt).toLocaleString() : "—"}</p></div>
+          <div><h3 className="font-semibold text-[var(--text-primary)]">Review findings</h3><p className="muted mt-1">Last checked: {checkedAt ? new Date(checkedAt).toLocaleString() : "—"}</p></div>
           <span className="text-xs text-slate-500">Read-only · No charger commands</span>
         </div>
         {findings.length === 0 ? <div className="empty-state">No anomalies detected in the available telemetry snapshot. This is not a safety certification or proof that equipment is fault-free.</div> : (
@@ -58,7 +58,7 @@ export default function AnomalyCenter() {
                   <span className="font-mono text-xs text-slate-500">{item.rule_id}</span>
                   <span className="ml-auto text-xs text-slate-500">{item.device_id}</span>
                 </div>
-                <h4 className="font-semibold text-white">{item.title}</h4>
+                <h4 className="font-semibold text-[var(--text-primary)]">{item.title}</h4>
                 <p className="text-sm text-slate-300">{item.explanation}</p>
                 <p className="text-sm text-cyan-100/80">Suggested review: {item.suggested_action}</p>
               </article>
