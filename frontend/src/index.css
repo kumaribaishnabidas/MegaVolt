@@ -1040,11 +1040,15 @@ html[data-theme] .landing-button,
 html[data-theme] .ai-assistant-composer button {
   color: var(--foam);
   background: var(--accent-primary);
-  border-color: var(--accent-primary);
+  border-color: var(--accent-secondary);
 }
 html[data-theme] .primary-button:hover,
 html[data-theme] .landing-button:hover,
-html[data-theme] .ai-assistant-composer button:hover { background: var(--accent-primary-hover); border-color: var(--accent-primary-hover); }
+html[data-theme] .ai-assistant-composer button:hover {
+  color: var(--abyss);
+  background: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
 html[data-theme] .secondary-button,
 html[data-theme] .landing-outline-button {
   color: var(--accent-secondary);
