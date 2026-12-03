@@ -296,7 +296,7 @@ html[data-theme="light"] .account-page{background:radial-gradient(ellipse at 80%
 .app-shell{isolation:isolate;overflow:hidden}
 .ev-background-motion{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.16}
 .ev-bg-road{position:absolute;left:0;right:0;bottom:9%;height:2px;background:linear-gradient(90deg,transparent,#22d3ee88 18%,#22d3ee88 82%,transparent);opacity:.35}
-.ev-bg-car{position:absolute;display:block;font-size:clamp(30px,4vw,52px);filter:grayscale(.2) drop-shadow(0 3px 8px #0004);will-change:transform}
+.ev-bg-car{position:absolute;display:block;font-size:clamp(30px,4vw,52px);filter:grayscale(.2) drop-shadow(0 3px 8px var(--shadow-color));will-change:transform}
 .ev-bg-car-one{top:20%;left:-100px;animation:ev-background-drive 38s linear infinite}
 .ev-bg-car-two{top:57%;left:-100px;animation:ev-background-drive 48s linear infinite;animation-delay:-16s;opacity:.7}
 .ev-bg-car-three{top:82%;left:-100px;animation:ev-background-drive 44s linear infinite;animation-delay:-30s;opacity:.55}
@@ -307,7 +307,7 @@ html[data-theme="light"] .account-page{background:radial-gradient(ellipse at 80%
 .ev-background-motion{z-index:2;opacity:.11;}
 .landing-page{position:relative;isolation:isolate;}
 .landing-page>.ev-background-motion{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
-.landing-page>.ev-background-motion .ev-bg-car{filter:grayscale(.25) drop-shadow(0 2px 8px #0002);}
+.landing-page>.ev-background-motion .ev-bg-car{filter:grayscale(.25) drop-shadow(0 2px 8px var(--shadow-color));}
 .landing-page>.ev-background-motion .ev-bg-car-one{top:14%;}
 .landing-page>.ev-background-motion .ev-bg-car-two{top:48%;}
 .landing-page>.ev-background-motion .ev-bg-car-three{top:76%;}
@@ -433,7 +433,7 @@ html[data-theme="dark"] .ev-background-motion{opacity:.2;}
 .charge-sparkline svg{display:block;overflow:visible}.charge-sparkline-window{fill:rgba(148,163,184,.12)}.charge-sparkline-axis{stroke:rgba(148,163,184,.3);stroke-width:1}.charge-sparkline-bar{fill:#22d3ee}.charge-sparkline-label{fill:#64748b;font-size:8px;font-variant-numeric:tabular-nums}.fulfilment-bar{display:block;width:4.5rem;height:4px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}.fulfilment-bar>span{display:block;height:100%;border-radius:999px;background:#34d399;}
 
 /* Large single electric vehicle illustration replaces the old emoji convoy. */
-.ev-bg-car-illustration{display:block;width:clamp(210px,30vw,360px);height:auto;color:#67e8f9;}
+.ev-bg-car-illustration{display:block;width:clamp(210px,30vw,360px);height:auto;color:var(--accent-secondary);}
 @media(max-width:720px){.ev-bg-car-illustration{width:clamp(190px,58vw,270px);}}
 
 /* WCAG AA contrast fixes for the public landing page. */
@@ -788,7 +788,7 @@ html[data-theme="dark"] .landing-dark-section .landing-feature-link {
   --status-success: #65C6A5;
   --status-warning: #F2C879;
   --status-error: #F08B86;
-  --surface-shadow: 0 16px 42px rgba(0,12,17,.32);
+  --shadow-color: rgba(0,12,17,.32);\n  --surface-shadow: 0 16px 42px var(--shadow-color);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--text-primary);
   background: var(--bg-base);
@@ -812,7 +812,7 @@ html[data-theme="light"] {
   --status-success: #176B4B;
   --status-warning: #805300;
   --status-error: #A93636;
-  --surface-shadow: 0 12px 32px rgba(4,41,51,.10);
+  --shadow-color: rgba(4,41,51,.16);\n  --surface-shadow: 0 12px 32px var(--shadow-color);
 }
 html, body { min-height: 100%; background: var(--bg-base); color: var(--text-primary); }
 body {
