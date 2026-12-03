@@ -175,7 +175,7 @@ export default function SimulationHistory() {
       header: "Run",
       render: (run) => (
         <div>
-          <p className="font-semibold text-white">Run #{run.id}</p>
+          <p className="font-semibold text-[var(--text-primary)]">Run #{run.id}</p>
           <p className="mt-1 text-xs text-slate-400">{run.status} · {run.simulation_type}</p>
         </div>
       ),
@@ -222,7 +222,7 @@ export default function SimulationHistory() {
 
     <section className="panel p-5 md:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h3 className="font-semibold text-white">Filter and sort</h3><p className="muted mt-1">Filters apply to the latest 100 saved runs returned by the API.</p></div>
+        <div><h3 className="font-semibold text-[var(--text-primary)]">Filter and sort</h3><p className="muted mt-1">Filters apply to the latest 100 saved runs returned by the API.</p></div>
         <button type="button" className="secondary-button !px-3 !py-2 text-xs" onClick={clearFilters} disabled={!filterCount}>Clear all filters</button>
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -260,7 +260,7 @@ export default function SimulationHistory() {
 
     <section className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5">
-        <div><h3 className="font-semibold text-white">Saved simulations</h3><p className="muted mt-1">Select records to compare or to delete in bulk.</p></div>
+        <div><h3 className="font-semibold text-[var(--text-primary)]">Saved simulations</h3><p className="muted mt-1">Select records to compare or to delete in bulk.</p></div>
         <span className="text-xs text-slate-400">{filteredRuns.length} of {runs.length} shown</span>
       </div>
       {bulkSelected.length > 0 && (
@@ -294,7 +294,7 @@ export default function SimulationHistory() {
     </section>
 
     {comparison.length === 2 && <section className="panel p-5 md:p-6 space-y-4">
-      <div><p className="eyebrow">SIDE-BY-SIDE</p><h3 className="text-lg font-semibold text-white">Run comparison</h3><p className="muted mt-1">Metric differences are descriptive; runs may use different scenario inputs.</p></div>
+      <div><p className="eyebrow">SIDE-BY-SIDE</p><h3 className="text-lg font-semibold text-[var(--text-primary)]">Run comparison</h3><p className="muted mt-1">Metric differences are descriptive; runs may use different scenario inputs.</p></div>
       <div className="overflow-x-auto">
         <table className="data-table w-full text-sm">
           <thead><tr><th>Metric</th>{comparison.map((run) => <th key={run.id}>Run #{run.id}</th>)}</tr></thead>
@@ -304,9 +304,9 @@ export default function SimulationHistory() {
     </section>}
 
     {detail && <section className="panel p-5 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-white">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="eyebrow">SAVED RESULT</p><h3 className="text-lg font-semibold text-[var(--text-primary)]">Run #{detail.id}</h3><p className="muted mt-1">{new Date(detail.created_at).toLocaleString()} · {detail.status} · {detail.simulation_type} · {detail.data_provenance || "unspecified"}</p></div><button className="secondary-button" onClick={() => setDetail(null)}>Close details</button></div>
       {detail.result?.ev_charge_kw && <section className="rounded-xl border border-amber-300/20 bg-amber-300/[0.03] p-4 space-y-3">
-        <div><h4 className="font-semibold text-white">Intelligent charging rescheduling</h4><p className="mt-1 text-xs text-slate-400">Choose EVs to re-optimize. Every unselected EV keeps its original slot-by-slot allocation.</p></div>
+        <div><h4 className="font-semibold text-[var(--text-primary)]">Intelligent charging rescheduling</h4><p className="mt-1 text-xs text-slate-400">Choose EVs to re-optimize. Every unselected EV keeps its original slot-by-slot allocation.</p></div>
         <div className="grid gap-2 sm:grid-cols-2">{Object.keys(detail.result.ev_charge_kw).map((id) => <label key={id} className="flex items-center gap-2 rounded-lg border border-white/10 p-2 text-sm text-slate-200"><input type="checkbox" checked={rescheduleIds.includes(id)} onChange={(event) => setRescheduleIds((current) => event.target.checked ? [...current, id] : current.filter((value) => value !== id))} />{id}</label>)}</div>
         <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={!rescheduleIds.length || rescheduleBusy} onClick={async () => { setRescheduleBusy(true); setError(""); setReschedule(null); try { const result = await api.post(`/api/simulation/history/${detail.id}/reschedule`, { ev_ids_to_reschedule: rescheduleIds }); setReschedule(result); } catch (err) { setError(err.message); } finally { setRescheduleBusy(false); } }}>{rescheduleBusy ? "Evaluating proposal…" : "Propose reschedule"}</button>
         {reschedule?.run_id === detail.id && <div className="space-y-3 border-t border-white/10 pt-3">
@@ -321,7 +321,7 @@ export default function SimulationHistory() {
         <button type="button" className="primary-button !px-4 !py-2 text-xs" disabled={analysisBusy} onClick={() => analyzeRun(detail.id)}>{analysisBusy ? "Analyzing…" : "Analyze this run"}</button>
       </div>
       {analysis?.runId === detail.id && <section className="rounded-xl border border-cyan-300/20 bg-slate-950/40 p-4 md:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-white">AI interpretation · Run #{detail.id}</h4><span className="text-[11px] text-slate-500">{analysis.model}</span></div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h4 className="font-semibold text-[var(--text-primary)]">AI interpretation · Run #{detail.id}</h4><span className="text-[11px] text-slate-500">{analysis.model}</span></div>
         <div className="whitespace-pre-wrap text-sm leading-7 text-slate-300">{analysis.text}</div>
         <p className="mt-4 border-t border-white/10 pt-3 text-[11px] leading-5 text-slate-500">AI-generated interpretation of the saved software simulation. Verify calculations against the displayed metrics. This analysis does not certify electrical safety or predict guaranteed real-world outcomes.</p>
       </section>}
@@ -332,9 +332,9 @@ export default function SimulationHistory() {
         <MetricCard label="Energy unmet" value={number(detail.metrics?.total_energy_unmet_kwh)} unit="kWh" tone="amber" />
       </div>
       {detail.result?.building_load_kw && <LoadChart labels={detail.result.building_load_kw.map((_, index) => String(index))} series={[
-        { label: "Unmanaged", data: detail.result.uncontrolled_total_load_kw, color: "#fb7185" },
-        { label: "Coordinated", data: detail.result.coordinated_total_load_kw, color: "#34d399" },
-        { label: "Site ceiling", data: detail.result.building_load_kw.map(() => detail.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+        { label: "Unmanaged", data: detail.result.uncontrolled_total_load_kw, color: "var(--status-error)" },
+        { label: "Coordinated", data: detail.result.coordinated_total_load_kw, color: "var(--status-success)" },
+        { label: "Site ceiling", data: detail.result.building_load_kw.map(() => detail.site_limit_kw), color: "var(--status-warning)", dash: [6, 6] },
       ]} />}
       <p className="text-xs text-slate-500">Stored result snapshot. It represents a software simulation, not measured charger telemetry or physical energy delivery.</p>
     </section>}
