@@ -144,15 +144,15 @@ export default function ScenarioLab() {
         <section className="panel space-y-4 p-5 md:p-6">
           <div><h3 className="font-semibold text-white">Demand response to site-ceiling changes</h3><p className="muted mt-1">Coordinated peak and configured ceiling are plotted for each independent run.</p></div>
           <LoadChart labels={results.map((row) => String(row.limit))} series={[
-            { label: "Coordinated peak", data: results.map((row) => row.result.metrics.coordinated_peak_kw), color: "#34d399" },
-            { label: "Configured ceiling", data: results.map((row) => row.limit), color: "#fbbf24", dash: [6, 6] },
+            { label: "Coordinated peak", data: results.map((row) => row.result.metrics.coordinated_peak_kw), color: "var(--status-success)" },
+            { label: "Configured ceiling", data: results.map((row) => row.limit), color: "var(--status-warning)", dash: [6, 6] },
           ]} title="Site demand (kW) by configured ceiling" />
         </section>
 
         <section className="panel space-y-4 p-5 md:p-6">
           <div><h3 className="font-semibold text-white">Unmet energy sensitivity</h3><p className="muted mt-1">Energy shortfall is shown separately from demand because these quantities use different units.</p></div>
           <LoadChart labels={results.map((row) => String(row.limit))} series={[
-            { label: "Unmet energy", data: results.map((row) => row.result.metrics.total_energy_unmet_kwh), color: "#fb7185" },
+            { label: "Unmet energy", data: results.map((row) => row.result.metrics.total_energy_unmet_kwh), color: "var(--status-error)" },
           ]} title="Unmet energy (kWh) by configured ceiling" />
         </section>
 
