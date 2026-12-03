@@ -12,7 +12,7 @@ import paho.mqtt.client as mqtt
 from sqlalchemy.exc import IntegrityError
 
 from app.database import SessionLocal
-from app.models import TelemetryReading
+from app.models import TelemetryReading, TelemetryStreamState
 from app.schemas import TelemetryMessage
 
 logger = logging.getLogger(__name__)
@@ -64,8 +64,15 @@ def persist_telemetry_message(db, payload: dict) -> TelemetryReading:
         ).one_or_none()
         if existing is not None:
             return existing
-    db.add(record)
     try:
+        stream_state = db.query(TelemetryStreamState).filter_by(id=1).with_for_update().one_or_none()
+        if stream_state is None:
+            stream_state = TelemetryStreamState(id=1, last_sequence=0)
+            db.add(stream_state)
+            db.flush()
+        stream_state.last_sequence += 1
+        record.stream_sequence = stream_state.last_sequence
+        db.add(record)
         db.commit()
     except IntegrityError:
         db.rollback()

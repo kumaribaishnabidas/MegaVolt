@@ -84,9 +84,11 @@ class TelemetryReading(Base):
             unique=True,
             postgresql_where=text("boot_id IS NOT NULL AND sequence IS NOT NULL"),
         ),
+        Index("uq_telemetry_readings_stream_sequence", "stream_sequence", unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stream_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False)
     device_id: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     device_type: Mapped[str] = mapped_column(String(20), nullable=False)
     measured_at: Mapped[datetime] = mapped_column(
@@ -106,6 +108,15 @@ class TelemetryReading(Base):
     boot_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     sequence: Mapped[int | None] = mapped_column(Integer, nullable=True)
     payload_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class TelemetryStreamState(Base):
+    """A row lock serializes telemetry stream sequence assignment with commits."""
+
+    __tablename__ = "telemetry_stream_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    last_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
 
 
 class OperationalEvent(Base):

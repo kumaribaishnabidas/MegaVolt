@@ -39,13 +39,13 @@ flowchart TD
 
 ## Live telemetry
 
-The authenticated `GET /api/telemetry/stream?after_id=<reading-id>` endpoint
+The authenticated `GET /api/telemetry/stream?after_sequence=<cursor>` endpoint
 streams newly persisted telemetry as Server-Sent Events (`event: telemetry`).
-Each event includes the reading ID as its SSE cursor so a client can reconnect
-without replaying already-seen readings. The API checks for new database rows
-once per second and sends periodic keepalive comments. The telemetry dashboard
-uses an authenticated fetch stream (rather than native `EventSource`) so it can
-send the API's bearer token and reconnect from the last reading ID.
+Each event carries a commit-ordered stream sequence as its SSE cursor so a
+client can reconnect without skipping rows when concurrent database commits
+arrive out of primary-key order. The telemetry dashboard uses an authenticated
+fetch stream (rather than native `EventSource`) so it can send the API's bearer
+token and resume from the last stream sequence.
 
 This endpoint is a delivery path, not a sensor or data generator. Live values
 only appear when an upstream source such as the optional MQTT subscriber is

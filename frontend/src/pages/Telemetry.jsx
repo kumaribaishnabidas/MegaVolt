@@ -5,12 +5,38 @@ import MetricCard from "../components/MetricCard";
 
 const number = (value) => value === null || value === undefined ? "—" : Number(value).toFixed(2);
 
+function mergeReadings(current, incoming) {
+  const byId = new Map();
+  for (const reading of [...current, ...incoming]) byId.set(Number(reading.id), reading);
+  return [...byId.values()]
+    .sort((a, b) => Number(b.stream_sequence || 0) - Number(a.stream_sequence || 0) || Number(b.id) - Number(a.id))
+    .slice(0, 100);
+}
+
+function receivedAtMs(device) {
+  const timestamp = Date.parse(device?.last_received_at || "");
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function mergeDeviceHealth(current, snapshot) {
+  const byId = new Map(snapshot.map((device) => [device.device_id, device]));
+  for (const device of current) {
+    const incoming = byId.get(device.device_id);
+    if (!incoming || receivedAtMs(device) > receivedAtMs(incoming) || (
+      receivedAtMs(device) === receivedAtMs(incoming) &&
+      Number(device.latest_stream_sequence || 0) > Number(incoming.latest_stream_sequence || 0)
+    )) byId.set(device.device_id, device);
+  }
+  return [...byId.values()].sort((a, b) => a.device_id.localeCompare(b.device_id));
+}
+
 export default function Telemetry() {
   const [status, setStatus] = useState(null);
   const [readings, setReadings] = useState([]);
   const [devices, setDevices] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [streamError, setStreamError] = useState("");
   const [streamState, setStreamState] = useState("connecting");
 
   const refresh = useCallback(async () => {
@@ -23,12 +49,15 @@ export default function Telemetry() {
         api.get("/api/telemetry/devices"),
       ]);
       setStatus(connection);
-      setReadings(records);
-      setDevices(deviceHealth);
-      return records.reduce((cursor, reading) => Math.max(cursor, Number(reading.id) || 0), 0);
+      setReadings((current) => mergeReadings(current, records));
+      setDevices((current) => mergeDeviceHealth(current, deviceHealth));
+      return {
+        cursor: records.reduce((latest, reading) => Math.max(latest, Number(reading.stream_sequence) || 0), 0),
+        knownIds: records.map((reading) => Number(reading.id)).filter(Number.isSafeInteger),
+      };
     } catch (err) {
       setError(err.message);
-      return 0;
+      return { cursor: 0, knownIds: [] };
     } finally {
       setBusy(false);
     }
@@ -38,30 +67,43 @@ export default function Telemetry() {
     let mounted = true;
     let stopStream = () => {};
     const start = async () => {
-      const cursor = await refresh();
+      const snapshot = await refresh();
       if (!mounted) return;
-      stopStream = openTelemetryStream(cursor, {
-        onState: setStreamState,
+      stopStream = openTelemetryStream(snapshot.cursor, {
+        initialSeenIds: snapshot.knownIds,
+        onState: (nextState) => {
+          setStreamState(nextState);
+          if (nextState === "connected") setStreamError("");
+        },
         onError: (streamError) => {
           if (streamError.status === 401 || streamError.status === 403) {
-            setError("Sign in again to receive live device updates.");
+            setStreamError("Sign in again to receive live device updates.");
           }
         },
         onReading: (reading) => {
-          setReadings((current) => [reading, ...current.filter((item) => item.id !== reading.id)].slice(0, 100));
+          setReadings((current) => mergeReadings(current, [reading]));
           setDevices((current) => {
             const previous = current.find((device) => device.device_id === reading.device_id);
+            const existingSequence = Number(previous?.latest_stream_sequence || 0);
+            const readingSequence = Number(reading.stream_sequence || 0);
+            const readingTime = Date.parse(reading.received_at || "");
+            const existingTime = receivedAtMs(previous);
+            if (previous && (existingSequence > readingSequence || existingTime > readingTime)) return current;
+
             const existing = current.filter((device) => device.device_id !== reading.device_id);
+            const staleAfter = Number(previous?.stale_after_seconds) || 120;
+            const ageSeconds = Number.isFinite(readingTime) ? Math.max(0, Math.floor((Date.now() - readingTime) / 1000)) : 0;
             return [{
               device_id: reading.device_id,
               device_type: reading.device_type,
               last_received_at: reading.received_at,
-              age_seconds: 0,
-              freshness: "fresh",
+              age_seconds: ageSeconds,
+              freshness: ageSeconds <= staleAfter ? "fresh" : "stale",
               latest_reading_id: reading.id,
+              latest_stream_sequence: reading.stream_sequence,
               boot_id: reading.boot_id,
               sequence: reading.sequence,
-              stale_after_seconds: previous?.stale_after_seconds || 120,
+              stale_after_seconds: staleAfter,
             }, ...existing].sort((a, b) => a.device_id.localeCompare(b.device_id));
           });
         },
@@ -74,11 +116,24 @@ export default function Telemetry() {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setDevices((current) => current.map((device) => {
+        const ageSeconds = Math.max(0, Math.floor((Date.now() - receivedAtMs(device)) / 1000));
+        const freshness = ageSeconds <= device.stale_after_seconds ? "fresh" : "stale";
+        return ageSeconds === device.age_seconds && freshness === device.freshness
+          ? device
+          : { ...device, age_seconds: ageSeconds, freshness };
+      }));
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   const latestPower = readings.find((reading) => reading.device_type === "site_meter" && reading.power_kw !== null);
   const streamLabel = {
     connected: "Live updates connected",
     reconnecting: "Reconnecting to live updates…",
-    unavailable: "Live updates unavailable; sign in again",
+    unavailable: "Waiting for a valid sign-in to reconnect",
     connecting: "Connecting to live updates…",
   }[streamState] || "Connecting to live updates…";
 
@@ -94,6 +149,7 @@ export default function Telemetry() {
         <button type="button" className="secondary-button" onClick={refresh} disabled={busy}>{busy ? "Updating…" : "Refresh readings"}</button>
       </div>
       {error && <Notice type="error">{error}</Notice>}
+      {streamError && <Notice type="error">{streamError}</Notice>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Device data connection" value={status?.enabled ? "Enabled" : "Disabled"} detail={status?.enabled ? "Device data collection is switched on" : "Device data collection is switched off"} tone={status?.enabled ? "cyan" : "amber"} />
