@@ -38,6 +38,16 @@ def test_fairness_requires_matching_ev_ids():
         evaluate_charging_fairness({"EV-A": 2}, {"EV-B": 2})
 
 
+def test_fairness_rejects_non_object_energy_maps():
+    with pytest.raises(ValueError, match="objects keyed by EV ID"):
+        evaluate_charging_fairness("EV-A", "EV-A")
+
+
+def test_fairness_rejects_blank_ev_ids():
+    with pytest.raises(ValueError, match="valid and non-negative"):
+        evaluate_charging_fairness({"": 2}, {"": 1})
+
+
 def test_cost_and_carbon_estimates_use_slot_duration():
     result = estimate_energy_cost_and_emissions(
         charging_power_kw=[2, 4],
