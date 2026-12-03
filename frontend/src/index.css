@@ -1194,3 +1194,17 @@ html[data-theme] .theme-toggle { color: var(--text-primary); background: var(--b
 html[data-theme] .theme-toggle:hover { background: var(--bg-hover); border-color: var(--accent-secondary); }
 html[data-theme] .theme-toggle-mark { color: var(--text-primary); background: var(--bg-elevated); }
 html[data-theme] ::selection { color: var(--abyss); background: var(--shallow); }
+
+html[data-theme] .text-cyan-100,
+html[data-theme] .text-cyan-200,
+html[data-theme] .text-sky-100,
+html[data-theme] .text-sky-200 { color: var(--accent-secondary) !important; }
+html[data-theme] .text-emerald-100,
+html[data-theme] .text-emerald-200,
+html[data-theme] .text-green-100 { color: var(--status-success) !important; }
+html[data-theme] .text-amber-100,
+html[data-theme] .text-amber-200 { color: var(--status-warning) !important; }
+html[data-theme] .text-rose-100,
+html[data-theme] .text-rose-200,
+html[data-theme] .text-red-100,
+html[data-theme] .text-red-200 { color: var(--status-error) !important; }
