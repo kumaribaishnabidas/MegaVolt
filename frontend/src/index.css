@@ -824,6 +824,9 @@ html[data-theme="light"] {
   --text-primary: #123B4A;
   --text-muted: #426F80;
   --text-inverse: #FFFFFF;
+  --status-success: #176B4B;
+  --status-warning: #805300;
+  --status-error: #A93636;
   --surface-shadow: 0 12px 32px rgba(4,41,51,.10);
 }
 html, body { min-height: 100%; background: var(--bg-base); color: var(--text-primary); }
