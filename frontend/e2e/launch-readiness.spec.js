@@ -20,7 +20,7 @@ test("optional analytics and diagnostics are off until the visitor chooses", asy
   await banner.getByRole("button", { name: "Reject optional" }).click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("megavolt-cookie-consent")));
   expect(saved).toMatchObject({ essential: true, analytics: false, diagnostics: false });
-  await page.getByRole("button", { name: "Cookie preferences" }).click();
+  await page.locator(".cookie-settings-launcher").click();
   const dialog = page.getByRole("dialog", { name: "Cookie and storage preferences" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel(/Website analytics/).check();
@@ -81,7 +81,8 @@ test("demo assistant form has a labelled input and prevents empty submission", a
   await page.getByRole("navigation", { name: "Demo feature navigation" }).getByRole("button", { name: "AI assistant" }).click();
   const question = page.getByRole("textbox", { name: "Ask about demo results" });
   await expect(question).toBeVisible();
-  const submit = page.getByRole("button", { name: /Ask MegaVolt/ });
+  const form = page.locator("form").filter({ has: question });
+  const submit = form.getByRole("button", { name: /Ask MegaVolt/ });
   await expect(submit).toBeDisabled();
   await question.fill("Summarize the latest synthetic charging run.");
   await expect(submit).toBeEnabled();
