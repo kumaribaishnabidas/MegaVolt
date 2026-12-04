@@ -1,35 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" role="img" aria-labelledby="title desc">
 <title id="title">MegaVolt smart EV charging illustration</title><desc id="desc">An electric car beside a charging station, solar canopy and landscaped trees.</desc>
 <defs>
- <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dff1ff"/><stop offset="1" stop-color="#b8ddf5"/></linearGradient>
- <linearGradient id="car" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#dce9f5"/><stop offset="1" stop-color="#9fb8cc"/></linearGradient>
- <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0877e8"/><stop offset="1" stop-color="#0bb4d9"/></linearGradient>
+ <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#C7E5F2"/><stop offset="1" stop-color="#65A7C2"/></linearGradient>
+ <linearGradient id="car" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#C7E5F2"/><stop offset=".55" stop-color="#65A7C2"/><stop offset="1" stop-color="#216A85"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#216A85"/><stop offset="1" stop-color="#65A7C2"/></linearGradient>
  <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
 </defs>
-<ellipse cx="395" cy="355" rx="300" ry="32" fill="#2c79b6" opacity=".16" filter="url(#shadow)"/>
-<path d="M70 330Q95 265 185 250L605 250Q690 275 705 333Q620 390 390 390Q160 390 70 330Z" fill="url(#ground)" stroke="#a5d0ed" stroke-width="3"/>
-<path d="M100 333Q170 285 260 300T440 304T670 330" fill="none" stroke="#6cc9e8" stroke-width="8" opacity=".7"/>
+<ellipse cx="395" cy="355" rx="300" ry="32" fill="#042933" opacity=".16" filter="url(#shadow)"/>
+<path d="M70 330Q95 265 185 250L605 250Q690 275 705 333Q620 390 390 390Q160 390 70 330Z" fill="url(#ground)" stroke="#65A7C2" stroke-width="3"/>
+<path d="M100 333Q170 285 260 300T440 304T670 330" fill="none" stroke="#65A7C2" stroke-width="8" opacity=".7"/>
 <!-- solar canopy -->
-<path d="M380 58 625 105 585 193 340 146Z" fill="#123f69" stroke="#e7f6ff" stroke-width="9"/>
-<path d="m380 58-40 88m102-78-40 88m101-76-40 88m101-76-40 88M355 102l245 47m-228-78 245 47" stroke="#65c9f4" stroke-width="3" opacity=".85"/>
-<path d="m365 145-14 105m225-57 12 64" stroke="#7897aa" stroke-width="13" stroke-linecap="round"/>
+<path d="M380 58 625 105 585 193 340 146Z" fill="#042933" stroke="#C7E5F2" stroke-width="9"/>
+<path d="m380 58-40 88m102-78-40 88m101-76-40 88m101-76-40 88M355 102l245 47m-228-78 245 47" stroke="#65A7C2" stroke-width="3" opacity=".85"/>
+<path d="m365 145-14 105m225-57 12 64" stroke="#216A85" stroke-width="13" stroke-linecap="round"/>
 <!-- charging station -->
-<rect x="104" y="160" width="78" height="165" rx="18" fill="#f8fcff" stroke="#a7c7dc" stroke-width="5"/>
-<rect x="119" y="179" width="48" height="92" rx="9" fill="#102f4c"/>
+<rect x="104" y="160" width="78" height="165" rx="18" fill="#C7E5F2" stroke="#65A7C2" stroke-width="5"/>
+<rect x="119" y="179" width="48" height="92" rx="9" fill="#063442"/>
 <rect x="128" y="190" width="30" height="46" rx="5" fill="url(#blue)"/>
-<path d="M143 201v23m-9-11h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-<path d="M182 212c39 0 34 70 56 70h22" fill="none" stroke="#193d5c" stroke-width="8" stroke-linecap="round"/>
+<path d="M143 201v23m-9-11h18" stroke="#C7E5F2" stroke-width="4" stroke-linecap="round"/>
+<path d="M182 212c39 0 34 70 56 70h22" fill="none" stroke="#093F52" stroke-width="8" stroke-linecap="round"/>
 <!-- trees -->
-<g fill="#5aab78"><circle cx="235" cy="222" r="34"/><circle cx="215" cy="239" r="25"/><circle cx="254" cy="245" r="25"/><circle cx="650" cy="236" r="36"/><circle cx="627" cy="253" r="24"/><circle cx="675" cy="258" r="26"/></g>
-<g fill="#38865f"><path d="M232 251v53h9v-53m409 9v48h9v-48"/></g>
+<g fill="#65A7C2"><circle cx="235" cy="222" r="34"/><circle cx="215" cy="239" r="25"/><circle cx="254" cy="245" r="25"/><circle cx="650" cy="236" r="36"/><circle cx="627" cy="253" r="24"/><circle cx="675" cy="258" r="26"/></g>
+<g fill="#216A85"><path d="M232 251v53h9v-53m409 9v48h9v-48"/></g>
 <!-- electric car -->
-<ellipse cx="440" cy="326" rx="180" ry="23" fill="#3979a4" opacity=".2"/>
-<path d="M265 282 300 231q15-24 47-29l83-12q30-4 54 16l63 52 47 13q23 7 30 31l7 26H248v-24q0-16 17-22Z" fill="url(#car)" stroke="#7899b2" stroke-width="5"/>
-<path d="m353 211 78-11q25-3 43 14l44 44H319Z" fill="#153b5d"/>
-<path d="m365 216 63-9q18-2 31 10l32 34H340Z" fill="#8ed5f3"/>
-<path d="M276 285h325" stroke="#fff" stroke-width="7" opacity=".8"/>
-<path d="M265 290h-19m368 0h18" stroke="#0a8be0" stroke-width="9" stroke-linecap="round"/>
-<circle cx="342" cy="322" r="34" fill="#17334b"/><circle cx="342" cy="322" r="16" fill="#a8c6d8"/><circle cx="540" cy="322" r="34" fill="#17334b"/><circle cx="540" cy="322" r="16" fill="#a8c6d8"/>
-<path d="M300 275h-24m307 0h21" stroke="#e8faff" stroke-width="9" stroke-linecap="round"/>
-<path d="M412 286h54" stroke="#0a8be0" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="440" cy="326" rx="180" ry="23" fill="#042933" opacity=".2"/>
+<path d="M265 282 300 231q15-24 47-29l83-12q30-4 54 16l63 52 47 13q23 7 30 31l7 26H248v-24q0-16 17-22Z" fill="url(#car)" stroke="#216A85" stroke-width="5"/>
+<path d="m353 211 78-11q25-3 43 14l44 44H319Z" fill="#042933"/>
+<path d="m365 216 63-9q18-2 31 10l32 34H340Z" fill="#C7E5F2"/>
+<path d="M276 285h325" stroke="#C7E5F2" stroke-width="7" opacity=".8"/>
+<path d="M265 290h-19m368 0h18" stroke="#216A85" stroke-width="9" stroke-linecap="round"/>
+<circle cx="342" cy="322" r="34" fill="#063442"/><circle cx="342" cy="322" r="16" fill="#65A7C2"/><circle cx="540" cy="322" r="34" fill="#063442"/><circle cx="540" cy="322" r="16" fill="#65A7C2"/>
+<path d="M300 275h-24m307 0h21" stroke="#C7E5F2" stroke-width="9" stroke-linecap="round"/>
+<path d="M412 286h54" stroke="#216A85" stroke-width="4" stroke-linecap="round"/>
 </svg>

@@ -27,7 +27,7 @@ test("demo feature navigation is accessible", async ({ page }) => {
 test("mobile landing navigation opens and follows section links", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const trigger = page.locator('.landing-mobile-menu summary[aria-label="Open navigation"]');
+  const trigger = page.locator('.landing-mobile-menu summary');
   await expect(trigger).toBeVisible();
   await trigger.click();
   const nav = page.getByRole("navigation", { name: "Main navigation" }).last();

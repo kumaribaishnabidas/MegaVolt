@@ -332,9 +332,9 @@ export default function SimulationHistory() {
         <MetricCard label="Energy unmet" value={number(detail.metrics?.total_energy_unmet_kwh)} unit="kWh" tone="amber" />
       </div>
       {detail.result?.building_load_kw && <LoadChart labels={detail.result.building_load_kw.map((_, index) => String(index))} series={[
-        { label: "Unmanaged", data: detail.result.uncontrolled_total_load_kw, color: "#fb7185" },
-        { label: "Coordinated", data: detail.result.coordinated_total_load_kw, color: "#34d399" },
-        { label: "Site ceiling", data: detail.result.building_load_kw.map(() => detail.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+        { label: "Unmanaged", data: detail.result.uncontrolled_total_load_kw, color: "var(--status-error)" },
+        { label: "Coordinated", data: detail.result.coordinated_total_load_kw, color: "var(--status-success)" },
+        { label: "Site ceiling", data: detail.result.building_load_kw.map(() => detail.site_limit_kw), color: "var(--status-warning)", dash: [6, 6] },
       ]} />}
       <p className="text-xs text-slate-500">Stored result snapshot. It represents a software simulation, not measured charger telemetry or physical energy delivery.</p>
     </section>}

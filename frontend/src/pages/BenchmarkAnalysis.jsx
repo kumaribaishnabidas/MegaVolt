@@ -88,7 +88,7 @@ export default function BenchmarkAnalysis() {
 
       <section className="panel space-y-5 p-5 md:p-6">
         <div>
-          <h3 className="font-semibold text-white">Load benchmark experiment files</h3>
+          <h3 className="font-semibold text-[var(--text-primary)]">Load benchmark experiment files</h3>
           <p className="muted mt-1">Generate both files with <code>python scripts/benchmark_objectives.py</code> from the backend directory.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -112,7 +112,7 @@ export default function BenchmarkAnalysis() {
           <MetricCard label="Minimax OPTIMAL" value={optimalCounts.minimax} unit={`/ ${rawRows.length}`} />
         </div>
         <section className="panel overflow-hidden">
-          <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Raw trial data</h3><p className="muted mt-1">Showing up to 100 rows; retain the CSV as the complete experiment record.</p></div>
+          <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-[var(--text-primary)]">Raw trial data</h3><p className="muted mt-1">Showing up to 100 rows; retain the CSV as the complete experiment record.</p></div>
           <DataTable
             columns={rawTableColumns}
             rows={rawDisplayRows}
@@ -126,21 +126,21 @@ export default function BenchmarkAnalysis() {
 
       {summaryRows.length > 0 && <>
         <section className="panel space-y-4 p-5 md:p-6">
-          <div><h3 className="font-semibold text-white">Mean coordinated peak by experiment group</h3><p className="muted mt-1">Production objective and isolated minimax benchmark, evaluated on paired synthetic inputs.</p></div>
+          <div><h3 className="font-semibold text-[var(--text-primary)]">Mean coordinated peak by experiment group</h3><p className="muted mt-1">Production objective and isolated minimax benchmark, evaluated on paired synthetic inputs.</p></div>
           <LoadChart labels={chartData.labels} series={[
-            { label: "Production mean peak", data: chartData.productionPeak, color: "#34d399" },
-            { label: "Minimax mean peak", data: chartData.minimaxPeak, color: "#60a5fa" },
+            { label: "Production mean peak", data: chartData.productionPeak, color: "var(--status-success)" },
+            { label: "Minimax mean peak", data: chartData.minimaxPeak, color: "var(--accent-secondary)" },
           ]} title="Mean coordinated peak demand (kW)" />
         </section>
         <section className="panel space-y-4 p-5 md:p-6">
-          <div><h3 className="font-semibold text-white">Mean unmet energy by experiment group</h3><p className="muted mt-1">Energy completion is evaluated alongside demand outcomes to avoid interpreting peak changes in isolation.</p></div>
+          <div><h3 className="font-semibold text-[var(--text-primary)]">Mean unmet energy by experiment group</h3><p className="muted mt-1">Energy completion is evaluated alongside demand outcomes to avoid interpreting peak changes in isolation.</p></div>
           <LoadChart labels={chartData.labels} series={[
-            { label: "Production mean unmet", data: chartData.productionUnmet, color: "#fb7185" },
-            { label: "Minimax mean unmet", data: chartData.minimaxUnmet, color: "#fbbf24" },
+            { label: "Production mean unmet", data: chartData.productionUnmet, color: "var(--status-error)" },
+            { label: "Minimax mean unmet", data: chartData.minimaxUnmet, color: "var(--status-warning)" },
           ]} title="Mean unmet energy (kWh)" />
         </section>
         <section className="panel overflow-hidden">
-          <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-white">Grouped research summary</h3><p className="muted mt-1">Mean values, sample standard deviations and optimality counts from the runner.</p></div>
+          <div className="border-b border-white/10 p-5"><h3 className="font-semibold text-[var(--text-primary)]">Grouped research summary</h3><p className="muted mt-1">Mean values, sample standard deviations and optimality counts from the runner.</p></div>
           <div className="overflow-x-auto">
             <table className="data-table w-full text-xs">
               <thead><tr><th>Profile</th><th>Availability</th><th>Priority</th><th>EVs</th><th>Ceiling kW</th><th>Trials</th><th>Production OPTIMAL</th><th>Minimax OPTIMAL</th><th>Production peak mean ± SD</th><th>Minimax peak mean ± SD</th><th>Peak difference mean</th><th>Production delivered mean</th><th>Minimax delivered mean</th><th>Production unmet mean</th><th>Minimax unmet mean</th><th>Production runtime mean ± SD (s)</th><th>Minimax runtime mean ± SD (s)</th></tr></thead>

@@ -79,11 +79,11 @@ export default function Dashboard({ simulation, onNavigate }) {
     : profile.map((point) => formatSlotLabel(point.slot, slotMinutes));
   const chartSeries = simulation
     ? [
-        { label: "Unmanaged load", data: simulation.uncontrolled_total_load_kw, color: "#fb7185" },
-        { label: "Coordinated load", data: simulation.coordinated_total_load_kw, color: "#34d399" },
-        { label: "Site limit", data: simulation.building_load_kw.map(() => simulation.site_limit_kw), color: "#fbbf24", dash: [6, 6] },
+        { label: "Unmanaged load", data: simulation.uncontrolled_total_load_kw, color: "var(--status-error)" },
+        { label: "Coordinated load", data: simulation.coordinated_total_load_kw, color: "var(--status-success)" },
+        { label: "Site limit", data: simulation.building_load_kw.map(() => simulation.site_limit_kw), color: "var(--status-warning)", dash: [6, 6] },
       ]
-    : [{ label: "Building load", data: profile.map((point) => point.building_load_kw), color: "#38bdf8", fill: "rgba(56,189,248,.08)" }];
+    : [{ label: "Building load", data: profile.map((point) => point.building_load_kw), color: "var(--accent-secondary)", fill: "color-mix(in srgb,var(--accent-secondary) 8%,transparent)" }];
 
   const daypartUsage = useMemo(() => {
     if (!profile.length) return [];
@@ -139,7 +139,7 @@ export default function Dashboard({ simulation, onNavigate }) {
       <section className="panel p-5 md:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-white">Your available power</h3>
+            <h3 className="font-semibold text-[var(--text-primary)]">Your available power</h3>
             <p className="muted mt-1">A simple view of how close your building is to its configured power limit.</p>
           </div>
           {profileStats.utilization !== null && <span className={`rounded-lg px-3 py-1.5 text-xs font-bold ${capacityTone === "rose" ? "bg-rose-400/10 text-rose-300" : capacityTone === "amber" ? "bg-amber-400/10 text-amber-200" : "bg-emerald-400/10 text-emerald-300"}`}>{profileStats.utilization.toFixed(1)}% used</span>}
@@ -163,7 +163,7 @@ export default function Dashboard({ simulation, onNavigate }) {
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <section className="panel p-5 md:p-6">
           <div className="mb-5">
-            <h3 className="font-semibold text-white">{simulation ? "Your latest charging plan" : "Power use through the day"}</h3>
+            <h3 className="font-semibold text-[var(--text-primary)]">{simulation ? "Your latest charging plan" : "Power use through the day"}</h3>
             <p className="muted mt-1">Follow your building demand across the day. Run a charging plan to compare coordinated and unmanaged demand.</p>
           </div>
           {chartLabels.length
@@ -172,7 +172,7 @@ export default function Dashboard({ simulation, onNavigate }) {
         </section>
         <section className="panel p-5 md:p-6">
           <p className="eyebrow">YOUR NEXT STEPS</p>
-          <h3 className="mt-2 font-semibold text-white">What would you like to do?</h3>
+          <h3 className="mt-2 font-semibold text-[var(--text-primary)]">What would you like to do?</h3>
           <p className="muted mt-1">Choose a task to get started. You can come back here anytime.</p>
           <div className="mt-5 grid gap-3">
             <button type="button" className="quick-action" onClick={() => onNavigate("evs")}><span className="quick-action-icon">▣</span><span><strong>Manage EV fleet</strong><small>Register or update charging requests</small></span><span className="ml-auto text-slate-500">→</span></button>
@@ -185,7 +185,7 @@ export default function Dashboard({ simulation, onNavigate }) {
 
       {daypartUsage.length > 0 && <section className="panel p-5 md:p-6">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-          <div><h3 className="font-semibold text-white">When does your building use the most power?</h3><p className="muted mt-1">Average building demand grouped into six parts of the day.</p></div>
+          <div><h3 className="font-semibold text-[var(--text-primary)]">When does your building use the most power?</h3><p className="muted mt-1">Average building demand grouped into six parts of the day.</p></div>
           <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700">Based on saved data</span>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6" role="img" aria-label="Average building demand by time of day">

@@ -7,14 +7,31 @@ import { Line } from "react-chartjs-2";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
 
+function themeColor(value) {
+  if (typeof value !== "string") return value;
+  const styles = getComputedStyle(document.documentElement);
+  const variable = value.match(/^var\((--[\w-]+)\)$/);
+  if (variable) return styles.getPropertyValue(variable[1]).trim();
+  const mix = value.match(/^color-mix\(in srgb,\s*var\((--[\w-]+)\)\s+([\d.]+)%,\s*transparent\)$/);
+  if (mix) {
+    const hex = styles.getPropertyValue(mix[1]).trim().match(/^#([0-9a-f]{6})$/i);
+    if (hex) {
+      const number = Number.parseInt(hex[1], 16);
+      return `rgba(${(number >> 16) & 255}, ${(number >> 8) & 255}, ${number & 255}, ${Number(mix[2]) / 100})`;
+    }
+  }
+  return value;
+}
+
 export default function LoadChart({ labels, series, title = "Load profile" }) {
+  const activeTheme = document.documentElement.dataset.theme || "dark";
   const data = useMemo(() => ({
     labels,
     datasets: series.map((item) => ({
       label: item.label,
       data: item.data,
-      borderColor: item.color,
-      backgroundColor: item.fill || item.color,
+      borderColor: themeColor(item.color),
+      backgroundColor: themeColor(item.fill || item.color),
       borderDash: item.dash || [],
       borderWidth: 2,
       pointRadius: 0,
@@ -22,19 +39,24 @@ export default function LoadChart({ labels, series, title = "Load profile" }) {
       tension: 0.3,
       fill: Boolean(item.fill),
     })),
-  }), [labels, series]);
+  }), [labels, series, activeTheme]);
 
+  const styles = getComputedStyle(document.documentElement);
+  const textPrimary = styles.getPropertyValue("--text-primary").trim();
+  const textMuted = styles.getPropertyValue("--text-muted").trim();
+  const gridSoft = styles.getPropertyValue("--chart-grid-soft").trim();
+  const gridStrong = styles.getPropertyValue("--chart-grid-strong").trim();
   const options = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: "index", intersect: false },
     plugins: {
-      title: { display: Boolean(title), text: title, color: "#e2e8f0", align: "start", padding: { bottom: 18 }, font: { size: 14, weight: "600" } },
-      legend: { labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 8 } },
+      title: { display: Boolean(title), text: title, color: textPrimary, align: "start", padding: { bottom: 18 }, font: { size: 14, weight: "600" } },
+      legend: { labels: { color: textPrimary, usePointStyle: true, boxWidth: 8 } },
     },
     scales: {
-      x: { ticks: { color: "#94a3b8", maxTicksLimit: 12 }, grid: { color: "#ffffff0b" } },
-      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#ffffff12" } },
+      x: { ticks: { color: textMuted, maxTicksLimit: 12 }, grid: { color: gridSoft } },
+      y: { beginAtZero: true, title: { display: true, text: "Power (kW)", color: textMuted }, ticks: { color: textMuted }, grid: { color: gridStrong } },
     },
   };
 

@@ -112,7 +112,7 @@ export default function LoadProfile() {
     <section className="panel p-5 md:p-6">
       <h3 className="mb-2 font-semibold">Saved load curve</h3>
       <p className="muted mb-5">Each slot represents {slotMinutes} minutes.</p>
-      {values.length ? <LoadChart labels={labels} series={[{ label: "Building load", data: values, color: "#38bdf8" }]} title="" /> : <div className="empty-state">No load profile saved yet.</div>}
+      {values.length ? <LoadChart labels={labels} series={[{ label: "Building load", data: values, color: "var(--accent-secondary)" }]} title="" /> : <div className="empty-state">No load profile saved yet.</div>}
     </section>
   </div>;
 }
