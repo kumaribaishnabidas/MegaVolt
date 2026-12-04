@@ -97,9 +97,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
     try {
       const consent = JSON.parse(localStorage.getItem("megavolt-cookie-consent") || "null");
       const doNotTrack = navigator.doNotTrack === "1" || navigator.doNotTrack === "yes" || navigator.globalPrivacyControl === true;
-      if (consent?.analytics && !doNotTrack && typeof window.umami?.track === "function") {
-        window.umami.track("dashboard_tab", { tab: active });
-      }
+      if (consent?.analytics && !doNotTrack && typeof window.umami?.track === "function") window.umami.track("dashboard_tab", { tab: active });
     } catch { /* Analytics remains disabled if preferences cannot be read. */ }
   }, [active]);
 
@@ -254,10 +252,13 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 import { api, getRememberedSession, setAuthToken } from "./services/api";
 import Login from "./components/Login";
 import PublicLanding from "./components/PublicLanding";
+import LegalDocument from "./components/LegalDocument";
+import NotFoundPage from "./components/NotFoundPage";
+import CookieConsent from "./components/CookieConsent";
 import DemoWorkspace from "./pages/DemoWorkspace";
 import { LogoutPage, ProfilePage } from "./pages/AccountPages";
-const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/app", profile: "/profile", logout: "/logout" };
-function viewFromLocation() { const rawPath = window.location.pathname; const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/"; return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "landing"; }
+const VIEW_PATHS = { landing: "/", login: "/login", signup: "/register", app: "/app", profile: "/profile", logout: "/logout", privacy: "/privacy", terms: "/terms" };
+function viewFromLocation() { const rawPath = window.location.pathname; const path = (rawPath.endsWith("/") && rawPath.length > 1 ? rawPath.slice(0, -1) : rawPath) || "/"; return Object.entries(VIEW_PATHS).find(([, route]) => route === path)?.[0] || "notFound"; }
 function AuthenticatedApp() {
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem("megavolt-theme") === "light" ? "light" : "dark"; }
@@ -295,6 +296,44 @@ function AuthenticatedApp() {
   const toggleTheme = useCallback(() => setTheme((current) => current === "dark" ? "light" : "dark"), []);
 
   useEffect(() => {
+    const pages = {
+      landing: ["MegaVolt | EV Charging Coordination", "Explore software-based EV charging coordination, load optimization and simulation with MegaVolt."],
+      privacy: ["Privacy Policy | MegaVolt", "Learn what information MegaVolt's academic software prototype handles and how optional analytics preferences work."],
+      terms: ["Terms of Service | MegaVolt", "Read the terms and limitations for using the MegaVolt EV charging coordination software prototype."],
+      app: ["Workspace | MegaVolt", "Explore EV charging coordination, simulation and site demand analytics."],
+      login: ["Sign in | MegaVolt", "Sign in to the MegaVolt EV charging coordination prototype."],
+      signup: ["Register | MegaVolt", "Registration for the MegaVolt EV charging coordination prototype."],
+      profile: ["Account | MegaVolt", "Manage your MegaVolt prototype account."],
+      logout: ["Sign out | MegaVolt", "Sign out of your MegaVolt prototype session."],
+    };
+    const privatePages = ["app", "login", "signup", "profile", "logout", "notFound"];
+    const [title, description] = pages[entryView] || ["Page not found | MegaVolt", "The requested MegaVolt page could not be found."];
+    document.title = title;
+    const setMeta = (selector, attributes) => {
+      let element = document.head.querySelector(selector);
+      if (!element) {
+        element = document.createElement("meta");
+        document.head.appendChild(element);
+      }
+      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+    };
+    setMeta('meta[name="description"]', { name: "description", content: description });
+    setMeta('meta[name="robots"]', { name: "robots", content: privatePages.includes(entryView) ? "noindex, nofollow" : "index, follow" });
+    setMeta('meta[property="og:title"]', { property: "og:title", content: title });
+    setMeta('meta[property="og:description"]', { property: "og:description", content: description });
+    setMeta('meta[property="og:url"]', { property: "og:url", content: `https://megavolt-web.onrender.com${VIEW_PATHS[entryView] || window.location.pathname}` });
+    setMeta('meta[name="twitter:title"]', { name: "twitter:title", content: title });
+    setMeta('meta[name="twitter:description"]', { name: "twitter:description", content: description });
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.appendChild(canonical);
+    }
+    canonical.href = `https://megavolt-web.onrender.com${VIEW_PATHS[entryView] || window.location.pathname}`;
+  }, [entryView]);
+
+  useEffect(() => {
     let active = true;
     const rememberedSession = getRememberedSession();
     setChecking(true);
@@ -314,8 +353,8 @@ function AuthenticatedApp() {
         const session = await api.get("/api/auth/me");
         if (!active) return;
         if (session.user) {
-           setUser(session.user);
-           if (["/", "/login", "/register"].includes(window.location.pathname)) navigateView("app", true);
+          setUser(session.user);
+          if (["/", "/login", "/register"].includes(window.location.pathname)) navigateView("app", true);
         } else {
           setAuthToken(null);
         }
@@ -398,13 +437,15 @@ function AuthenticatedApp() {
     navigateView("login");
   }
 
-  if (checking && entryView !== "landing") return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-slate-500"><div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="skeleton-bar mb-4 h-3 w-28" /><p className="font-semibold text-slate-800">Reconnecting to your workspace</p><p className="mt-2 text-slate-500">Your public homepage stays available while the service wakes up.</p></div></main>;
-  if (configError && entryView !== "landing") return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-700"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
+  if (checking && !["landing", "privacy", "terms", "notFound"].includes(entryView)) return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-slate-500"><div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="skeleton-bar mb-4 h-3 w-28" /><p className="font-semibold text-slate-800">Reconnecting to your workspace</p><p className="mt-2 text-slate-500">Your public homepage stays available while the service wakes up.</p></div></main>;
+  if (configError && !["landing", "privacy", "terms", "notFound"].includes(entryView)) return <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-sm text-rose-700"><p role="alert">{configError}</p><button type="button" className="secondary-button" onClick={() => setConnectionAttempt((attempt) => attempt + 1)}>Retry connection</button></main>;
   const showAuth = ["login", "signup"].includes(entryView) || (authRequired && !user && ["app", "profile", "logout"].includes(entryView));
   if (showAuth) return <Login key={entryView} initialMode={entryView === "signup" ? "register" : "login"} onModeChange={(mode) => navigateView(mode === "register" ? "signup" : "login")} onLogin={signIn} onRegister={registerAccount} onDemoLogin={signInAsDemo} demoEnabled={demoEnabled} registrationEnabled={registrationEnabled} googleAuth={googleAuth} onGoogleLogin={signInWithGoogle} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
+  if (entryView === "privacy" || entryView === "terms") return <LegalDocument page={entryView} onBack={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
+  if (entryView === "notFound") return <NotFoundPage onHome={() => navigateView("landing")} theme={theme} onToggleTheme={toggleTheme} />;
   if (entryView === "profile" && user) return <ProfilePage user={user} theme={theme} onToggleTheme={toggleTheme} onBack={() => navigateView("app")} onSignOut={() => navigateView("logout")} />;
   if (entryView === "logout" && user) return <LogoutPage theme={theme} onToggleTheme={toggleTheme} onCancel={() => navigateView("app")} onConfirm={signOut} />;
-  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} demoError={demoError} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant memoryKey="site-wide" /></>;
+  if (!user && entryView === "landing") return <><PublicLanding onLogin={() => navigateView("login")} onSignUp={() => navigateView("signup")} onExplore={signInAsDemo} onNavigate={navigateView} demoError={demoError} theme={theme} onToggleTheme={toggleTheme} /><AIAssistant memoryKey="site-wide" /></>;
   if (user?.demo_mode) return <DemoWorkspace user={user} onUserChange={setUser} onProfile={() => navigateView("profile")} onLogout={() => navigateView("logout")} theme={theme} onToggleTheme={toggleTheme} />;
   return <DashboardApp user={authRequired ? user : null} theme={theme} onToggleTheme={toggleTheme} onProfile={() => navigateView("profile")} onLogoutRoute={() => navigateView("logout")} />;
 }
@@ -412,4 +453,8 @@ function AuthenticatedApp() {
 
 
 
-export default AuthenticatedApp;
+function MegaVoltApp() {
+  return <><AuthenticatedApp /><CookieConsent /></>;
+}
+
+export default MegaVoltApp;
