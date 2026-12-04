@@ -9,6 +9,8 @@ on:
 jobs:
   docker-integration:
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: megavolt-ci-only-password
     steps:
       - uses: actions/checkout@v4
       - name: Validate Compose configuration

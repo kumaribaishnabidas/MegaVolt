@@ -4,9 +4,9 @@ services:
     environment:
       POSTGRES_DB: megavolt
       POSTGRES_USER: megavolt
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-megavolt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your .env file}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://megavolt:${POSTGRES_PASSWORD:-megavolt}@db:5432/megavolt
+      DATABASE_URL: postgresql+psycopg://megavolt:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your .env file}@db:5432/megavolt
       SIMULATION_HISTORY_RETENTION_DAYS: ${SIMULATION_HISTORY_RETENTION_DAYS:-0}
       SIMULATION_HISTORY_MAX_RECORDS: ${SIMULATION_HISTORY_MAX_RECORDS:-0}
       TELEMETRY_STALE_AFTER_SECONDS: ${TELEMETRY_STALE_AFTER_SECONDS:-120}
@@ -33,6 +33,11 @@ services:
       ALERT_RECIPIENT_EMAIL: ${ALERT_RECIPIENT_EMAIL:-}
       NOTIFICATION_CHECK_INTERVAL_SECONDS: ${NOTIFICATION_CHECK_INTERVAL_SECONDS:-60}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      APP_ENV: ${APP_ENV:-development}
+      AI_MAX_DAILY_REQUESTS: ${AI_MAX_DAILY_REQUESTS:-100}
+      AI_MAX_COMPLETION_TOKENS: ${AI_MAX_COMPLETION_TOKENS:-1200}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,api,testserver}
       MEGAVOLT_AUTH_ENABLED: ${MEGAVOLT_AUTH_ENABLED:-false}
       MEGAVOLT_REGISTRATION_ENABLED: ${MEGAVOLT_REGISTRATION_ENABLED:-false}
       MEGAVOLT_DEMO_ACCESS_ENABLED: ${MEGAVOLT_DEMO_ACCESS_ENABLED:-false}
@@ -57,7 +62,7 @@ services:
       MQTT_PASSWORD: ${MQTT_PASSWORD:-}
       MQTT_TLS: ${MQTT_TLS:-false}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -75,7 +80,7 @@ services:
         VITE_UMAMI_SCRIPT_URL: ${VITE_UMAMI_SCRIPT_URL:-}
         VITE_UMAMI_WEBSITE_ID: ${VITE_UMAMI_WEBSITE_ID:-}
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     depends_on:
       api:
         condition: service_healthy

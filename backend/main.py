@@ -3,12 +3,15 @@ import logging
 import json
 import os
 import time
+import threading
+import hmac
 import sentry_sdk
 import httpx
 from datetime import datetime, timezone
-from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request, Query
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Request, Query, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.responses import StreamingResponse
 from sqlalchemy import case, func, text
@@ -16,7 +19,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from app.database import Base,engine,get_db,SessionLocal
-from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount,DemoIdentity,DemoLoginRateLimit
+from app.models import EV,SiteConfig,LoadPoint,SimulationRun,TelemetryReading,OperationalEvent,UserAccount,DemoIdentity,DemoLoginRateLimit,AIUsageDaily
 from app.schemas import EVCreate,EVRead,SiteConfigUpdate,LoadProfileInput,SimulationRequest,AssistantChatRequest,RescheduleRequest
 from app.optimizer import optimize_schedule
 from app.analytics import summarize_load_profile
@@ -25,7 +28,7 @@ from app.demo import DEMO_SCENARIO
 from app.migrations import run_schema_migrations
 from app.history import prune_simulation_history
 from app.telemetry import mqtt_state, start_mqtt_subscriber, stop_mqtt_subscriber
-from app.security import auth_enabled, authenticate, authenticate_google_credential, demo_access_enabled, derive_rate_limit_client_key, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, verify_password, verify_token
+from app.security import auth_enabled, authenticate, authenticate_google_credential, clear_auth_cookies, CSRF_COOKIE_NAME, demo_access_enabled, derive_rate_limit_client_key, google_auth_enabled, hash_password, has_role, issue_token, registration_enabled, set_auth_cookies, SESSION_COOKIE_NAME, validate_auth_secret, verify_password, verify_token
 from app.notifications import ALERTS_ENABLED, notification_status, send_alert
 from app.anomaly_detection import detect_telemetry_anomalies
 from app.audit_router import router as audit_router
@@ -79,66 +82,184 @@ if SENTRY_DSN:
 Base.metadata.create_all(bind=engine)
 run_schema_migrations(engine)
 
-app=FastAPI(title="MegaVolt API",version="1.0.0",description="EV charging load coordination for residential apartments and IT park campuses.")
-CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()]
-app.add_middleware(CORSMiddleware,allow_origins=CORS_ALLOWED_ORIGINS,allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
+IS_PRODUCTION = os.getenv("APP_ENV", "").strip().lower() == "production" or os.getenv("RENDER", "").strip().lower() == "true"
+CORS_ALLOWED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "megavolt-api.onrender.com,localhost,127.0.0.1,testserver").split(",")
+    if host.strip()
+]
+AI_MAX_DAILY_REQUESTS = _positive_setting("AI_MAX_DAILY_REQUESTS", 100)
+AI_MAX_COMPLETION_TOKENS = min(_positive_setting("AI_MAX_COMPLETION_TOKENS", 1200), 2000)
+
+app = FastAPI(
+    title="MegaVolt API",
+    version="1.0.0",
+    description="EV charging load coordination for residential apartments and IT park campuses.",
+    debug=False if IS_PRODUCTION else os.getenv("DEBUG", "false").strip().lower() in {"1", "true", "yes"},
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
+)
+if IS_PRODUCTION:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+
 app.include_router(audit_router)
 app.include_router(demo_router)
 
 DEMO_LOGIN_LIMIT = 10
 DEMO_LOGIN_WINDOW_SECONDS = 300
+_RATE_LIMIT_LOCK = threading.Lock()
+_RATE_LIMIT_WINDOWS: dict[tuple[str, str], tuple[int, int]] = {}
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+AUTH_PUBLIC_PATHS = {
+    "/api/auth/config", "/api/auth/login", "/api/auth/register",
+    "/api/auth/demo", "/api/auth/google", "/api/auth/logout", "/api/demo/preview",
+    "/api/assistant/public/status", "/api/assistant/public/chat",
+}
+AUTH_RATE_LIMIT_PATHS = {
+    "/api/auth/login", "/api/auth/register", "/api/auth/demo", "/api/auth/google",
+}
+AI_RATE_LIMIT_PATHS = {
+    "/api/assistant/public/chat", "/api/assistant/chat",
+}
 
 
-def _allow_demo_login(db: Session, client_ip: str) -> tuple[bool, int]:
-    """Atomically allow at most ten demo logins per client per shared DB window."""
-    now_epoch = int(time.time())
-    window_id = now_epoch // DEMO_LOGIN_WINDOW_SECONDS
-    retry_after = DEMO_LOGIN_WINDOW_SECONDS - (now_epoch % DEMO_LOGIN_WINDOW_SECONDS)
-    client_key = derive_rate_limit_client_key(client_ip)
-    now = datetime.now(timezone.utc)
-    statement = pg_insert(DemoLoginRateLimit).values(
-        client_key=client_key,
-        window_id=window_id,
-        attempts=1,
-        updated_at=now,
+def validate_production_security_config() -> None:
+    """Fail closed rather than silently start an exposed production API."""
+    if not IS_PRODUCTION:
+        return
+    if not auth_enabled():
+        raise RuntimeError("MEGAVOLT_AUTH_ENABLED must be true in production.")
+    validate_auth_secret()
+    if not os.getenv("CORS_ALLOWED_ORIGINS", "").strip() or not CORS_ALLOWED_ORIGINS or any(not origin.startswith("https://") or "*" in origin for origin in CORS_ALLOWED_ORIGINS):
+        raise RuntimeError("Production CORS_ALLOWED_ORIGINS must contain explicit HTTPS origins only.")
+    if not os.getenv("ALLOWED_HOSTS", "").strip() or not ALLOWED_HOSTS or any("*" in host for host in ALLOWED_HOSTS):
+        raise RuntimeError("Production ALLOWED_HOSTS must be an explicit host allowlist without wildcards.")
+    if not os.getenv("DATABASE_URL", "").strip():
+        raise RuntimeError("DATABASE_URL is required in production.")
+    admin_configured = bool(
+        os.getenv("MEGAVOLT_ADMIN_USERNAME", "").strip()
+        and os.getenv("MEGAVOLT_ADMIN_PASSWORD", "").strip()
     )
-    statement = statement.on_conflict_do_update(
-        index_elements=[DemoLoginRateLimit.client_key],
-        set_={
-            "window_id": window_id,
-            "attempts": case(
-                (DemoLoginRateLimit.window_id == window_id,
-                 func.least(DemoLoginRateLimit.attempts + 1, DEMO_LOGIN_LIMIT + 1)),
-                else_=1,
-            ),
-            "updated_at": now,
-        },
-    ).returning(DemoLoginRateLimit.attempts)
-    attempts = db.execute(statement).scalar_one()
-    # Prune old client keys opportunistically; retain two windows for operational visibility.
-    if window_id % 32 == 0:
-        db.query(DemoLoginRateLimit).filter(
-            DemoLoginRateLimit.window_id < window_id - 2
-        ).delete(synchronize_session=False)
-    db.commit()
-    return attempts <= DEMO_LOGIN_LIMIT, retry_after
+    google_admins = {
+        item.strip().lower()
+        for item in os.getenv("MEGAVOLT_GOOGLE_ADMIN_EMAILS", "").split(",")
+        if item.strip()
+    }
+    google_admin_configured = bool(os.getenv("MEGAVOLT_GOOGLE_CLIENT_ID", "").strip() and google_admins)
+    if not admin_configured and not google_admin_configured:
+        raise RuntimeError("Configure an administrator credential or an approved Google administrator before production startup.")
+    if os.getenv("DEBUG", "").strip().lower() in {"1", "true", "yes", "on"}:
+        raise RuntimeError("DEBUG must be disabled in production.")
+
+
+def _allow_rate_limited_request(client_ip: str, bucket: str, limit: int, window_seconds: int) -> tuple[bool, int, int]:
+    now = int(time.time())
+    window_id = now // window_seconds
+    key = (client_ip, bucket)
+    with _RATE_LIMIT_LOCK:
+        current = _RATE_LIMIT_WINDOWS.get(key)
+        count = current[1] if current and current[0] == window_id else 0
+        if count >= limit:
+            return False, window_seconds - (now % window_seconds), 0
+        count += 1
+        _RATE_LIMIT_WINDOWS[key] = (window_id, count)
+        if len(_RATE_LIMIT_WINDOWS) > 20000:
+            expired_before = window_id - 2
+            for stored_key, value in list(_RATE_LIMIT_WINDOWS.items()):
+                if value[0] < expired_before:
+                    _RATE_LIMIT_WINDOWS.pop(stored_key, None)
+        return True, 0, limit - count
+
+
+def _apply_security_headers(response, request: Request):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    if request.url.path.startswith("/api/"):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    if request.url.path.startswith("/api/auth/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
 
 @app.middleware("http")
 async def enforce_api_roles(request: Request, call_next):
     path = request.url.path
-    public_paths = {"/api/auth/config", "/api/auth/login", "/api/auth/register", "/api/auth/demo", "/api/auth/google", "/api/demo/preview", "/api/assistant/public/status", "/api/assistant/public/chat"}
     if request.method == "OPTIONS" or not path.startswith("/api/"):
         return await call_next(request)
 
+    if request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
+        return JSONResponse(status_code=415, content={"detail": "File uploads are not supported by this API."})
+
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > 1_048_576:
+                return JSONResponse(status_code=413, content={"detail": "Request body exceeds the 1 MB limit."})
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length header."})
+
+    origin = request.headers.get("origin")
+    if request.method in UNSAFE_METHODS and origin and origin.rstrip("/") not in CORS_ALLOWED_ORIGINS:
+        return JSONResponse(status_code=403, content={"detail": "This request origin is not allowed."})
+
+    client_ip = request.client.host if request.client else "unknown"
+    if client_ip != "testclient":
+        if path in AUTH_RATE_LIMIT_PATHS:
+            bucket, limit, window = f"auth:{path}", 10, 300
+        elif path in AI_RATE_LIMIT_PATHS or path.startswith("/api/assistant/simulation/"):
+            bucket, limit, window = "ai", 8, 60
+        else:
+            bucket, limit, window = "api", 240, 60
+        allowed, retry_after, remaining = _allow_rate_limited_request(client_ip, bucket, limit, window)
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Request rate limit reached. Please wait and try again."},
+                headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
+            )
+
     identity = None
-    if auth_enabled() and path not in public_paths:
+    auth_method = None
+    if auth_enabled() and path not in AUTH_PUBLIC_PATHS:
         authorization = request.headers.get("authorization", "")
-        scheme, _, token = authorization.partition(" ")
-        identity = verify_token(token) if scheme.lower() == "bearer" and token else None
+        scheme, _, bearer_token = authorization.partition(" ")
+        cookie_token = request.cookies.get(SESSION_COOKIE_NAME, "")
+        if scheme.lower() == "bearer" and bearer_token:
+            auth_method = "bearer"
+            token = bearer_token
+        else:
+            auth_method = "cookie" if cookie_token else None
+            token = cookie_token
+        identity = verify_token(token) if token else None
         if identity is None:
             return JSONResponse(status_code=401, content={"detail": "Authentication required. Sign in to continue."})
+        if auth_method == "cookie" and request.method in UNSAFE_METHODS:
+            csrf_cookie = request.cookies.get(CSRF_COOKIE_NAME, "")
+            csrf_header = request.headers.get("x-csrf-token", "")
+            if not csrf_cookie or not csrf_header or not csrf_cookie.isascii() or not csrf_header.isascii() or not hmac.compare_digest(csrf_cookie, csrf_header):
+                return JSONResponse(status_code=403, content={"detail": "CSRF validation failed. Refresh your session and try again."})
         if identity.get("demo_mode") is True:
-            allowed_demo_paths = path.startswith("/api/demo/") or path == "/api/auth/me"
+            allowed_demo_paths = path.startswith("/api/demo/") or path == "/api/auth/me" or path == "/api/auth/logout"
             if not allowed_demo_paths:
                 return JSONResponse(status_code=403, content={"detail": "Demo sessions can only access the isolated demo environment."})
             if path not in {"/api/demo/role", "/api/demo/site", "/api/demo/assistant"}:
@@ -150,9 +271,10 @@ async def enforce_api_roles(request: Request, call_next):
             if not has_role(identity, minimum_role):
                 return JSONResponse(status_code=403, content={"detail": "Insufficient role permissions."})
         request.state.identity = identity
+        request.state.auth_method = auth_method
 
     response = await call_next(request)
-    if response.status_code < 400 and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+    if response.status_code < 400 and request.method in UNSAFE_METHODS:
         audit_path = path in {
             "/api/evs", "/api/site-config", "/api/load-profile",
             "/api/simulation/run", "/api/schedule/optimize", "/api/site/sample",
@@ -163,12 +285,8 @@ async def enforce_api_roles(request: Request, call_next):
                 try:
                     with SessionLocal() as audit_db:
                         audit_db.add(OperationalEvent(
-                            event_type="api_mutation",
-                            severity="info",
-                            status="recorded",
-                            source="api_audit",
-                            actor=actor,
-                            subject=f"{request.method} {path}",
+                            event_type="api_mutation", severity="info", status="recorded",
+                            source="api_audit", actor=actor, subject=f"{request.method} {path}",
                             message=f"Successful API mutation returned HTTP {response.status_code}. Request payloads are intentionally not stored.",
                         ))
                         audit_db.commit()
@@ -176,6 +294,40 @@ async def enforce_api_roles(request: Request, call_next):
                     logger.exception("Could not persist audit event for %s %s", request.method, path)
             await asyncio.to_thread(persist_audit)
     return response
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    return _apply_security_headers(response, request)
+
+
+def _reserve_ai_daily_budget(db: Session) -> int:
+    """Atomically reserve one AI request from the shared UTC-day quota."""
+    today = datetime.now(timezone.utc).date()
+    statement = pg_insert(AIUsageDaily).values(
+        usage_date=today, requests=1, updated_at=datetime.now(timezone.utc)
+    ).on_conflict_do_update(
+        index_elements=[AIUsageDaily.usage_date],
+        set_={"requests": AIUsageDaily.requests + 1, "updated_at": datetime.now(timezone.utc)},
+        where=AIUsageDaily.requests < AI_MAX_DAILY_REQUESTS,
+    ).returning(AIUsageDaily.requests)
+    used = db.execute(statement).scalar_one_or_none()
+    db.commit()
+    if used is None:
+        raise HTTPException(429, "The daily MegaVolt AI request allowance has been reached. Try again tomorrow.")
+    return used
+
+
+def _reserve_ai_budget_or_fail(db: Session) -> None:
+    try:
+        _reserve_ai_daily_budget(db)
+    except HTTPException:
+        raise
+    except SQLAlchemyError as exc:
+        db.rollback()
+        logger.exception("The shared AI request budget could not be checked.")
+        raise HTTPException(503, "AI requests are temporarily unavailable because the usage budget cannot be verified.") from exc
 
 mqtt_client = None
 notification_task = None
@@ -244,6 +396,7 @@ async def _notification_monitor():
 @app.on_event("startup")
 async def start_optional_services():
     global mqtt_client, notification_task
+    validate_production_security_config()
     if demo_access_enabled():
         try:
             with SessionLocal() as demo_db:
@@ -288,23 +441,11 @@ def public_assistant_status():
     }
 
 
-_PUBLIC_ASSISTANT_WINDOWS = {}
-
-
 @app.post("/api/assistant/public/chat")
-async def public_assistant_chat(payload: AssistantChatRequest, request: Request):
+async def public_assistant_chat(payload: AssistantChatRequest, request: Request, db: Session = Depends(get_db)):
     if not AI_API_KEY or not AI_BASE_URL or not AI_MODEL:
         raise HTTPException(503, "MegaVolt AI is temporarily unavailable.")
-    # Basic per-client abuse control; no conversation content or IP is persisted.
-    client_key = request.client.host if request.client else "unknown"
-    now = time.monotonic()
-    window = _PUBLIC_ASSISTANT_WINDOWS.get(client_key)
-    if not window or now - window[0] >= 600:
-        window = [now, 0]
-    window[1] += 1
-    _PUBLIC_ASSISTANT_WINDOWS[client_key] = window
-    if window[1] > 12:
-        raise HTTPException(429, "Too many assistant requests. Please wait a few minutes.")
+    _reserve_ai_budget_or_fail(db)
     system_prompt = (
         "You are MegaVolt Assistant, a helpful guide to the MegaVolt EV charging coordination project. "
         "Explain the project purpose, React frontend, FastAPI backend, PostgreSQL, Google OR-Tools scheduling, "
@@ -327,7 +468,7 @@ async def public_assistant_chat(payload: AssistantChatRequest, request: Request)
             response = await client.post(
                 AI_BASE_URL,
                 headers={"Authorization": f"Bearer {AI_API_KEY}", "Content-Type": "application/json"},
-                json={"model": AI_MODEL, "messages": messages, "temperature": 0.2, "max_tokens": 800},
+                json={"model": AI_MODEL, "messages": messages, "temperature": 0.2, "max_tokens": AI_MAX_COMPLETION_TOKENS},
             )
         response.raise_for_status()
         answer = response.json()["choices"][0]["message"]["content"]
@@ -389,6 +530,7 @@ def _assistant_project_context(db: Session) -> str:
 async def assistant_chat(payload: AssistantChatRequest, db: Session = Depends(get_db)):
     if not AI_API_KEY:
         raise HTTPException(503, "AI assistant is not configured. Set AI_API_KEY on the backend and restart the service.")
+    _reserve_ai_budget_or_fail(db)
     context = _assistant_project_context(db)
     system_prompt = (
         "You are MegaVolt Assistant, a technical guide embedded in the MegaVolt EV charging coordination project. "
@@ -412,7 +554,7 @@ async def assistant_chat(payload: AssistantChatRequest, db: Session = Depends(ge
             response = await client.post(
                 AI_BASE_URL,
                 headers={"Authorization": f"Bearer {AI_API_KEY}", "Content-Type": "application/json"},
-                json={"model": AI_MODEL, "messages": messages, "temperature": 0.2, "max_tokens": 900},
+                json={"model": AI_MODEL, "messages": messages, "temperature": 0.2, "max_tokens": AI_MAX_COMPLETION_TOKENS},
             )
         response.raise_for_status()
         data = response.json()
@@ -447,7 +589,7 @@ def auth_config():
 
 
 @app.post("/api/auth/login")
-def auth_login(payload: dict = Body(...), db: Session = Depends(get_db)):
+def auth_login(response: Response, payload: dict = Body(...), db: Session = Depends(get_db)):
     if not auth_enabled():
         return {"enabled": False}
     if google_auth_enabled():
@@ -471,11 +613,15 @@ def auth_login(payload: dict = Body(...), db: Session = Depends(get_db)):
         token = issue_token(identity)
     except RuntimeError as exc:
         raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
-    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+    csrf_token = set_auth_cookies(response, token, remember=payload.get("remember_me") is True)
+    result = {"token_type": "cookie", "expires_in": 8 * 60 * 60, "user": identity, "csrf_token": csrf_token}
+    if not IS_PRODUCTION:
+        result["access_token"] = token
+    return result
 
 
 @app.post("/api/auth/demo")
-def auth_demo(request: Request, db: Session = Depends(get_db)):
+def auth_demo(response: Response, request: Request, db: Session = Depends(get_db)):
     if not demo_access_enabled():
         raise HTTPException(403, "Demo sign-in is not available.")
     client_ip = request.client.host if request.client else "unknown"
@@ -510,11 +656,15 @@ def auth_demo(request: Request, db: Session = Depends(get_db)):
         token = issue_token(identity)
     except RuntimeError as exc:
         raise HTTPException(503, "Authentication is not configured correctly on the server.") from exc
-    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+    csrf_token = set_auth_cookies(response, token, remember=False)
+    result = {"token_type": "cookie", "expires_in": 8 * 60 * 60, "user": identity, "csrf_token": csrf_token}
+    if not IS_PRODUCTION:
+        result["access_token"] = token
+    return result
 
 
 @app.post("/api/auth/register")
-def auth_register(payload: dict = Body(...), db: Session = Depends(get_db)):
+def auth_register(response: Response, payload: dict = Body(...), db: Session = Depends(get_db)):
     if not registration_enabled():
         raise HTTPException(403, "Account creation is not available. Ask the project team for access.")
 
@@ -556,11 +706,15 @@ def auth_register(payload: dict = Body(...), db: Session = Depends(get_db)):
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(409, "An account with that email already exists. Try signing in instead.") from exc
-    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+    csrf_token = set_auth_cookies(response, token, remember=False)
+    result = {"token_type": "cookie", "expires_in": 8 * 60 * 60, "user": identity, "csrf_token": csrf_token}
+    if not IS_PRODUCTION:
+        result["access_token"] = token
+    return result
 
 
 @app.post("/api/auth/google")
-def auth_google(payload: dict = Body(...)):
+def auth_google(response: Response, payload: dict = Body(...)):
     if not auth_enabled():
         return {"enabled": False}
     if not google_auth_enabled():
@@ -577,14 +731,28 @@ def auth_google(payload: dict = Body(...)):
     except Exception as exc:
         logger.warning("Google sign-in verification could not complete.")
         raise HTTPException(502, "Google sign-in is temporarily unavailable. Please try again.") from exc
-    return {"access_token": token, "token_type": "bearer", "expires_in": 8 * 60 * 60, "user": identity}
+    csrf_token = set_auth_cookies(response, token, remember=payload.get("remember_me") is True)
+    result = {"token_type": "cookie", "expires_in": 8 * 60 * 60, "user": identity, "csrf_token": csrf_token}
+    if not IS_PRODUCTION:
+        result["access_token"] = token
+    return result
 
 
 @app.get("/api/auth/me")
 def auth_me(request: Request):
     if not auth_enabled():
         return {"enabled": False, "user": None}
-    return {"enabled": True, "user": request.state.identity}
+    return {
+        "enabled": True,
+        "user": request.state.identity,
+        "csrf_token": request.cookies.get(CSRF_COOKIE_NAME),
+    }
+
+
+@app.post("/api/auth/logout")
+def auth_logout(response: Response):
+    clear_auth_cookies(response)
+    return {"signed_out": True}
 
 
 @app.get("/api/notifications/status")
@@ -804,6 +972,7 @@ async def assistant_simulation_analysis(run_id: int, db: Session = Depends(get_d
     run = db.get(SimulationRun, run_id)
     if run is None:
         raise HTTPException(404, "Simulation run not found.")
+    _reserve_ai_budget_or_fail(db)
     # Send only the saved result metrics and aggregate load curves; do not send EV names or request payloads.
     result = run.result_json or {}
     analysis_input = {
@@ -843,7 +1012,7 @@ async def assistant_simulation_analysis(run_id: int, db: Session = Depends(get_d
                 json={"model": AI_MODEL, "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
-                ], "temperature": 0.2, "max_tokens": 1200},
+                ], "temperature": 0.2, "max_tokens": AI_MAX_COMPLETION_TOKENS},
             )
         response.raise_for_status()
         answer = response.json()["choices"][0]["message"]["content"]

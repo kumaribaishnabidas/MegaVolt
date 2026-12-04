@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, setAuthToken } from "../services/api";
+import { api, setAuthSession } from "../services/api";
 import BrandLogo from "../components/BrandLogo";
 import AIAssistant from "../components/AIAssistant";
 import FeaturePager from "../components/FeaturePager";
@@ -104,7 +104,7 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
   const labels = analytics?.profile?.map((_, index) => hourLabels[index] || `Slot ${index + 1}`) || hourLabels;
 
   function saveDemoSession(result) {
-    setAuthToken(result.access_token, { remember: false, user: result.user, expiresIn: result.expires_in });
+    setAuthSession(result.csrf_token);
     onUserChange(result.user);
   }
 

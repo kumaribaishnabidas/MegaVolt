@@ -3,3 +3,8 @@ dist/
 .env
 .env.*
 !.env.example
+.git/
+.playwright/
+test-results/
+e2e/
+tests/

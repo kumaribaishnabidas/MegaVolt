@@ -104,3 +104,8 @@ MegaVolt is an academic software engineering prototype for smart EV charging loa
 ## Temporary authentication UI status
 
 The login, sign-in and registration screens are temporarily removed from the active frontend flow. Backend authentication and authorization remain in place. See [`docs/AUTH_UI_TEMPORARILY_REMOVED.md`](docs/AUTH_UI_TEMPORARILY_REMOVED.md) and the preserved source in [`docs/auth-ui-temporary-backup/App-auth-enabled.jsx`](docs/auth-ui-temporary-backup/App-auth-enabled.jsx) for restoration notes.
+
+
+## Security baseline
+
+MegaVolt includes production authentication and role checks, HttpOnly session cookies with CSRF protection, strict CORS and host allowlists, request limits, AI usage ceilings, security headers, dependency audits and repository secret scanning. See [docs/SECURITY_HARDENING.md](docs/SECURITY_HARDENING.md) for the implementation details, limits and remaining deployment-owner actions. MegaVolt is an academic software prototype and has not been independently penetration-tested.

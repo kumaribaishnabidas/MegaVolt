@@ -2,10 +2,11 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg://megavolt:megavolt@localhost:5432/megavolt",
-).strip()
+_IS_PRODUCTION = os.getenv("APP_ENV", "").strip().lower() == "production" or os.getenv("RENDER", "").strip().lower() == "true"
+_configured_database_url = os.getenv("DATABASE_URL", "").strip()
+if _IS_PRODUCTION and not _configured_database_url:
+    raise RuntimeError("DATABASE_URL must be configured in production; no development fallback is permitted.")
+DATABASE_URL = _configured_database_url or "postgresql+psycopg://megavolt:megavolt@localhost:5432/megavolt"
 
 # Render supplies PostgreSQL-standard postgres:// / postgresql:// URLs.
 # This project uses psycopg 3, so select its SQLAlchemy dialect explicitly.

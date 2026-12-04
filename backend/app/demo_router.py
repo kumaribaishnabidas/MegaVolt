@@ -1,9 +1,10 @@
 """Authenticated API for the isolated, synthetic judge demonstration tenant."""
 from datetime import datetime, timezone
+import os
 from types import SimpleNamespace
 import uuid
 
-from fastapi import APIRouter, Body, HTTPException, Request, Depends
+from fastapi import APIRouter, Body, HTTPException, Request, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -14,7 +15,7 @@ from app.models import (
     DemoSimulationRun, DemoSite, DemoVehicle,
 )
 from app.optimizer import optimize_schedule
-from app.security import demo_access_enabled, issue_token
+from app.security import demo_access_enabled, issue_token, set_auth_cookies
 
 router = APIRouter(prefix="/api/demo", tags=["judge demo"])
 SYNTHETIC_LABEL = "Synthetic demo data — not measured site data"
@@ -55,7 +56,7 @@ def record_demo_activity(db: Session):
         db.commit()
 
 
-def _new_demo_session(seeded: DemoIdentity, site_id: str):
+def _new_demo_session(seeded: DemoIdentity, site_id: str, response: Response):
     identity = {
         "username": seeded.username,
         "role": seeded.role,
@@ -64,12 +65,17 @@ def _new_demo_session(seeded: DemoIdentity, site_id: str):
         "organization_id": DEMO_ORGANIZATION_ID,
         "site_id": site_id,
     }
-    return {
-        "access_token": issue_token(identity),
-        "token_type": "bearer",
+    token = issue_token(identity)
+    csrf_token = set_auth_cookies(response, token, remember=False)
+    result = {
+        "token_type": "cookie",
         "expires_in": 8 * 60 * 60,
         "user": identity,
+        "csrf_token": csrf_token,
     }
+    if os.getenv("APP_ENV", "").strip().lower() != "production" and os.getenv("RENDER", "").strip().lower() != "true":
+        result["access_token"] = token
+    return result
 
 
 @router.get("/preview")
@@ -139,7 +145,7 @@ def demo_context(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/role")
-def switch_demo_role(request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
+def switch_demo_role(response: Response, request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
     identity, current, _ = _demo_user(request, db)
     username = payload.get("username")
     target = db.query(DemoIdentity).filter(
@@ -149,11 +155,11 @@ def switch_demo_role(request: Request, payload: dict = Body(...), db: Session = 
     ).first()
     if target is None:
         raise HTTPException(404, "That role is not part of the seeded demo identities.")
-    return _new_demo_session(target, identity["site_id"])
+    return _new_demo_session(target, identity["site_id"], response)
 
 
 @router.post("/site")
-def select_demo_site(request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
+def select_demo_site(response: Response, request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
     identity, seeded, _ = _demo_user(request, db)
     site_id = payload.get("site_id")
     target = db.query(DemoSite).filter(
@@ -162,7 +168,7 @@ def select_demo_site(request: Request, payload: dict = Body(...), db: Session = 
     ).first()
     if target is None:
         raise HTTPException(404, "Choose a site in the MegaVolt demo organization.")
-    return _new_demo_session(seeded, target.id)
+    return _new_demo_session(seeded, target.id, response)
 
 
 @router.put("/site-config")
