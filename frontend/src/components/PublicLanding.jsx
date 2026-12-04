@@ -1,7 +1,7 @@
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useState } from "react";
 import BrandLogo from "./BrandLogo";
 import ThemeToggle from "./ThemeToggle";
-const LoadChart = lazy(() => import("./LoadChart"));
+import LoadChart from "./LoadChart";
 import { api } from "../services/api";
 
 const features = [
@@ -114,7 +114,7 @@ function LegalPage({ page, onBack }) {
   );
 }
 
-export default function PublicLanding({ onExplore, onNavigate, demoError = "", theme = "dark", onToggleTheme }) {
+export default function PublicLanding({ onExplore, demoError = "", theme = "dark", onToggleTheme }) {
   const [legalPage, setLegalPage] = useState(null);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
@@ -210,10 +210,10 @@ export default function PublicLanding({ onExplore, onNavigate, demoError = "", t
             <strong>Coordinated peak {Number(previewSite.metrics.coordinated_peak_kw || 0).toFixed(1)} kW</strong>
             <small className="demo-synthetic-tag">{demoPreview.data_label}</small>
           </div>
-          <Suspense fallback={<p className="muted" role="status">Loading chart data…</p>}><LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
+          <LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
             { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "var(--status-error)" },
             { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "var(--status-success)" },
-          ]} />
+          ]} /></Suspense>
         </div> : <div className="landing-preview-frame"><p className="muted">The demo preview is getting ready. The public illustration above is labelled as an example; use Explore Demo to open the full prototype.</p></div>}
       </section>
 
@@ -319,10 +319,10 @@ export default function PublicLanding({ onExplore, onNavigate, demoError = "", t
         <div><b>RESOURCES</b><a href="#documentation">Documentation</a><a href="https://github.com/kumaribaishnabidas/MegaVolt/blob/main/README.md" target="_blank" rel="noreferrer">User guide</a><a href="#video">Prototype video</a><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer">GitHub repository</a></div>
         <div><b>PROJECT</b><a href="#about">About TX-ELE-03</a><a href="#how">Research approach</a><a href="#documentation">Technology stack</a><a href="mailto:megavolt2124@gmail.com">Contact</a></div>
         <div><b>LEGAL</b>
-          <button type="button" onClick={() => setLegalPage("privacy")}>Privacy overview</button>
-          <button type="button" onClick={() => setLegalPage("terms")}>Terms of use</button>
+          <a href="/privacy" onClick={(event) => { event.preventDefault(); onNavigate?.("privacy"); }}>Privacy policy</a>
+          <a href="/terms" onClick={(event) => { event.preventDefault(); onNavigate?.("terms"); }}>Terms of service</a>
           <button type="button" onClick={() => setLegalPage("security")}>Security notes</button>
-          <button type="button" onClick={() => window.dispatchEvent(new Event("megavolt:open-cookie-settings"))}>Cookie preferences</button>
+          <button type="button" onClick={() => setLegalPage("privacy")}>Data policy</button>
         </div>
       </footer>
       <div className="landing-footer-bottom"><div className="landing-footer-locale"><span aria-hidden="true">◎</span> English <span aria-hidden="true">⌄</span></div><div className="landing-footer-social"><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer" aria-label="GitHub">GitHub</a><a href="mailto:megavolt2124@gmail.com" aria-label="Email">✉</a><span>TX-ELE-03 · MegaVolt prototype</span></div><p>© 2026 MegaVolt · Educational prototype</p></div>
