@@ -136,6 +136,40 @@ AI_RATE_LIMIT_PATHS = {
 }
 
 
+def _allow_demo_login(db: Session, client_ip: str) -> tuple[bool, int]:
+    """Atomically allow at most ten demo logins per client per shared DB window."""
+    now_epoch = int(time.time())
+    window_id = now_epoch // DEMO_LOGIN_WINDOW_SECONDS
+    retry_after = DEMO_LOGIN_WINDOW_SECONDS - (now_epoch % DEMO_LOGIN_WINDOW_SECONDS)
+    client_key = derive_rate_limit_client_key(client_ip)
+    now = datetime.now(timezone.utc)
+    statement = pg_insert(DemoLoginRateLimit).values(
+        client_key=client_key,
+        window_id=window_id,
+        attempts=1,
+        updated_at=now,
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[DemoLoginRateLimit.client_key],
+        set_={
+            "window_id": window_id,
+            "attempts": case(
+                (DemoLoginRateLimit.window_id == window_id,
+                 func.least(DemoLoginRateLimit.attempts + 1, DEMO_LOGIN_LIMIT + 1)),
+                else_=1,
+            ),
+            "updated_at": now,
+        },
+    ).returning(DemoLoginRateLimit.attempts)
+    attempts = db.execute(statement).scalar_one()
+    if window_id % 32 == 0:
+        db.query(DemoLoginRateLimit).filter(
+            DemoLoginRateLimit.window_id < window_id - 2
+        ).delete(synchronize_session=False)
+    db.commit()
+    return attempts <= DEMO_LOGIN_LIMIT, retry_after
+
+
 def validate_production_security_config() -> None:
     """Fail closed rather than silently start an exposed production API."""
     if not IS_PRODUCTION:

@@ -56,7 +56,7 @@ def record_demo_activity(db: Session):
         db.commit()
 
 
-def _new_demo_session(seeded: DemoIdentity, site_id: str, response: Response):
+def _new_demo_session(seeded: DemoIdentity, site_id: str, response: Response | None = None):
     identity = {
         "username": seeded.username,
         "role": seeded.role,
@@ -66,7 +66,7 @@ def _new_demo_session(seeded: DemoIdentity, site_id: str, response: Response):
         "site_id": site_id,
     }
     token = issue_token(identity)
-    csrf_token = set_auth_cookies(response, token, remember=False)
+    csrf_token = set_auth_cookies(response, token, remember=False) if response is not None else None
     result = {
         "token_type": "cookie",
         "expires_in": 8 * 60 * 60,
@@ -145,7 +145,7 @@ def demo_context(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/role")
-def switch_demo_role(response: Response, request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
+def switch_demo_role(request: Request, payload: dict = Body(...), db: Session = Depends(get_db), response: Response = None):
     identity, current, _ = _demo_user(request, db)
     username = payload.get("username")
     target = db.query(DemoIdentity).filter(
@@ -159,7 +159,7 @@ def switch_demo_role(response: Response, request: Request, payload: dict = Body(
 
 
 @router.post("/site")
-def select_demo_site(response: Response, request: Request, payload: dict = Body(...), db: Session = Depends(get_db)):
+def select_demo_site(request: Request, payload: dict = Body(...), db: Session = Depends(get_db), response: Response = None):
     identity, seeded, _ = _demo_user(request, db)
     site_id = payload.get("site_id")
     target = db.query(DemoSite).filter(
