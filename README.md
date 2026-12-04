@@ -59,6 +59,10 @@ docker compose down
 
 For local development configuration, environment variables, troubleshooting, testing, and project details, see [the master documentation](./documentation.md).
 
+## Launch readiness
+
+The public site includes a [Privacy Policy](https://megavolt-web.onrender.com/privacy), [Terms of Service](https://megavolt-web.onrender.com/terms), cookie preferences, crawler files, route metadata and a branded not-found view. See the [launch-readiness checklist](./docs/LAUNCH_READINESS.md) for implementation notes and pre-launch verification requirements.
+
 ## Architecture
 
 See the [architecture overview](./docs/ARCHITECTURE.md) for a component map and request-flow diagram.

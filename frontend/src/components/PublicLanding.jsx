@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import BrandLogo from "./BrandLogo";
 import ThemeToggle from "./ThemeToggle";
-import LoadChart from "./LoadChart";
+const LoadChart = lazy(() => import("./LoadChart"));
 import { api } from "../services/api";
 
 const features = [
@@ -114,7 +114,7 @@ function LegalPage({ page, onBack }) {
   );
 }
 
-export default function PublicLanding({ onExplore, demoError = "", theme = "dark", onToggleTheme }) {
+export default function PublicLanding({ onExplore, onNavigate, demoError = "", theme = "dark", onToggleTheme }) {
   const [legalPage, setLegalPage] = useState(null);
   const [demoPreview, setDemoPreview] = useState(null);
   const [previewSiteId, setPreviewSiteId] = useState("");
@@ -210,7 +210,7 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
             <strong>Coordinated peak {Number(previewSite.metrics.coordinated_peak_kw || 0).toFixed(1)} kW</strong>
             <small className="demo-synthetic-tag">{demoPreview.data_label}</small>
           </div>
-          <LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
+          <Suspense fallback={<p className="muted" role="status">Loading chart data…</p>}><LoadChart labels={previewLabels} title={`${previewSite.name} · baseline and coordinated demand`} series={[
             { label: "Uncoordinated baseline", data: previewSite.baseline_kw, color: "var(--status-error)" },
             { label: "Coordinated schedule", data: previewSite.coordinated_kw, color: "var(--status-success)" },
           ]} />
@@ -322,7 +322,7 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
           <button type="button" onClick={() => setLegalPage("privacy")}>Privacy overview</button>
           <button type="button" onClick={() => setLegalPage("terms")}>Terms of use</button>
           <button type="button" onClick={() => setLegalPage("security")}>Security notes</button>
-          <button type="button" onClick={() => setLegalPage("privacy")}>Data policy</button>
+          <button type="button" onClick={() => window.dispatchEvent(new Event("megavolt:open-cookie-settings"))}>Cookie preferences</button>
         </div>
       </footer>
       <div className="landing-footer-bottom"><div className="landing-footer-locale"><span aria-hidden="true">◎</span> English <span aria-hidden="true">⌄</span></div><div className="landing-footer-social"><a href="https://github.com/kumaribaishnabidas/MegaVolt" target="_blank" rel="noreferrer" aria-label="GitHub">GitHub</a><a href="mailto:megavolt2124@gmail.com" aria-label="Email">✉</a><span>TX-ELE-03 · MegaVolt prototype</span></div><p>© 2026 MegaVolt · Educational prototype</p></div>
