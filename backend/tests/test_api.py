@@ -615,7 +615,7 @@ def test_schema_migrations_repair_legacy_columns_and_are_idempotent(client):
         ("demo_login_rate_limits", "client_key"),
         ("demo_login_rate_limits", "window_id"),
     }.issubset(columns)
-    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}
+    assert versions == {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
     assert "ix_simulation_runs_created_at_id" in indexes
     assert "ix_telemetry_readings_device_time" in indexes
     assert "uq_telemetry_device_boot_sequence" in indexes

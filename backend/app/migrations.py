@@ -154,6 +154,16 @@ MIGRATIONS = (
             "ON CONFLICT (id) DO NOTHING",
         ),
     ),
+    (
+        12,
+        "daily_ai_request_budget",
+        (
+            "CREATE TABLE IF NOT EXISTS ai_usage_daily ("
+            "usage_date DATE PRIMARY KEY, "
+            "requests INTEGER NOT NULL DEFAULT 0 CHECK (requests >= 0), "
+            "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())",
+        ),
+    ),
 )
 
 

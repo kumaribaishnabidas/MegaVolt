@@ -1,4 +1,4 @@
-"""Small dependency-free signed bearer-token authentication for MegaVolt.
+"""Small dependency-free signed cookie-session and bearer-token authentication for MegaVolt.
 
 Credentials and signing keys are supplied through deployment environment variables.
 This is intended as a controlled single-site operator login, not an identity provider.
@@ -8,11 +8,14 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
 
 ROLES = {"viewer", "operator", "admin", "platform_admin", "organization_admin", "facility_manager", "charging_operator", "ev_owner"}
 ROLE_LEVEL = {"viewer": 0, "ev_owner": 0, "operator": 1, "charging_operator": 1, "facility_manager": 1, "admin": 2, "organization_admin": 2, "platform_admin": 3}
 TOKEN_TTL_SECONDS = 8 * 60 * 60
+SESSION_COOKIE_NAME = "megavolt_session"
+CSRF_COOKIE_NAME = "megavolt_csrf"
 PASSWORD_HASH_ITERATIONS = 310_000
 GOOGLE_ROLE_ENV = {
     "admin": "MEGAVOLT_GOOGLE_ADMIN_EMAILS",
@@ -111,9 +114,45 @@ def _b64decode(value: str) -> bytes:
 
 def _secret() -> bytes:
     secret = os.getenv("MEGAVOLT_AUTH_SECRET", "")
-    if len(secret) < 32:
-        raise RuntimeError("MEGAVOLT_AUTH_SECRET must contain at least 32 characters when authentication is enabled.")
+    if len(secret.encode("utf-8")) < 32:
+        raise RuntimeError("MEGAVOLT_AUTH_SECRET must contain at least 32 bytes when authentication is enabled.")
     return secret.encode("utf-8")
+
+
+def validate_auth_secret() -> None:
+    """Fail closed when the signing secret is missing or too short."""
+    _secret()
+
+
+def _cookie_options() -> tuple[bool, str]:
+    production = os.getenv("APP_ENV", "").strip().lower() == "production" or os.getenv("RENDER", "").strip().lower() == "true"
+    secure = production
+    same_site = os.getenv("AUTH_COOKIE_SAMESITE", "lax").strip().lower()
+    if same_site not in {"lax", "strict", "none"}:
+        raise RuntimeError("AUTH_COOKIE_SAMESITE must be lax, strict, or none.")
+    if same_site == "none" and not secure:
+        raise RuntimeError("SameSite=None cookies require HTTPS.")
+    return secure, same_site
+
+
+def set_auth_cookies(response, token: str, *, remember: bool = False) -> str:
+    """Set an HttpOnly session cookie and a separate double-submit CSRF cookie."""
+    secure, same_site = _cookie_options()
+    max_age = TOKEN_TTL_SECONDS if remember else None
+    csrf_token = secrets.token_urlsafe(32)
+    common = {"path": "/api", "secure": secure, "samesite": same_site, "max_age": max_age}
+    response.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, **common)
+    response.set_cookie(CSRF_COOKIE_NAME, csrf_token, httponly=False, **common)
+    return csrf_token
+
+
+def clear_auth_cookies(response) -> None:
+    secure, same_site = _cookie_options()
+    for name in (SESSION_COOKIE_NAME, CSRF_COOKIE_NAME):
+        response.set_cookie(
+            name, "", max_age=0, expires=0, path="/api",
+            secure=secure, httponly=name == SESSION_COOKIE_NAME, samesite=same_site,
+        )
 
 
 def derive_rate_limit_client_key(client_ip: str) -> str:

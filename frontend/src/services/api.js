@@ -1,63 +1,25 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-const REMEMBERED_SESSION_KEY = "megavolt.remembered-session";
+let csrfToken = null;
 
-function loadRememberedSession() {
-  if (typeof window === "undefined") return null;
-  try {
-    const stored = JSON.parse(window.localStorage.getItem(REMEMBERED_SESSION_KEY) || "null");
-    if (!stored?.token || !stored?.user || !Number.isFinite(stored.expiresAt) || stored.expiresAt <= Date.now()) {
-      window.localStorage.removeItem(REMEMBERED_SESSION_KEY);
-      return null;
-    }
-    return stored;
-  } catch {
-    try {
-      window.localStorage.removeItem(REMEMBERED_SESSION_KEY);
-    } catch {
-      // Browser storage may be disabled.
-    }
-    return null;
-  }
+export function setAuthSession(nextCsrfToken) {
+  csrfToken = typeof nextCsrfToken === "string" && nextCsrfToken.length <= 256 ? nextCsrfToken : null;
 }
 
-let rememberedSession = loadRememberedSession();
-let authToken = rememberedSession?.token || null;
-
-export function getRememberedSession() {
-  return rememberedSession ? { user: rememberedSession.user } : null;
-}
-
-export function setAuthToken(token, { remember = false, user = null, expiresIn = 8 * 60 * 60 } = {}) {
-  authToken = token || null;
-  rememberedSession = null;
-  if (typeof window === "undefined") return;
-  try {
-    if (token && remember && user) {
-      rememberedSession = {
-        token,
-        user: { username: user.username, role: user.role },
-        expiresAt: Date.now() + expiresIn * 1000,
-      };
-      window.localStorage.setItem(REMEMBERED_SESSION_KEY, JSON.stringify(rememberedSession));
-    } else {
-      window.localStorage.removeItem(REMEMBERED_SESSION_KEY);
-    }
-  } catch {
-    // Sign-in still works when browser storage is unavailable; it just won't persist.
-    rememberedSession = null;
-  }
+export function clearAuthSession() {
+  csrfToken = null;
 }
 
 async function request(path, options = {}) {
   let response;
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  if (csrfToken && ["POST", "PUT", "PATCH", "DELETE"].includes((options.method || "GET").toUpperCase())) headers["X-CSRF-Token"] = csrfToken;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers,
+      credentials: "include",
       signal: options.signal || controller.signal,
     });
   } catch (error) {
@@ -156,10 +118,9 @@ export function openTelemetryStream(afterSequence = 0, { initialSeenIds = [], on
       activeController = controller;
       try {
         const headers = { Accept: "text/event-stream" };
-        if (authToken) headers.Authorization = `Bearer ${authToken}`;
         const response = await fetch(
           `${API_BASE}/api/telemetry/stream?after_sequence=${encodeURIComponent(cursor)}`,
-          { headers, signal: controller.signal, cache: "no-store" },
+          { headers, credentials: "include", signal: controller.signal, cache: "no-store" },
         );
         if (!response.ok) {
           const payload = await response.json().catch(() => null);
@@ -190,14 +151,8 @@ export function openTelemetryStream(afterSequence = 0, { initialSeenIds = [], on
         if (stopped || error.name === "AbortError") return;
         onError?.(error);
         if (error.status === 401 || error.status === 403) {
-          const rejectedToken = authToken;
           onState?.("unavailable");
-          while (!stopped && authToken === rejectedToken) {
-            const elapsed = await abortableDelay(500, controller.signal);
-            if (!elapsed) return;
-          }
-          retryDelay = 1000;
-          continue;
+          return;
         }
         onState?.("reconnecting");
         const elapsed = await abortableDelay(retryDelay, controller.signal);
