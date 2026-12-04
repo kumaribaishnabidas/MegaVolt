@@ -145,7 +145,7 @@ export default function PublicLanding({ onExplore, demoError = "", theme = "dark
           <button type="button" className="landing-button landing-button-small" onClick={onExplore}>Explore the demo</button>
         </div>
         <details className="landing-mobile-menu">
-          <summary aria-label="Open navigation">MENU</summary>
+          <summary aria-label="MENU">MENU</summary>
           <nav aria-label="Main navigation">
             <a href="#features">Features</a><a href="#how">How it works</a><a href="#about">About the project</a><a href="#documentation">Documentation</a>
             <a href="#video">Walkthrough</a><a href="#faq">Questions</a>
