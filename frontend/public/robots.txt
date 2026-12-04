@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /login
+Disallow: /register
+Disallow: /profile
+Disallow: /logout
+
+Sitemap: https://megavolt-web.onrender.com/sitemap.xml
