@@ -1731,13 +1731,12 @@ Regression tests cover successful request construction, backend-only authorizati
 
 ## 45. Official MegaVolt visual identity
 
-- The website uses a shared React brand component at `frontend/src/components/BrandLogo.jsx` and the transparent, scalable SVG asset at `frontend/public/megavolt-logo.svg`.
-- The asset is a transparent-background vector mark using the supplied logo's silver, electric-blue and gold visual palette. It scales cleanly for desktop and mobile without a navy rectangle.
-- The shared authenticated application shell renders the logo in the global header, so Dashboard, EV Management, Load Profile, Simulation, History, Scenario Lab, Benchmark and Telemetry all inherit consistent branding.
-- The sign-in screen uses the same shared logo component. The browser tab favicon also uses the SVG asset.
-- Logo sizing is responsive and uses `object-fit: contain` with a restrained drop shadow. The original project dark theme is retained.
-- There is currently no self-service registration page or public registration route: accounts are configured by the deployment administrator. The logo is therefore applied to the existing sign-in page; do not add an open registration flow without a separate account-provisioning and security design.
-- Future routes and standalone authentication pages must import the shared `BrandLogo` component rather than recreating text marks or embedding separate logo variants.
+- The website uses the shared React brand component at `frontend/src/components/BrandLogo.jsx` and the cropped transparent logo supplied by the user at `frontend/public/megavolt-logo.png`.
+- The same shared component is used by the public landing page, global application shell, demo workspace, account/profile header and existing sign-in component, keeping current navigation and authentication behavior unchanged.
+- The browser-tab favicon now uses `frontend/public/megavolt-favicon-64.png`, a square 64×64 transparent export derived from the same mark.
+- Responsive sizing continues to use `object-fit: contain` and the established page-specific treatment, preserving the blue-and-white energy-tech interface style.
+- There is currently no self-service registration page or public registration route: accounts are configured by the deployment administrator. This branding update does not add or re-enable login or registration UI.
+- Future routes and standalone authentication pages should import the shared `BrandLogo` component rather than embedding separate variants.
 
 
 ## 46. Operations & Monitoring Center — 2026-11-30
