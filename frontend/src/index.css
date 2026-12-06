@@ -1310,6 +1310,76 @@ html[data-theme] .landing-page .landing-feature-icon {
   background: var(--bg-surface);
 }
 
+/* Responsive interaction refinements: keep navigation discoverable and content unobscured. */
+.demo-header-controls > label { flex: 1 1 180px; min-width: 0; }
+.demo-header-controls .field-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.demo-header-controls > * { min-width: 0; }
+.demo-header-controls > button { min-height: 40px; }
+.demo-nav button:focus-visible,
+.feature-pager-button:focus-visible,
+.landing-page a:focus-visible,
+.landing-page button:focus-visible,
+.landing-mobile-menu summary:focus-visible {
+  outline: 3px solid var(--accent-secondary);
+  outline-offset: 3px;
+}
+.landing-page [id] { scroll-margin-top: 88px; }
+.app-shell > .ev-background-motion { z-index: 0; }
+.app-shell > *:not(.ev-background-motion) { position: relative; z-index: 1; }
+.landing-page > .ev-background-motion { z-index: -1; opacity: .06; }
+html[data-theme="dark"] .landing-page > .ev-background-motion { opacity: .1; }
+
+@media (max-width: 1050px) {
+  .demo-header { align-items: stretch; flex-direction: column; gap: 12px; padding: 14px 24px; }
+  .demo-header-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .demo-header-controls > label { min-width: 0; }
+  .demo-header-controls .field-input { width: 100%; min-width: 0; }
+  .demo-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; padding-inline: 24px; }
+  .demo-nav button { width: 100%; min-width: 0; }
+  .demo-nav button strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media (max-width: 1350px) {
+  .demo-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; padding-inline: 24px; }
+  .demo-nav button { width: 100%; min-width: 0; }
+  .demo-nav button strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media (min-width: 1051px) and (max-width: 1350px) {
+  .demo-header { align-items: stretch; flex-direction: column; gap: 12px; padding: 14px 24px; }
+  .demo-header-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .demo-header-controls > label { min-width: 0; }
+  .demo-header-controls .field-input { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 650px) {
+  .demo-header { padding-inline: 16px; }
+  .demo-header-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-header-controls .demo-role-chip { grid-column: 1 / -1; }
+  .demo-header-controls > button { width: 100%; }
+  .demo-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 16px; }
+  .demo-nav button { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; padding: 10px; }
+  .demo-nav button strong { overflow-wrap: anywhere; white-space: normal; line-height: 1.2; }
+  .demo-content { padding: 18px 14px; }
+  .feature-pager { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; padding: 7px; }
+  .feature-pager > p { font-size: 10px; text-align: center; white-space: normal; }
+  .feature-pager-button { padding: 8px 6px; }
+  .feature-pager-button strong { max-width: 32vw; overflow-wrap: anywhere; white-space: normal; font-size: 11px; }
+  .landing-page section[id] { scroll-margin-top: 76px; }
+  .landing-primary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .landing-primary-actions .landing-get-started { grid-column: 1 / -1; }
+  .landing-primary-actions .landing-outline-button { padding: 12px 7px; font-size: 12px; }
+  .auth-page { padding: 0; }
+  .auth-layout { border-radius: 0; }
+  .auth-visual { min-height: 0; padding: 20px 22px; }
+  .auth-back { margin-bottom: 10px; }
+  .auth-logo { width: 108px; height: 62px; margin: 8px 0 12px; }
+  .auth-visual h1 { font-size: 24px; }
+  .auth-visual-stat { gap: 12px; margin-top: 14px; padding-top: 12px; }
+  .auth-form-panel { padding: 24px 20px; }
+  .auth-subtitle { margin-bottom: 18px; }
+}
+
 /* Accessible accent labels on light cards and dark surfaces. */
 html[data-theme] .landing-visual-top span:first-child,
 html[data-theme] .landing-feature-top>span,

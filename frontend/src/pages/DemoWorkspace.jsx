@@ -199,7 +199,6 @@ export default function DemoWorkspace({ user, onUserChange, onProfile, onLogout,
       <div className="demo-content">
         <div className="demo-page-heading"><div><p className="eyebrow">FEATURE {String(page + 1).padStart(2, "0")} / {pages.length}</p><h2>{activePage.label}</h2><p>{activePage.hint} · {context?.data_label}</p></div><button type="button" className="secondary-button" onClick={refresh} disabled={loading}>{loading ? "Refreshing…" : "Refresh demo data"}</button></div>
         {error && <div className="demo-error" role="alert">{error}<button type="button" onClick={() => setError("")}>Dismiss</button></div>}
-        <FeaturePager items={pages} activeIndex={page} label="Quick demo feature pagination" onNavigate={(id) => setPage(pages.findIndex((item) => item.id === id))} />
 
         {page === 0 && <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
