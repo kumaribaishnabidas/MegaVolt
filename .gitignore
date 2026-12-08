@@ -9,3 +9,12 @@ venv/
 node_modules/
 dist/
 .DS_Store
+
+# Local credentials, certificates, and secret material
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/

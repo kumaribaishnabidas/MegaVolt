@@ -247,7 +247,7 @@ function DashboardApp({ user, theme, onToggleTheme, onProfile, onLogoutRoute }) 
 
 
 
-import { api, getRememberedSession, setAuthToken } from "./services/api";
+import { api, setAuthSession, clearAuthSession } from "./services/api";
 import Login from "./components/Login";
 import PublicLanding from "./components/PublicLanding";
 import DemoWorkspace from "./pages/DemoWorkspace";
@@ -292,7 +292,6 @@ function AuthenticatedApp() {
 
   useEffect(() => {
     let active = true;
-    const rememberedSession = getRememberedSession();
     setChecking(true);
     setConfigError("");
     api.get("/api/auth/config").then(async (config) => {
@@ -302,21 +301,24 @@ function AuthenticatedApp() {
       setRegistrationEnabled(Boolean(config.registration_enabled));
       setDemoEnabled(Boolean(config.demo_enabled));
       if (!config.enabled) {
-        setAuthToken(null);
+        clearAuthSession();
         return;
       }
-      if (!rememberedSession) return;
       try {
         const session = await api.get("/api/auth/me");
         if (!active) return;
         if (session.user) {
+          setAuthSession(session.csrf_token);
           setUser(session.user);
           navigateView("app", true);
         } else {
-          setAuthToken(null);
+          clearAuthSession();
         }
       } catch {
-        if (active) setAuthToken(null);
+        if (active) {
+          clearAuthSession();
+          api.post("/api/auth/logout", {}).catch(() => {});
+        }
       }
     }).catch((error) => {
       if (!active) return;
@@ -328,43 +330,31 @@ function AuthenticatedApp() {
   }, [connectionAttempt, navigateView]);
 
   async function signIn(username, password, rememberMe) {
-    const result = await api.post("/api/auth/login", { username, password });
-    if (!result?.access_token || !result.user) {
-      throw new Error("Authentication is not enabled or the server did not issue a session.");
+    const result = await api.post("/api/auth/login", { username, password, remember_me: rememberMe });
+    if (!result?.user || !result?.csrf_token) {
+      throw new Error("Authentication is not enabled or the server did not issue a secure session.");
     }
-    setAuthToken(result.access_token, {
-      remember: rememberMe,
-      user: result.user,
-      expiresIn: result.expires_in,
-    });
+    setAuthSession(result.csrf_token);
     setUser(result.user);
     navigateView("app");
   }
 
   async function signInWithGoogle(credential, rememberMe) {
-    const result = await api.post("/api/auth/google", { credential });
-    if (!result?.access_token || !result.user) {
+    const result = await api.post("/api/auth/google", { credential, remember_me: rememberMe });
+    if (!result?.user || !result?.csrf_token) {
       throw new Error("Google sign-in couldn’t finish. Please try again.");
     }
-    setAuthToken(result.access_token, {
-      remember: rememberMe,
-      user: result.user,
-      expiresIn: result.expires_in,
-    });
+    setAuthSession(result.csrf_token);
     setUser(result.user);
     navigateView("app");
   }
 
   async function registerAccount(username, password) {
     const result = await api.post("/api/auth/register", { username, password });
-    if (!result?.access_token || !result.user) {
+    if (!result?.user || !result?.csrf_token) {
       throw new Error("MegaVolt couldn’t create your account. Please try again.");
     }
-    setAuthToken(result.access_token, {
-      remember: false,
-      user: result.user,
-      expiresIn: result.expires_in,
-    });
+    setAuthSession(result.csrf_token);
     setUser(result.user);
     navigateView("app");
   }
@@ -373,14 +363,10 @@ function AuthenticatedApp() {
     setDemoError("");
     try {
       const result = await api.post("/api/auth/demo", {});
-      if (!result?.access_token || !result.user) {
+      if (!result?.user || !result?.csrf_token) {
         throw new Error("The demo session could not start. Please try again.");
       }
-      setAuthToken(result.access_token, {
-        remember: false,
-        user: result.user,
-        expiresIn: result.expires_in,
-      });
+      setAuthSession(result.csrf_token);
       setUser(result.user);
       navigateView("app");
     } catch (error) {
@@ -388,10 +374,16 @@ function AuthenticatedApp() {
     }
   }
 
-    function signOut() {
-    setAuthToken(null);
-    setUser(null);
-    navigateView("login");
+    async function signOut() {
+    try {
+      await api.post("/api/auth/logout", {});
+    } catch {
+      // Clear local session state even if the network is unavailable.
+    } finally {
+      clearAuthSession();
+      setUser(null);
+      navigateView("login");
+    }
   }
 
   if (checking && entryView !== "landing") return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-slate-500"><div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="skeleton-bar mb-4 h-3 w-28" /><p className="font-semibold text-slate-800">Reconnecting to your workspace</p><p className="mt-2 text-slate-500">Your public homepage stays available while the service wakes up.</p></div></main>;
